@@ -20,7 +20,8 @@ Setup: density layers every 50 km (25 ... 2875 km depth), degrees 2 ... 31,
 hc defaults otherwise (incompressible, constant gravity). Viscosity:
 isoviscous, and eta/eta_0 = 10 above 100 km, 0.1 from 100 to 660 km, and
 10 below 660 km. The discrete colormaps were sampled from the colorbars
-of the original figure (computation by B. Steinberger).
+of the original figure (made by T. Becker, kernels computed by
+B. Steinberger).
 
 Runs in the current directory, writes dens_kernel.ab, visc.iso,
 visc.lvum, the hc output in iso/ and lvum/, and prefix.png, prefix.pdf.
@@ -102,7 +103,8 @@ def viscosity_profile(rows):
 
 
 # discrete colors (one per bin, low to high) sampled from the colorbars
-# of the original figure (computation by B. Steinberger)
+# of the original figure (made by T. Becker, kernels computed by
+# B. Steinberger)
 TOPO = ['#29386a', '#274d81', '#2e619e', '#4272bc', '#6985d4', '#9197e4',
         '#afaaee', '#c2bdf3', '#d3cff6', '#e4e2fa', '#f7f6fd']	# -1.1...0, 0.1
 GRAV = ['#021c67', '#023074', '#034481', '#08588e', '#1f709d', '#4289af',

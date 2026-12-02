@@ -490,11 +490,11 @@ l >= 2) and K_N/(-K_S), for l = 2 ... 31. `kernel_figure_gmt.pdf` is
 its output. `plot_kernel_figure.py` does the same with Python and
 matplotlib.
 
-The figure in the book was computed by B. Steinberger. Compared with
-it, the values from `hc` agree to within about one color step of the
-book figure for the topography and gravity panels; differences are
-larger for the gravity/topography ratio of the low viscosity upper
-mantle case, where the topography is small.
+The figure in the book was made by T. Becker, with kernels computed by
+B. Steinberger. Compared with it, the values from `hc` agree to within
+about one color step of the book figure for the topography and gravity
+panels; differences are larger for the gravity/topography ratio of the
+low viscosity upper mantle case, where the topography is small.
 
 The script writes its files into the current directory, so it is
 best run in a separate one, e.g. from the hc directory:

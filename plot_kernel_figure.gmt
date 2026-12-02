@@ -21,7 +21,8 @@
 # 2 ... 31, hc defaults otherwise (incompressible, constant gravity).
 # viscosity: isoviscous, and eta/eta_0 = 10 above 100 km, 0.1 from 100
 # to 660 km, and 10 below 660 km. the discrete colors were sampled from
-# the colorbars of the original figure (computation by B. Steinberger)
+# the colorbars of the original figure (made by T. Becker, kernels
+# computed by B. Steinberger)
 #
 # runs in the current directory, writes dens_kernel.ab, visc.iso,
 # visc.lvum, the hc output in iso/ and lvum/, grids and color tables in
