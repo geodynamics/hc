@@ -1,30 +1,66 @@
 #!/bin/bash
+#
+# plot kernels written by hc -pk against depth
+#
+# usage: plot_gkernel [kernel] [degrees]
+#
+#   kernel:  geoidk (default), rtrack_surf or rtrack_cmb, reads
+#            kernel.dat and writes kernel.ps
+#   degrees: degrees to plot, e.g. "2 4 8" (default)
+#
+# file format (see README.md, Kernels): first line number of layers and
+# lmax, then for each layer depth [km], layer thickness [km], and the
+# kernel for l = 1 ... lmax, i.e. degree l is in column l+2
+#
 file=${1-geoidk}
+degrees=${2-"2 4 8"}
+
 if [ ! -s $file.dat ];then
     echo $0: $file.dat not found
     exit
 fi
-head $file.dat > tmp.$$
+head -1 $file.dat > tmp.$$
 read nlay lmax < tmp.$$; rm tmp.$$
 
-echo $0: reading kernels at $nay layers for lmax $lmax from $file.dat
+echo $0: reading kernels at $nlay layers for lmax $lmax from $file.dat
 
-gawk -v lmax=$lmax '{if(NR>1)for(l=0;l<=lmax;l++){ke=$(l+2);print($1,l,ke)}}' $file.dat  > tmp.$$
+for l in $degrees;do
+    if [ $l -lt 1 ] || [ $l -gt $lmax ];then
+	echo $0: degree $l not between 1 and $lmax
+	exit
+    fi
+done
 
+case $file in
+    geoidk)      xlabel='geoid kernel K_N';;
+    rtrack_surf) xlabel='surface radial traction kernel K_S';;
+    rtrack_cmb)  xlabel='CMB radial traction kernel K_C';;
+    *)           xlabel='kernel value';;
+esac
 
-cat <<EOF > tmp.$$.gpl
+# depth, degree, kernel value
+gawk -v lmax=$lmax '{if(NR>1)for(l=1;l<=lmax;l++){ke=$(l+2);print($1,l,ke)}}' $file.dat  > tmp.$$
+
+# one file per degree with kernel value and depth, sorted by depth
+plot=""
+for l in $degrees;do
+    gawk -v l=$l '{if($2==l)print($3,$1)}' tmp.$$ | sort -g -k2 > tmp.$$.$l
+    if [ -n "$plot" ];then
+	plot="$plot, "
+    fi
+    plot="$plot'tmp.$$.$l' title 'l = $l' w lp"
+done
+
+cat <<EOF2 > tmp.$$.gpl
 set term post enh color solid
 set out '$file.ps'
-set xlabel 'kernel value'
+set xlabel '$xlabel'
 set ylabel 'depth [km]'
-set yrange [2890:0]
-!gawk '{if(\$2==2)print(\$3/1e3,\$1)}' tmp.$$ | sort -n > tmp.$$.2
-!gawk '{if(\$2==4)print(\$3/1e3,\$1)}' tmp.$$ | sort -n > tmp.$$.4
-!gawk '{if(\$2==8)print(\$3/1e3,\$1)}' tmp.$$ | sort -n > tmp.$$.8
-plot 'tmp.$$.2' title 'l = 2' w p,\
-     'tmp.$$.4' title 'l = 4' w p,\
-     'tmp.$$.8' title 'l = 8' w p
-EOF
+set yrange [2891:0]
+set arrow from first 0, graph 0 to first 0, graph 1 nohead lt 0
+set key outside right
+plot $plot
+EOF2
 
 cat tmp.$$.gpl
 gnuplot tmp.$$.gpl
@@ -33,5 +69,3 @@ cp tmp.$$ tmp.dat
 rm tmp.$$ tmp.$$.*
 
 echo $0: output in $file.ps
-
-
