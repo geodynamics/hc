@@ -1,6 +1,6 @@
 # HC: a global mantle circulation solver
 
-Version 1.1.3, November 2026
+Version 1.2, December 2026
 
 Thorsten Becker, twb@ig.utexas.edu, https://twb.ig.utexas.edu/
 
