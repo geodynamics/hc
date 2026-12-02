@@ -474,6 +474,38 @@ Before 12/2026, `-pk` wrote the geoid at all output layers for a unit
 load at one fixed density layer (the second from the bottom) to
 `geoidk.dat`.
 
+### Example: response kernel figure
+
+`plot_kernel_figure.gmt` (bash and GMT 6) is an example of how to use
+the kernels. It generates the figure of normalized response kernels
+for surface and CMB dynamic topography, gravity, and the ratio of
+gravity and surface topography, for an isoviscous mantle and for a
+mantle with a low viscosity upper mantle, in Becker & Faccenna,
+Tectonic Geodynamics (Princeton University Press). The script writes
+the density layers (every 50 km) and the two viscosity profiles, runs
+`hc -pk` with free slip, and plots -K_S (surface topography), K_C (CMB
+topography), K_N (gravity: free air gravity normalized by its value
+for an uncompensated surface load, which equals the geoid kernel for
+l >= 2) and K_N/(-K_S), for l = 2 ... 31. `kernel_figure_gmt.pdf` is
+its output. `plot_kernel_figure.py` does the same with Python and
+matplotlib.
+
+The figure in the book was computed by B. Steinberger. Compared with
+it, the values from `hc` agree to within about one color step of the
+book figure for the topography and gravity panels; differences are
+larger for the gravity/topography ratio of the low viscosity upper
+mantle case, where the topography is small.
+
+The script writes its files into the current directory, so it is
+best run in a separate one, e.g. from the hc directory:
+
+    mkdir kernel_figure
+    cd kernel_figure
+    ../plot_kernel_figure.gmt ../bin/hc ../prem/prem.dat kernel_figure
+
+The arguments are the `hc` binary, the PREM file and the prefix of the
+output files (prefix.pdf, prefix.png). Tested with GMT 6.5.0.
+
 ## Spherical harmonics tools
 
 1. Convert scalar values from a GMT/netcdf grd file into a spherical
@@ -567,6 +599,9 @@ Other tools in this distribution:
   direct solution, and the layer independence with plate velocities at
   lmax = 127 added to `test/run_test.sh`. The toroidal solution was
   checked against a 200 digit calculation and needed no changes.
+  Example scripts `plot_kernel_figure.gmt` and `plot_kernel_figure.py`
+  for the response kernel figure of Becker & Faccenna, Tectonic
+  Geodynamics.
 - 11/2026: multiple shooting poloidal solver (`src/hc_polsol_ms.c`,
   Claude/Anthropic with T. Becker) added and made the default
   (`-solver 1`); the original propagator matrix solver remains
