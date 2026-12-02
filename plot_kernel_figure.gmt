@@ -1,273 +1,140 @@
 #!/bin/bash
 #
-# normalized response kernels for surface and CMB dynamic topography,
-# gravity, and the gravity/topography ratio, for an isoviscous mantle
-# and for a mantle with a low viscosity upper mantle, computed with
-# hc -pk (free slip at the surface and the CMB) and plotted with GMT 6
+# Example: the figure of normalized response kernels for surface and CMB
+# dynamic topography, gravity, and gravity/topography in Becker &
+# Faccenna, Tectonic Geodynamics (Princeton University Press), for an
+# isoviscous mantle (d1) and a mantle with a weak upper mantle (d2),
+# with free slip at the surface and the CMB. In the book, the figure was
+# made by T. Becker with kernels computed by B. Steinberger; here the
+# kernels are computed with hc -pk (see README.md, Kernels), and plotted
+# following the original GMT script, with the settings of T. Becker's
+# gmt.conf (lengths in inches).
 #
 # usage: plot_kernel_figure.gmt [hc binary] [prem file] [output prefix]
 #
-# the kernels written by hc -pk (see README.md of hc, Kernels) are
-# plotted as
-#
-#   surface topography    -K_S   (-1 for a fully compensated shallow load)
-#   CMB topography         K_C
-#   gravity                K_N   (free air gravity normalized by its value for
-#                                 an uncompensated surface load; for l >= 2
-#                                 the same as the geoid kernel)
-#   gravity/topography     K_N / (-K_S)
-#
-# setup: density layers every 50 km (25 ... 2875 km depth), degrees
-# 2 ... 31, hc defaults otherwise (incompressible, constant gravity).
-# viscosity: isoviscous, and eta/eta_0 = 10 above 100 km, 0.1 from 100
-# to 660 km, and 10 below 660 km. the discrete colors were sampled from
-# the colorbars of the original figure (made by T. Becker, kernels
-# computed by B. Steinberger)
-#
-# runs in the current directory, writes dens_kernel.ab, visc.iso,
-# visc.lvum, the hc output in iso/ and lvum/, grids and color tables in
-# kernel_tmp/, and prefix.png and prefix.pdf
+# writes its files to the current directory
 #
 hc=${1-hc}
 prem=${2-prem/prem.dat}
-out=${3-kernel_figure}
+out=${3-kernels}
 
-lmax=31				# maximum degree of the kernels
-dz=50				# density layer spacing [km]
-zcmb=2891			# CMB depth [km] for the plots
-re=6371.0087714			# hc's Earth radius [km] for prem/prem.dat
-tmp=kernel_tmp
-
-if ! command -v $hc > /dev/null && [ ! -x $hc ];then
-    echo $0: hc binary $hc not found
-    exit 1
-fi
-if [ ! -s $prem ];then
-    echo $0: PREM file $prem not found
-    exit 1
-fi
-prem=`cd \`dirname $prem\`; pwd`/`basename $prem`
-# hc is run from subdirectories: a relative path has to be made absolute
-# (a name without a path is looked up in PATH)
-case $hc in
-    /*) ;;
-    */*) hc=`pwd`/$hc;;
-esac
-mkdir -p $tmp
+dz=25				# density layer spacing [km]
+lmax=31
+re=6371.0087714			# Earth radius used by hc [km]
+reg=-R2/31/0/2875		# grid and plot region, nodes at the degrees
+pregv=-R0.05/50/0/2875		# viscosity plot region
+proj=-JX3/-5			# panel size [inch]
+projv=-JX3l/-5
 #
-# density layers (zero coefficients, only the depths and lmax are used)
+# viscosity profiles, viscosity [Pa s] and depth [km], eta_0 = 1e21 Pa s
+#
+cat <<EOF2 > visc.d1
+1e21 2891
+1e21 2875
+1e21 0
+EOF2
+cat <<EOF2 > visc.d2
+1e22 2891
+1e22 2875
+1e22 660
+1e20 660
+1e20 100
+1e22 100
+1e22 0
+EOF2
+#
+# hc input: density layers every dz km (only depths and lmax are used),
+# and viscosity as radius of the layer bottom and viscosity
 #
 awk -v dz=$dz -v lmax=$lmax 'BEGIN{
-  n = 0;
-  for(z=dz/2;z < 2880;z+=dz)
-    n++;
-  print(n);
-  for(z=dz/2+(n-1)*dz;z > 0;z-=dz){
-    print(z,lmax);
-    for(i=0;i < (lmax+1)*(lmax+2)/2;i++)
-      print(0,0);
-  }
-}' > dens_kernel.ab
-#
-# viscosity profiles: radius of the layer bottom, viscosity [Pa s],
-# eta_0 = 1e21 Pa s
-#
-echo 0.5462 1e21 > visc.iso
-awk -v re=$re 'BEGIN{
-  printf("0.5462 1e22\n%.6f 1e20\n%.6f 1e22\n",1-660/re,1-100/re);
-}' > visc.lvum
-#
-# kernels
-#
-for v in iso lvum;do
-    mkdir -p $v
-    cd $v
-    if ! $hc -dens ../dens_kernel.ab -dshs -vf ../visc.$v -prem $prem -fs -pk > hc.log 2>&1;then
-	echo $0: hc failed for $v, see $v/hc.log
-	exit 1
-    fi
-    cd ..
-done
-#
-# grids of the four plotted quantities: degree, depth, value at the
-# layer depths, pixel registered, so that each cell covers one degree
-# and one layer (the layers are equally spaced, the deepest cell is
-# clipped at the CMB)
-#
-values(){
-    awk -v field=$2 '
-FNR == 1{
-  nf++;
-  next;
-}
-{
-  i = FNR - 1;
-  if(nf == 1)
-    depth[i] = $1;
-  for(l=1;l <= NF-2;l++)
-    k[nf,i,l] = $(l+2);
-  n = i;
-  lmax = NF - 2;
-}
-END{
-  for(i=1;i <= n;i++){
-    for(l=2;l <= lmax;l++){
-      kn = k[1,i,l];
-      ks = k[2,i,l];
-      kc = k[3,i,l];
-      if(field == "tsurf")
-        v = -ks;
-      else if(field == "cmb")
-        v = kc;
-      else if(field == "grav")
-        v = kn;
-      else{
-        if(ks == 0)
-          continue;
-        v = kn / (-ks);
-      }
-      printf("%i %g %.6e\n",l,depth[i],v);
+    n = int(2875 / dz);
+    print(n);
+    for(i=n;i >= 1;i--){
+	print(i*dz,lmax);
+	for(l=0;l <= lmax;l++)
+	    for(m=0;m <= l;m++)
+		print(0,0);
     }
-  }
-}' $1/geoidk.dat $1/rtrack_surf.dat $1/rtrack_cmb.dat
-}
-nz=`awk -v dz=$dz 'BEGIN{n=0;for(z=dz/2;z < 2880;z+=dz)n++;print(n)}'`
-for v in iso lvum;do
-    for f in tsurf cmb grav ratio;do
-	values $v $f | gmt xyz2grd -R1.5/$lmax.5/0/$((nz*dz)) -I1/$dz -r -G$tmp/$v.$f.nc
+}' > dens.ab
+for d in d1 d2;do
+    awk -v re=$re '{if($1 != v)printf("%.6f %g\n",1-$2/re,$1);v=$1}' visc.$d > visc.hc.$d
+    $hc -dens dens.ab -dshs -vf visc.hc.$d -prem $prem -fs -pk > hc.$d.log 2>&1 || \
+	{ echo $0: hc failed, see hc.$d.log; exit 1; }
+    #
+    # degree, depth, value for l >= 2: surface topography -K_S, CMB
+    # topography K_C, gravity K_N, and gravity/topography
+    #
+    for k in geoidk rtrack_surf rtrack_cmb;do
+	awk '{if(NR>1)for(l=2;l<=NF-2;l++)print(l,$1,$(l+2))}' $k.dat > $k.$d
     done
+    awk '{print($1,$2,-$3)}' rtrack_surf.$d > topo.$d
+    mv rtrack_cmb.$d cmbtopo.$d
+    mv geoidk.$d geoid.$d
+    paste geoid.$d topo.$d | awk '{if($6!=0)print($1,$2,$3/$6)}' > gtr.$d
 done
 #
-# viscosity profile as a step line from the surface down
+# GMT 6.5 and later scale the annotations of every colorbar by
+# sqrt(length/15 cm), whatever font is set. From GMT 6.7 on, colorbar -H
+# turns that off; for 6.5 and 6.6, the font size is increased to undo it
 #
-for v in iso lvum;do
-    awk -v re=$re -v zcmb=$zcmb '{
-  r[NR] = $1;
-  e[NR] = $2 / 1e21;
-}
-END{
-  for(i=NR;i >= 1;i--){
-    ztop = (i == NR) ? 0 : (1 - r[i+1]) * re;
-    zbot = (i == 1) ? zcmb : (1 - r[i]) * re;
-    print(e[i],ztop);
-    print(e[i],zbot);
-  }
-}' visc.$v > $tmp/$v.visc.txt
-done
+cblen=2				# colorbar length [inch]
+case `gmt --version` in
+    5.*|6.[0-4].*) cbopt="";;
+    6.[56].*) cbopt="--FONT_ANNOT_PRIMARY=`echo $cblen | awk '{print(12/sqrt($1*2.54/15))}'`p,Palatino-Roman";;
+    *) cbopt=-H;;
+esac
+gmt begin $out pdf,png E300
 #
-# discrete color tables, colors sampled from the original colorbars,
-# low to high
+# settings of T. Becker's gmt.conf (GMT 6.7) that matter here
 #
-cpt(){
-    awk -v zmin=$1 -v dz=$2 -v under=$3 -v over=$4 '{
-  printf("%g %s %g %s\n",zmin+(NR-1)*dz,$1,zmin+NR*dz,$1);
-}
-END{
-  printf("B %s\nF %s\nN 255/255/255\n",under,over);
-}'
-}
-echo "#29386a #274d81 #2e619e #4272bc #6985d4 #9197e4 #afaaee #c2bdf3 #d3cff6 #e4e2fa #f7f6fd" | \
-    tr ' ' '\n' | cpt -1.1 0.1 "#2b2457" "#f7f6fd" > $tmp/topo.cpt
-echo "#021c67 #023074 #034481 #08588e #1f709d #4289af #6aa4c1 #92bdd2 #bbd6e3 #e0e6e9 \
-#eeddd3 #e6c5b1 #dcab8f #d29370 #c87c51 #be6634 #ae4b17 #932f06 #7a1a06 #640807" | \
-    tr ' ' '\n' | grep . | cpt -0.5 0.05 "#021c67" "#640807" > $tmp/grav.cpt
-echo "#07359a #0e3e9d #1445a1 #184da4 #1b54a8 #1d5cab #2063ae #226ab1 #2471b4 #2678b7 \
-#297fba #2c85bd #2f8cbf #3292c2 #3799c5 #3ca1c8 #41a7cb #48afcd #50b6d0 #59bdd2 \
-#62c4d4 #6dccd6 #78d2d7 #83d8d7 #8eddd7 #99e2d6 #a3e5d3 #ade8d0 #b5eacc #bdeac6 \
-#c1eac2 #cbbc60 #b68c32 #a2621c #8c360a" | \
-    tr ' ' '\n' | grep . | cpt -6 0.2 "#07359a" "#8c360a" > $tmp/ratio.cpt
-#
-# annotations of the logarithmic viscosity axis
-#
-for x in 0.05 0.1 0.2 0.5 1 2 5 10 20 50;do
-    printf "%s\ta\t%s\n" $x $x
-done > $tmp/visc_annot.txt
-#
-# colorbar inside the current panel, with ticks only from colorbar
-# (GMT 6.5 scales the annotation font of short colorbars down, by
-# about a factor of two here, whatever font size is requested), and the
-# background box and labels drawn in panel coordinates [cm], so that
-# their size is as set
-#
-# arguments: cpt name, minimum, maximum, tick interval, extension
-# (+e or +eb), list of labels
-#
-colorbar(){
-    printf "%s %s\n%s %s\n%s %s\n%s %s\n" $cbx0 $cby0 $cbx1 $cby0 $cbx1 $cby1 $cbx0 $cby1 | \
-	gmt plot -R0/$pw/0/$ph -JX?/? -Gwhite -L
-    gmt colorbar -C$tmp/$1.cpt -DjCM+w${cblen}c/${cbwid}c+o${cbdx}c/${cbdy}c$5 -Bxf$4 \
-	--MAP_TICK_LENGTH_PRIMARY=2p --MAP_TICK_LENGTH_SECONDARY=2p
-    for v in $6;do
-	echo $v | awk -v x=$cblx -v yc=$cbyc -v len=$cblen -v vmin=$2 -v vmax=$3 \
-	    '{printf("%g %g %s\n",x,yc-len/2+($1-vmin)/(vmax-vmin)*len,$1)}'
-    done | gmt text -R0/$pw/0/$ph -JX?/? -F+f7p,Palatino-Roman+jLM
-}
-#
-# plot
-#
-pw=3.6				# panel width [cm]
-ph=6				# panel height [cm]
-cblen=3				# colorbar length [cm]
-cbwid=0.22			# colorbar width [cm]
-cbdx=0.8			# colorbar center offset from the panel center [cm]
-cbdy=-0.55
-cbxc=`echo $pw $cbdx | awk '{print $1/2+$2}'`
-cbyc=`echo $ph $cbdy | awk '{print $1/2+$2}'`
-cblx=`echo $cbxc $cbwid | awk '{print $1+$2/2+0.1}'`	# label position
-cbx0=`echo $cbxc | awk '{print $1-0.25}'`		# background box
-cbx1=`echo $pw | awk '{print $1-0.06}'`
-cby0=`echo $cbyc $cblen | awk '{print $1-$2/2-0.35}'`
-cby1=`echo $cbyc $cblen | awk '{print $1+$2/2+0.35}'`
-kreg=-R1.5/$lmax.5/0/$zcmb
-gmt begin $out png,pdf
-gmt set FONT_ANNOT_PRIMARY 8p,Palatino-Roman FONT_LABEL 10p,Palatino-Roman \
-    FONT_TITLE 11p,Palatino-Roman MAP_TITLE_OFFSET 4p MAP_FRAME_TYPE plain \
-    MAP_FRAME_PEN 0.6p MAP_TICK_LENGTH_PRIMARY -3p MAP_TICK_LENGTH_SECONDARY -1.5p \
-    MAP_ANNOT_OFFSET_PRIMARY 3p MAP_LABEL_OFFSET 4p
-gmt subplot begin 2x5 -Fs${pw}c/${ph}c -M0.12c/0.55c
-row=0
-letters=(a b c d e f g h i j)
-for v in iso lvum;do
-    p=$((5*row))
-    #
-    # viscosity
-    #
-    gmt subplot set $row,0
-    gmt basemap -R0.05/50/0/$zcmb -JX?l/-? -Bxc$tmp/visc_annot.txt+l"@~h@~/@~h@~@-0@-" \
-	-Bya500f100+l"depth [km]" -BWSen+t"${letters[$p]}) viscosity" --FONT_ANNOT_PRIMARY=6p,Palatino-Roman
-    gmt plot $tmp/$v.visc.txt -W1.8p,blue
-    #
-    # kernels
-    #
-    col=1
-    for f in tsurf cmb grav ratio;do
-	case $f in
-	    tsurf) title="surface topography";   c=topo;  tick=0.1;  ext=+eb
-		   cmin=-1.1; cmax=0;   labels="0.0 -0.5 -1.0";;
-	    cmb)   title="CMB topography";       c=topo;  tick=0.1;  ext=+eb
-		   cmin=-1.1; cmax=0;   labels="0.0 -0.5 -1.0";;
-	    grav)  title="gravity";              c=grav;  tick=0.05; ext=+e
-		   cmin=-0.5; cmax=0.5; labels="0.50 0.25 0.00 -0.25 -0.50";;
-	    ratio) title="gravity / topography"; c=ratio; tick=0.2;  ext=+e
-		   cmin=-6;   cmax=1;   labels="1 0 -1 -2 -3 -4 -5 -6";;
-	esac
-	if [ $f = ratio ];then
-	    frame=wSEn
-	    yann="-Bya500f100+l\"depth [km]\""
+gmt set PROJ_LENGTH_UNIT inch FONT_ANNOT_PRIMARY 12p,Palatino-Roman \
+    FONT_LABEL 16p,Palatino-Roman FONT_TITLE 24p,Palatino-Roman \
+    MAP_FRAME_TYPE plain MAP_FRAME_PEN thicker MAP_TICK_LENGTH_PRIMARY 5p/2.5p \
+    MAP_TICK_PEN_PRIMARY thinner MAP_ANNOT_OFFSET_PRIMARY 5p MAP_LABEL_OFFSET 8p \
+    MAP_TITLE_OFFSET 14p COLOR_NAN 128 FORMAT_FLOAT_MAP %.12g
+labels=abcdefghij
+pc=0
+for d in d1 d2;do
+    for t in visc topo cmbtopo geoid gtr;do
+	abl=${labels:$pc:1}
+	if [ $t = visc ];then
+	    if [ $d = d1 ];then
+		shift="-Y12"
+	    else
+		shift="-Y-6.5 -X-13"
+	    fi
+	    awk '{print($1/1e21,$2)}' visc.$d | gmt plot $projv $pregv -W3p,blue $shift \
+		-Bxa2f3+l"@~h/h@-0@-@~" -Bya500f100+l"depth [km]" -BWeSn+t"$abl) viscosity"
 	else
-	    frame=wSen
-	    yann="-Byf100"
+	    gmt surface $t.$d $reg -I1/$dz -Lld -Lud -T0 -G$t.$d.grd
+	    gmt grdsample -nl -I1/2.5 $t.$d.grd -G$t.$d.2.grd
+	    ends=+e
+	    case $t in
+		topo)    label="surface topography"
+			 gmt makecpt -T-1.2/0/.1 -Cdevon -D -H > $t.cpt
+			 spc=.5; ends=+eb;;
+		cmbtopo) label="CMB topography"
+			 gmt makecpt -T-1.2/0/.1 -Cdevon -D -H > $t.cpt
+			 spc=.5; ends=+eb;;
+		geoid)   label="gravity"
+			 gmt makecpt -T-.5/.5/.05 -Cvik -D -H > $t.cpt
+			 spc=.25;;
+		gtr)     label="gravity/topography"
+			 gmt makecpt -T-6/1/.2 -Croma+h0 -I -D -H > $t.cpt
+			 spc=1;;
+	    esac
+	    if [ $t = gtr ];then
+		frame=wESn
+	    else
+		frame=weSn
+	    fi
+	    gmt grdimage $t.$d.2.grd $reg $proj -C$t.cpt -X3.25 \
+		-Bxa4f1+l"degree l" -Bya500f100+l"depth [km]" -B$frame+t"$abl) $label"
+	    printf "2 660\n31 660\n" | gmt plot -W1p,-
+	    gmt colorbar -C$t.cpt -Dx2.25/2+w$cblen/0.15+jML$ends -F+gwhite@50 \
+		-Bx$spc $cbopt
 	fi
-	gmt subplot set $row,$col
-	eval gmt basemap $kreg -JX?/-? -Bxa4f1+l"\"degree @%Palatino-Italic%l@%%\"" $yann \
-	     -B$frame+t"\"${letters[$((p+col))]}) $title\""
-	gmt grdimage $tmp/$v.$f.nc -C$tmp/$c.cpt -Q
-	printf "1.5 660\n31.5 660\n" | gmt plot -W0.6p,black,4_2
-	colorbar $c $cmin $cmax $tick $ext "$labels"
-	col=$((col+1))
+	pc=$((pc+1))
     done
-    row=$((row+1))
 done
-gmt subplot end
 gmt end
-echo $0: written $out.png and $out.pdf

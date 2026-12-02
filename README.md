@@ -482,13 +482,18 @@ for surface and CMB dynamic topography, gravity, and the ratio of
 gravity and surface topography, for an isoviscous mantle and for a
 mantle with a low viscosity upper mantle, in Becker & Faccenna,
 Tectonic Geodynamics (Princeton University Press). The script writes
-the density layers (every 50 km) and the two viscosity profiles, runs
+the density layers (every 25 km) and the two viscosity profiles, runs
 `hc -pk` with free slip, and plots -K_S (surface topography), K_C (CMB
 topography), K_N (gravity: free air gravity normalized by its value
 for an uncompensated surface load, which equals the geoid kernel for
-l >= 2) and K_N/(-K_S), for l = 2 ... 31. `kernel_figure_gmt.pdf` is
-its output. `plot_kernel_figure.py` does the same with Python and
-matplotlib.
+l >= 2) and K_N/(-K_S), for l = 2 ... 31. The plotting follows the
+original GMT script for the book: the kernels are gridded with
+`surface`, interpolated linearly in depth with `grdsample`, and shown
+with the scientific color maps devon, vik and roma, using the settings
+of T. Becker's `gmt.conf` (lengths in inches, Palatino fonts).
+`kernel_figure_gmt.pdf` is its output. `plot_kernel_figure.py` makes a
+similar figure with Python and matplotlib (50 km layers, no
+interpolation in depth).
 
 The figure in the book was made by T. Becker, with kernels computed by
 B. Steinberger. Compared with it, the values from `hc` agree to within
@@ -504,7 +509,11 @@ best run in a separate one, e.g. from the hc directory:
     ../plot_kernel_figure.gmt ../bin/hc ../prem/prem.dat kernel_figure
 
 The arguments are the `hc` binary, the PREM file and the prefix of the
-output files (prefix.pdf, prefix.png). Tested with GMT 6.5.0.
+output files (prefix.pdf, prefix.png). Tested with GMT 6.5.0. From
+GMT 6.5 on, colorbar annotations are scaled with the colorbar length;
+the script turns that off with `colorbar -H` for GMT 6.7 and later, and
+compensates for it in the font size for 6.5 and 6.6 (see the comments
+in the script).
 
 ## Spherical harmonics tools
 
