@@ -75,6 +75,11 @@ check(){
 	fi
     fi
 }
+# kernel values only (without the depth and thickness columns, which
+# would otherwise dominate the relative error measure of cmp_ab)
+kernel_values(){
+    $awk 'NR==1{print;next}{$1="";$2="";print}' $1 > $1.val
+}
 # extract layers 2 (above CMB), 12 and 22 (surface) in r and pol/tor
 # mode from a binary solution file $1 into $1.l.dat
 extract_layers(){
@@ -134,12 +139,32 @@ cd ..
 check dens_scale_file  vel.sol.bin.l.dat  dsf.vel.sol.dat
 check dens_scale_file  geoid.ab     dsf.geoid.ab
 #
-# 6) geoid kernels
+# 6) geoid and radial traction kernels (-pk), and their consistency
+#    with the direct solution: the geoid and radial tractions
+#    reconstructed from the kernels and the scaled density field have
+#    to match hc's solution for the same model (no reference needed)
 #
 cd $tmp; rm -f *
 $hc $common -fs -pk > /dev/null 2>&1
+for k in geoidk rtrack_surf rtrack_cmb;do
+    kernel_values $k.dat
+done
 cd ..
-check kernels          geoidk.dat   kernel.geoidk.dat
+check kernels_geoid    geoidk.dat.val      kernel.geoidk.dat
+check kernels_surf     rtrack_surf.dat.val kernel.rtrack_surf.dat
+check kernels_cmb      rtrack_cmb.dat.val  kernel.rtrack_cmb.dat
+for bc in -fs -ns;do
+    cd $tmp; rm -f *
+    $hc $common $bc -pk > /dev/null 2>&1
+    $hc $common $bc -rtrac -ascii > /dev/null 2>&1
+    printf "%-28s %-14s " kernel_consistency_$bc kernels
+    if ! $awk -f $here/kernel_check.awk -v tol=1e-6 geoidk.dat rtrack_surf.dat \
+	rtrack_cmb.dat dscaled.sol.dat geoid.ab rtrac.sol.dat;then
+	((nfail=nfail+1))
+    fi
+    ((ntest=ntest+1))
+    cd ..
+done
 #
 # 7) CMB solver kludge (only applies to the propagator matrix solver,
 #    the multiple shooting solver ignores -cbckl)
@@ -189,6 +214,23 @@ mv geoid.ab geoid.orig.ab
 $hc -dens dens.ab -dshs -vf visc.split -prem $prem -fs -solver 1 > /dev/null 2>&1
 printf "%-28s %-14s " ms_layer_split_l127 geoid.ab
 if ! $awk -f $here/cmp_ab.awk -v tol=1e-8 geoid.orig.ab geoid.ab;then
+    ((nfail=nfail+1))
+fi
+((ntest=ntest+1))
+cd ..
+#
+# 11) as 10, with prescribed random plate velocities up to lmax = 127,
+#     which also tests the toroidal solution at high degrees
+#
+cd $tmp; rm -f *
+$awk '{print($0);if(NR==3)print($1+0.01,$2)}' $data/visc.sh08 > visc.split
+$awk -v L=127 -f $here/gen_synth_dens.awk > dens.ab
+$awk -v L=127 -f $here/gen_synth_pvel.awk > pvel.ab
+$hc -dens dens.ab -dshs -vf $data/visc.sh08 -prem $prem -pvel pvel.ab -ascii -solver 1 > /dev/null 2>&1
+mv vel.sol.dat vel.sol.orig.dat
+$hc -dens dens.ab -dshs -vf visc.split -prem $prem -pvel pvel.ab -ascii -solver 1 > /dev/null 2>&1
+printf "%-28s %-14s " ms_pvel_layer_split_l127 vel.sol.dat
+if ! $awk -f $here/cmp_ab.awk -v tol=1e-8 vel.sol.orig.dat vel.sol.dat;then
     ((nfail=nfail+1))
 fi
 ((ntest=ntest+1))

@@ -92,8 +92,13 @@ void hc_polsol(struct hcs *hc, 	/*
 					     call, but nothing else
 				     */
 	       hc_boolean verbose, /* output options */
-	       hc_boolean calc_kernel_only /* only compute the
-					      kernels */
+	       int kernel_layer /* if >= 0: kernel mode, solve
+				   only for m = 0 and a unit density
+				   anomaly at density layer
+				   kernel_layer (0...inho-1), without
+				   plate velocities, see
+				   hc_kernel.c. if < 0: normal
+				   operation */
 	       )
 {
 
@@ -211,7 +216,7 @@ void hc_polsol(struct hcs *hc, 	/*
     prop_s1,prop_s2,nvisp1,nzero,n6,ninho,nl=0,ip1;
   int newprp,newpot,jpb,inho2,ibv,indx[3],a_or_b,ilayer,lmax,
     nprops_max,jsol,mmax;
-  int klayer = 1;
+  hc_boolean calc_kernel_only;
   double *xprem;
   HC_HIGH_PREC *b,du1,du2,el,rnext,drho,dadd;
   HC_PREC rbound_kludge;
@@ -237,6 +242,10 @@ void hc_polsol(struct hcs *hc, 	/*
 #endif
 
 
+  calc_kernel_only = (kernel_layer >= 0);
+  if(calc_kernel_only && (kernel_layer >= inho)){
+    HC_ERROR("hc_polsol","kernel layer out of range");
+  }
   inho2 = inho + 2;
   nvisp1 = hc->nvis+1;
   lmax = pol_sol[0].lmax ;
@@ -658,7 +667,7 @@ void hc_polsol(struct hcs *hc, 	/*
 	}
 	b[inho] = 0.0;
 	if(calc_kernel_only)
-	  b[klayer] = 1.0;
+	  b[kernel_layer] = 1.0;
 
 	if(use_ms){
 	  /*
@@ -675,7 +684,7 @@ void hc_polsol(struct hcs *hc, 	/*
 	     the u3 vectors of the propagator solver.
 
 	  */
-	  if(!free_slip)
+	  if((!free_slip) && (!calc_kernel_only))
 	    sh_get_coeff(pvel_pol,l,m,a_or_b,FALSE,clm);
 	  else
 	    clm[0] = 0.0;
@@ -892,10 +901,10 @@ void hc_polsol(struct hcs *hc, 	/*
 	/*
 	   get one coefficient from the poloidal plate motion part
 	*/
-	if(!free_slip)
+	if((!free_slip) && (!calc_kernel_only))
 	  sh_get_coeff(pvel_pol,l,m,a_or_b,FALSE,clm); /* use internal convention */
 	else
-	  clm[0] = 0.0;
+	  clm[0] = 0.0;	/* free slip, or kernel mode without plates */
 	/*
 	   B vector 
 	*/

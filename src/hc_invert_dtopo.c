@@ -81,7 +81,7 @@ int main(int argc, char **argv)
 	     (solved)?(FALSE):(TRUE), /* plate velocity changed? */
 	     TRUE,			/* viscosity changed */
 	     FALSE,p->compute_geoid,pvel,model->dens_anom,geoid,
-	     p->verbose,FALSE);
+	     p->verbose);
     /* extract the top tractions */
     hc_compute_dynamic_topography(model,sol_spectral,&dtopo,TRUE,p->verbose);
     //sh_single_par_and_exp_to_file(dtopo,"dtopo.ab",TRUE,p->verbose);

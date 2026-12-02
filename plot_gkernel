@@ -1,0 +1,37 @@
+#!/bin/bash
+file=${1-geoidk}
+if [ ! -s $file.dat ];then
+    echo $0: $file.dat not found
+    exit
+fi
+head $file.dat > tmp.$$
+read nlay lmax < tmp.$$; rm tmp.$$
+
+echo $0: reading kernels at $nay layers for lmax $lmax from $file.dat
+
+gawk -v lmax=$lmax '{if(NR>1)for(l=0;l<=lmax;l++){ke=$(l+2);print($1,l,ke)}}' $file.dat  > tmp.$$
+
+
+cat <<EOF > tmp.$$.gpl
+set term post enh color solid
+set out '$file.ps'
+set xlabel 'kernel value'
+set ylabel 'depth [km]'
+set yrange [2890:0]
+!gawk '{if(\$2==2)print(\$3/1e3,\$1)}' tmp.$$ | sort -n > tmp.$$.2
+!gawk '{if(\$2==4)print(\$3/1e3,\$1)}' tmp.$$ | sort -n > tmp.$$.4
+!gawk '{if(\$2==8)print(\$3/1e3,\$1)}' tmp.$$ | sort -n > tmp.$$.8
+plot 'tmp.$$.2' title 'l = 2' w p,\
+     'tmp.$$.4' title 'l = 4' w p,\
+     'tmp.$$.8' title 'l = 8' w p
+EOF
+
+cat tmp.$$.gpl
+gnuplot tmp.$$.gpl
+
+cp tmp.$$ tmp.dat
+rm tmp.$$ tmp.$$.*
+
+echo $0: output in $file.ps
+
+

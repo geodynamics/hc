@@ -68,7 +68,7 @@ void hc_read_scalar_shexp(char *, struct sh_lms **, char *, struct hc_parameters
 void hc_select_pvel(double, struct pvels *, struct sh_lms *, unsigned short);
 FILE *hc_fopen(char *, char *, char *, char *);
 /* hc_solve.c */
-void hc_solve(struct hcs *, unsigned short, int, struct sh_lms *, unsigned short, unsigned short, unsigned short, unsigned short, unsigned short, struct sh_lms *, struct sh_lms *, struct sh_lms *, unsigned short, unsigned short);
+void hc_solve(struct hcs *, unsigned short, int, struct sh_lms *, unsigned short, unsigned short, unsigned short, unsigned short, unsigned short, struct sh_lms *, struct sh_lms *, struct sh_lms *, unsigned short);
 void hc_sum(struct hcs *, int, struct sh_lms *, struct sh_lms *, int, unsigned short, struct sh_lms *, unsigned short);
 void hc_compute_sol_spatial(struct hcs *, struct sh_lms *, double **, unsigned short);
 void hc_compute_dynamic_topography(struct hcs *, struct sh_lms *, struct sh_lms **, unsigned short, unsigned short);
@@ -77,11 +77,18 @@ void hc_calc_geoid_corr_four_layer(double *, struct sh_lms *, struct sh_lms *, s
 void hc_evalpa(int, double, double, double, double *);
 void hc_evppot(int, double, double *);
 /* hc_polsol.c */
-void hc_polsol(struct hcs *, int, double *, int, double *, unsigned short, struct sh_lms *, unsigned short, int, double *, double *, unsigned short, struct sh_lms *, struct sh_lms *, unsigned short, struct sh_lms *, unsigned short, unsigned short, unsigned short);
+void hc_polsol(struct hcs *, int, double *, int, double *, unsigned short, struct sh_lms *, unsigned short, int, double *, double *, unsigned short, struct sh_lms *, struct sh_lms *, unsigned short, struct sh_lms *, unsigned short, unsigned short, int);
 /* hc_matrix.c */
 void hc_ludcmp_3x3(double [3][3], int, int *);
 int hc_band_lu_factor(int, int, int, double *, int *);
 void hc_band_lu_solve(int, int, int, double *, int *, double *);
+/* hc_kernel.c */
+void hc_compute_kernels(struct hcs *, unsigned short, double *, unsigned short);
+void hc_kernel_factors(struct hcs *, int, int, double *);
+void hc_store_kernel(double *, int, int, int, int, double *, double *);
+void hc_print_kernels(struct hcs *, double *, unsigned short);
+void hc_print_kernel_type(struct hcs *, double *, int, FILE *);
+void hc_run_kernels(struct hcs *, unsigned short, unsigned short);
 /* hc_polsol_ms.c */
 void hc_ms_init_levels(struct hcs *, int, int, double *, unsigned short);
 int hc_ms_nsub(double, double, int, double);
@@ -114,7 +121,6 @@ unsigned short hc_is_little_endian(void);
 void hc_flip_byte_order(void *, size_t);
 void hc_flipit(void *, void *, size_t);
 void hc_print_dens_anom(struct hcs *, FILE *, unsigned short, unsigned short);
-void hc_print_geoid_kernel(struct sh_lms *, double *, int, FILE *, unsigned short);
 /* hc_input.c */
 int hc_read_sh_solution(struct hcs *, struct sh_lms **, FILE *, unsigned short, unsigned short);
 /* hc_misc.c */

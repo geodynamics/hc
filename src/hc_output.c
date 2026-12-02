@@ -860,26 +860,3 @@ hc_boolean verbose;
   
   sh_free_expansion(exp,3);
 }
-void 
-hc_print_geoid_kernel (gk, r, nradp2, out, verbose)
-     struct sh_lms *gk;
-     HC_PREC *r;
-     int nradp2;
-     FILE *out;
-     hc_boolean verbose;
-{
-  HC_PREC value[2];
-  int i, l,lmax;
-  lmax = gk[0].lmax;
-  fprintf(out,"%i %i\n",nradp2,lmax);
-  for(i=0;i < nradp2;i++){
-    fprintf(out,"%g ",(double)HC_Z_DEPTH(r[i]));
-    if(verbose>1)
-      fprintf(stderr,"hc_print_geoid_kernel: depth: %10g\n",(double)HC_Z_DEPTH(r[i]));
-    for(l=0;l <= lmax;l++){
-      sh_get_coeff((gk+i),l,0,FALSE,TRUE,value);
-      fprintf(out,"%12.5e ",(double)value[0]);
-    }
-    fprintf(out,"\n");
-  }
-}

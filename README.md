@@ -35,6 +35,7 @@ suite (`test/`) and a number of fixes were written by Claude
 - [Tests](#tests)
 - [File formats](#file-formats)
 - [Using the output](#using-the-output)
+- [Kernels](#kernels)
 - [Spherical harmonics tools](#spherical-harmonics-tools)
 - [SEATREE and UGESCE](#seatree-and-ugesce)
 - [References](#references)
@@ -212,7 +213,9 @@ solution procedure and I/O options:
 -ascii		write the spherical harmonic solution in ASCII instead of binary (OFF)
 -rtrac		compute srr,srt,srp tractions [MPa] instead of velocities [cm/yr] (default: vel)
 -htrac		compute stt,stp,spp tractions [MPa] instead of velocities [cm/yr] (default: vel)
--pk		print kernels only, up to default L = 31
+-pk		compute geoid and radial traction kernels for the density
+		layers and degrees of the density model, write them to
+		geoidk.dat, rtrack_surf.dat and rtrack_cmb.dat, no other output
 -v	-vv	-vvv: verbosity levels (0)
 ```
 
@@ -277,6 +280,15 @@ detail. Earlier versions offered a long double ("quad precision")
 compile option; this was removed since it did not compile with the
 generated prototypes and only addressed part of the problem.
 
+The toroidal solution (`src/hc_torsol.c`, plate velocity driven flow)
+is computed in double precision by propagation from the CMB without
+modifications for high degrees. This is accurate for all degrees,
+since only one solution has to be normalized and no system has to be
+solved: compared with a 200 digit calculation of the same algorithm
+for the layering of the example data, the relative error was between
+1e-14 and 1e-13 for degrees up to 255 (tests 12/2026). Unlike in the Fortran
+code this was derived from, no changes were needed.
+
 The plate velocity inversion (`hcplates/`) and the dynamic topography
 inversion (`hc_invert_dtopo`) are incomplete.
 
@@ -284,7 +296,7 @@ inversion (`hc_invert_dtopo`) are incomplete.
 
 | Target | What it does |
 |---|---|
-| `make test` | runs the regression tests in `test/` (using `example_data/`) for both the propagator matrix (`-solver 0`) and the multiple shooting (`-solver 1`) solver against reference output computed with the propagator solver at lmax = 31, and checks the stability of the multiple shooting solver at lmax = 127 |
+| `make test` | runs the regression tests in `test/` (using `example_data/`) for both the propagator matrix (`-solver 0`) and the multiple shooting (`-solver 1`) solver against reference output computed with the propagator solver at lmax = 31 (the kernel references with the multiple shooting solver), checks that the geoid and radial tractions reconstructed from the kernels (`-pk`) match the direct solution, and checks the stability of the multiple shooting solver at lmax = 127, with and without plate velocities |
 | `make test_asan` | rebuilds with address/undefined behavior sanitizers and runs the tests with those binaries |
 
 `test/propagator_stability.sh` is a diagnostic that measures the
@@ -387,6 +399,81 @@ layers, and `dscaled.sol.bin` the scaled density anomalies.
    paraview --state=tools/hc_world.pvsm
    ```
 
+## Kernels
+
+With `-pk`, `hc` computes geoid and radial traction kernels instead
+of a flow solution (`src/hc_kernel.c`, following the kernel
+calculation of B. Steinberger's Fortran code). For each density layer
+of the density model, a unit density anomaly (order m = 0, all
+degrees) is placed at that layer and the flow is solved with the
+surface boundary condition of the run and the selected poloidal
+solver. The surface is free slip by default and with `-fs`, and no
+slip with `-ns` or `-pvel`; plate velocities are not used. The density
+anomaly coefficients of the model are not used, only its layer depths
+and maximum degree (with `-pvel`, the maximum degree of the plate
+velocities, which `hc` then also uses for the density model). The
+kernels do not depend on the order m.
+
+Three dimensionless kernels are written, for layer i and degree l:
+
+| File | Kernel |
+|---|---|
+| `geoidk.dat` | geoid: K_N(l,i) = N (2l+1) g / (4 pi G R drho dr_i) |
+| `rtrack_surf.dat` | radial traction at the surface: K_S(l,i) = s_surf / (drho g dr_i) |
+| `rtrack_cmb.dat` | radial traction at the CMB: K_C(l,i) = s_cmb / (drho g dr_i) |
+
+N [m] is the geoid and s [Pa] the radial traction as `hc` writes them
+(`geoid.ab` and `-rtrac` output, same sign convention), for a density
+anomaly drho [kg/m^3] in layer i of thickness dr_i [m]. dr_i is the
+thickness `hc` assigns to the layer (from the midpoints between
+layers). g is the constant gravitational acceleration (10 m/s^2), G the
+gravitational constant (6.6742e-11 m^3/kg/s^2), and R the Earth radius
+from the PREM file (6371.0087714 km for `prem/prem.dat`); `-pk -v`
+prints the values used. With these kernels, the geoid and radial
+tractions of a density model with coefficients drho_lm(i) [kg/m^3] are
+
+    N_lm = 4 pi G R / ((2l+1) g) sum_i K_N(l,i) drho_lm(i) dr_i
+    s_lm = g sum_i K(l,i) drho_lm(i) dr_i,   K = K_S or K_C
+
+which is what `hc` computes directly for the same model and boundary
+condition (checked by `make test` with `test/kernel_check.awk`, which
+can also serve as an example). The factor in front of the geoid sum is
+3/((2l+1) rho_mean) with rho_mean = 3 g / (4 pi G R) = 5.6144 g/cm^3
+for the constants of `hc`. In this normalization, a thin density layer
+at radius r without any compensating boundary deformation would have
+K_N = (r/R)^(l+2). The Fortran code uses the same form with the mean
+density of the Earth, 5.51435 g/cm^3, instead, so that its geoid
+kernels are smaller by the factor 1.0181 (for the same physical
+model). K_S is defined as the radial stress kernel of the Fortran code
+(input iformat = -3 there).
+
+With the core density, G and R set to the values of the Fortran code
+(in a test build), the geoid and surface radial stress kernels of
+`hc` and of the Fortran code (with its multiple shooting solver, 29
+layers of the P07 model, free slip, incompressible, constant gravity)
+agreed to the 7 digits the Fortran code writes, for l = 2 to 63, after
+the normalization factor (12/2026). The
+degree one geoid is zero by construction (center of mass reference
+frame), so K_N is zero for l = 1. For the example data with free slip,
+K_S is 0.94 at l = 2 and 1.0 at l = 31 for the shallowest layer (72 km
+depth), i.e. such loads are almost fully compensated by surface
+deformation.
+
+File format: the first line holds the number of density layers and
+lmax, then one line per layer from the bottom up with the depth [km],
+the layer thickness dr_i [km], and K for l = 1 ... lmax.
+
+The multiple shooting solver (default) should be used for kernels to
+degrees higher than about 30. With the propagator matrix solver
+(`-solver 0`), the kernels of the example viscosity structure differ
+from those of the multiple shooting solver by about 1e-6 at l = 31,
+1e-4 at l = 40 and 1e-2 at l = 50 (relative to the largest value of
+that degree), and by orders of magnitude at higher degrees.
+
+Before 12/2026, `-pk` wrote the geoid at all output layers for a unit
+load at one fixed density layer (the second from the bottom) to
+`geoidk.dat`.
+
 ## Spherical harmonics tools
 
 1. Convert scalar values from a GMT/netcdf grd file into a spherical
@@ -470,6 +557,16 @@ Other tools in this distribution:
 
 ## Changes
 
+- 12/2026: kernel computation (`-pk`, `src/hc_kernel.c`, Claude/Anthropic
+  with T. Becker, following B. Steinberger's Fortran code): geoid and
+  surface and CMB radial traction kernels for all density layers and
+  degrees, see [Kernels](#kernels); this replaces the previous `-pk`
+  output. `hc_polsol` takes the density layer for kernel mode as an
+  argument instead of a fixed layer, and `hc_solve` no longer has a
+  kernel argument. Tests for the kernels, their consistency with the
+  direct solution, and the layer independence with plate velocities at
+  lmax = 127 added to `test/run_test.sh`. The toroidal solution was
+  checked against a 200 digit calculation and needed no changes.
 - 11/2026: multiple shooting poloidal solver (`src/hc_polsol_ms.c`,
   Claude/Anthropic with T. Becker) added and made the default
   (`-solver 1`); the original propagator matrix solver remains

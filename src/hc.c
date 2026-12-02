@@ -111,6 +111,17 @@ int main(int argc, char **argv)
 
   */
   hc_init_main(model,SH_RICK,p);
+  if(p->print_kernel_only){
+    /*
+       kernel mode: geoid and radial traction kernels for the density
+       layers of the model, see hc_kernel.c, no other output
+    */
+    hc_run_kernels(model,p->free_slip,p->verbose);
+    hc_struc_free(&model);
+    if(p->verbose)
+      fprintf(stderr,"%s: done\n",argv[0]);
+    return 0;
+  }
   nsol = (model->nradp2) * 3;	/* 
 				   number of solutions (r,pol,tor) * (nlayer+2) 
 
@@ -151,7 +162,7 @@ int main(int argc, char **argv)
     /* make room for geoid solution at surface */
     sh_allocate_and_init(&geoid,1,model->dens_anom[0].lmax,
 			 model->sh_type,HC_SCALAR,p->verbose,FALSE);
-  else if(p->compute_geoid == 2) /* all layers (or kernels) */
+  else if(p->compute_geoid == 2) /* all layers */
     sh_allocate_and_init(&geoid,model->nradp2,model->dens_anom[0].lmax,
 			 model->sh_type,HC_SCALAR,p->verbose,FALSE);
   
@@ -163,13 +174,14 @@ int main(int argc, char **argv)
   hc_solve(model,p->free_slip,p->solution_mode,sol_spectral,
 	   TRUE,TRUE,TRUE,p->print_pt_sol,p->compute_geoid,
 	   pvel,model->dens_anom,geoid,
-	   p->verbose,p->print_kernel_only);
+	   p->verbose);
   /* 
      
      OUTPUT PART
      
   */
-  if(!p->print_kernel_only){
+  {				/* solution output (kernel mode returns
+				   earlier) */
     /* 
        
        output of spherical harmonics solution
@@ -238,7 +250,7 @@ int main(int argc, char **argv)
 				p->verbose);
     }
     
-  } /* end non-kernel branch */
+  }
   
   
   /* compute the geoid? */
@@ -246,28 +258,20 @@ int main(int argc, char **argv)
     /* 
        print geoid solution 
     */
-    if(p->print_kernel_only)
-      sprintf(filename,"%s",HC_GEOID_KERNEL_FILE);
-    else
-      sprintf(filename,"%s",HC_GEOID_FILE);
+    sprintf(filename,"%s",HC_GEOID_FILE);
     if(p->verbose)
-      fprintf(stderr,"%s: writing geoid %sto %s, %s\n",argv[0],
-	      ((p->print_kernel_only)?("kernels "):("")),filename,
+      fprintf(stderr,"%s: writing geoid to %s, %s\n",argv[0],filename,
 	      (p->compute_geoid == 1)?("at surface"):("all layers"));
     out = hc_fopen(filename,"w","main",p->main_program_name);	
-    if(p->print_kernel_only){
-      hc_print_geoid_kernel(geoid,model->r,model->nradp2,out,p->verbose);
-    }else{			/* geoid solutions */
-      if(p->compute_geoid == 1) /* surface layer */
-	hc_print_sh_scalar_field(geoid,out,FALSE,geoid_binary,p->verbose);
-      else{			/* all layers */
-	for(i=0;i < model->nradp2;i++){
-	  sh_print_parameters_to_stream((geoid+i),1,i,model->nradp2,
-					HC_Z_DEPTH(model->r[i]),out,
-					FALSE,geoid_binary,p->verbose); 
-	  sh_print_coefficients_to_stream((geoid+i),1,out,
-					  unitya,geoid_binary,p->verbose); 
-	}
+    if(p->compute_geoid == 1) /* surface layer */
+      hc_print_sh_scalar_field(geoid,out,FALSE,geoid_binary,p->verbose);
+    else{			/* all layers */
+      for(i=0;i < model->nradp2;i++){
+	sh_print_parameters_to_stream((geoid+i),1,i,model->nradp2,
+				      HC_Z_DEPTH(model->r[i]),out,
+				      FALSE,geoid_binary,p->verbose);
+	sh_print_coefficients_to_stream((geoid+i),1,out,
+					unitya,geoid_binary,p->verbose);
       }
     }
     fclose(out);

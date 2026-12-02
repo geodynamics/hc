@@ -45,8 +45,7 @@ void hc_solve(struct hcs *hc, hc_boolean free_slip,
 	      struct sh_lms *pvel, /* plate velocity expansion */
 	      struct sh_lms *dens_anom,
 	      struct sh_lms *geoid, /* geoid solution, needs to be init */
-	      hc_boolean verbose,
-	      hc_boolean print_kernel_only)
+	      hc_boolean verbose)
 {
   int nsh_pol,nsh_tor=0;
   static hc_boolean convert_to_dt = TRUE; /* convert the poloidal and
@@ -98,7 +97,7 @@ void hc_solve(struct hcs *hc, hc_boolean free_slip,
 	      hc->npb,hc->rpb,hc->fpb,free_slip,
 	      (pvel+0),hc->pol_sol,
 	      compute_geoid,geoid,hc->save_solution,
-	      verbose,print_kernel_only);
+	      verbose,-1);	/* -1: no kernel mode, see hc_kernel.c */
     if(print_pt_sol)		/* print poloidal solution without the
 				   scaling factors */
       hc_print_poloidal_solution(hc->pol_sol,hc,HC_LMAX_DEFAULT, /* print
@@ -423,8 +422,7 @@ hc_calc_geoid_corr_four_layer (log_eta, geoid, sol_spectral, pvel, p, model, sol
 	   FALSE,			/* don't print solution */
 	   p->compute_geoid,			/* yes, compute the geoid (could also be two, but is assumed to be at least unity) */
 	   pvel,model->dens_anom,geoid,
-	   p->verbose,
-	   FALSE);		/* not just kernel */
+	   p->verbose);
   /* geoid correlations */
   hc_compute_correlation(geoid,p->ref_geoid,corr,2,p->verbose); /* r_20, r_4-9, r_2-4 */
   /* RMS */

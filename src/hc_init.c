@@ -555,7 +555,8 @@ hc_handle_command_line (argc, argv, start_from_i, p)
 		hc_name_boolean(!p->sol_binary_out));
 	fprintf(stderr,"-rtrac\t\tcompute srr,srt,srp tractions [MPa] instead of velocities [cm/yr] (default: vel)\n");
 	fprintf(stderr,"-htrac\t\tcompute stt,stp,spp tractions [MPa] instead of velocities [cm/yr] (default: vel)\n");
-	fprintf(stderr,"-pk\t\tprint kernels only, up to default L = %i\n",HC_LMAX_DEFAULT);
+	fprintf(stderr,"-pk\t\tcompute geoid and radial traction kernels for the density\n\t\tlayers and degrees of the density model, write them to\n\t\t%s, %s and %s, no other output\n",
+		HC_GEOID_KERNEL_FILE,HC_RTRAC_SURF_KERNEL_FILE,HC_RTRAC_CMB_KERNEL_FILE);
 	
       }
       fprintf(stderr,"-v\t-vv\t-vvv: verbosity levels (%i)\n",
@@ -729,10 +730,6 @@ hc_handle_command_line (argc, argv, start_from_i, p)
 	      argv[0],argv[i]);
       exit(-1);
     }
-  }
-  if(p->print_kernel_only){	/* make room to store kernels */
-    fprintf(stderr,"%s: print kernel overriding geoid settings\n",argv[0]);
-    p->compute_geoid = 2;
   }
   
   if((p->solver_mode == HC_SOLVER_MODE_VISC_SCAN) ||

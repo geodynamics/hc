@@ -163,6 +163,11 @@ struct hc_ps{
 /*
    poloidal solver methods, see hc_polsol.c and hc_polsol_ms.c
 */
+/* kernel types, see hc_kernel.c */
+#define HC_NKERNEL 3		/* number of kernel types */
+#define HC_KERNEL_GEOID 0	/* geoid */
+#define HC_KERNEL_RTRAC_SURF 1	/* radial traction at the surface */
+#define HC_KERNEL_RTRAC_CMB 2	/* radial traction at the CMB */
 #define HC_POLSOL_PROPAGATOR 0	/* classic propagator matrix method */
 #define HC_POLSOL_MS 1		/* multiple shooting, see hc_polsol_ms.c */
 #define HC_POLSOL_DEFAULT HC_POLSOL_MS /* multiple shooting is the

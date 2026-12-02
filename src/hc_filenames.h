@@ -41,3 +41,8 @@
 #define HC_DTOPO_REF_FILE "dtopo.ab" /* dynatic topography reference */
 
 #define HC_GEOID_KERNEL_FILE "geoidk.dat" /* geoid kernel file */
+#define HC_RTRAC_SURF_KERNEL_FILE "rtrack_surf.dat" /* surface radial
+						       traction kernel
+						       file */
+#define HC_RTRAC_CMB_KERNEL_FILE "rtrack_cmb.dat" /* CMB radial
+						     traction kernel file */
