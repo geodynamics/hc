@@ -54,6 +54,9 @@ hcopt="-dens $data/smean.31.m.ab -dshs -ds $dscale -vf $data/visc.D -prem $top/p
 dx=0.5				# output grid spacing [deg] (hc -pdx)
 vmax=15				# maximum arrow length [cm/yr]
 vscale=0.03			# arrow length [inch] per cm/yr
+# vector heads: 0.12 inch long with an apex angle of 30 deg (i.e. about
+# 0.06 inch wide), smaller only for arrows shorter than 0.25 inch
+vhead="-SV0.12+e+a30+n0.25"
 proj=-JN150/6			# Robinson projection, map width [inch]
 frame="-R0/1/0/1 -JX6/3.04"	# same size, for text below the maps
 reg=-R0/360/-90/90
@@ -156,8 +159,8 @@ for g in $geoms;do
 		if(v > vmax)v = vmax;
 		print($1,$2,atan2(ve,vn)*57.29577951,v*s)}}' $d/plate_vel.dat > $d/arrows.$c
     done
-    gmt plot $d/arrows.6 -SV0.05+e+n0.15 -W1p,black -Gblack
-    gmt plot $d/arrows.4 -SV0.05+e+n0.15 -W1p,red -Gred
+    gmt plot $d/arrows.6 $vhead -W1p,black -Gblack
+    gmt plot $d/arrows.4 $vhead -W1p,red -Gred
     nfit=$(awk '!/^#/{print($1)}' $d/plate_fit.dat)
     echo "red predicted, black $oname, fit over $nfit of $np plates" | \
 	gmt text $frame -F+cBL+f12p,Palatino-Roman+jTL -N -D0/-0.12
@@ -168,7 +171,7 @@ done
 gmt colorbar -Cspeed.cpt $frame -DjBC+w3/0.15+o0/-1.2+h+e \
     -Bx5+l"predicted speed [cm/yr]" -X6.6
 echo 0.02 -0.35 90 $(echo 10 $vscale | awk '{print($1*$2)}') | \
-    gmt plot $frame -SV0.05+e -W1p,black -Gblack -N
+    gmt plot $frame $vhead -W1p,black -Gblack -N
 echo 0.02 -0.35 "10 cm/yr" | gmt text $frame -F+f12p,Palatino-Roman+jLM -N -D0.4/0
 gmt end
 echo $0: figure in $out.pdf and $out.png, fit in $out.fit

@@ -488,6 +488,19 @@ for both poloidal solvers:
 | `plates_obs_fit` | observations equal to the predictions give r = rw = rv = VR = VRw = VRv = 1 |
 | `plates_obs_pfmin` | with `-pfmin`, the fit measures agree with a recomputation from `plate_euler.dat` over the remaining plates |
 | `plates_ids` | `plate_ids.dat` contains all plates, and the cell areas per plate agree with the plate areas to 6e-3 sr |
+| `plates_nullspace` | a common rotation of all plates exerts no torques: the columns of P for each axis sum to zero over the plates, to the printed precision (about 1e-7 of the largest entry) |
+| `plates_linearity` | twice the density scaling gives twice the Euler vectors (to about 1e-8) |
+| `plates_visc_scaling` | ten times the viscosity gives one tenth of the Euler vectors (to about 1e-7) |
+| `plates_rotation` | the density model and the plate boundaries rotated by 45 deg about the z axis (`test/rotate_dens_z.awk`, `test/plate_segments.awk`) give the rotated Euler vectors (to about 1e-8); 45 deg is a multiple of the longitude spacing of the integration grid |
+| `plates_input_invariance` | reversed segments with swapped plate codes, reversed segment order, longitudes in -180 ... 180, and duplicated points give identical Euler vectors |
+| `plates_input_errors` | a missing boundary segment and a wrong number of points are reported, with a nonzero exit status and no output |
+| `plates_torque_check` | the tractions of forward solutions, integrated over the plates on the 0.5 deg grid of `plate_ids.dat` (`test/plate_torques.awk`), independently of the expansions used by the code: the no slip solution with the density anomalies gives the driving torques of `plate_torques.dat` (0.8% of the largest), and the final solution with the predicted plate velocities gives net torques of at most 0.7% of the largest driving torque |
+| `plates_grid_convergence` | the Euler vectors for `-plg 255` and 511 differ by less than 5% (2.5%) |
+
+The tests that compare runs (`cmp_euler.awk`) use `-plg 127` and
+tractions at the depth of an output layer of the example density model
+(215.325 km), so that the independent torque check can use the
+tractions of the regular `hc` output at that depth.
 
 Further checks made during development (12/2026):
 
@@ -509,7 +522,10 @@ Further checks made during development (12/2026):
   the NUVEL plates changed by at most 0.9% (0.3% rms) for the default
   `-plg 511`, 1.5% (0.7% rms) for 255, and 9% (4% rms) for 127; the
   remaining dependence is due to the representation of the plate
-  boundaries on the grid.
+  boundaries on the grid. A rotation of the problem by 30 deg about
+  the z axis, which is not a multiple of the grid spacing, changes the
+  rotated Euler vectors by at most 7% (`-plg 127`), 1.2% (255), and
+  0.9% (511), consistent with this.
 - Traction depth: with `example_data/visc.sh08`, whose stiff top layer
   ends at 100 km, tractions at 50 km instead of 100 km changed the
   Euler vectors by 73% (rms over the NUVEL plates), at 150 km by 31%.

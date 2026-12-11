@@ -101,9 +101,10 @@ Steinberger (2000), see [References](#references).
 ## Installation
 
 The code should compile on any basic UNIX/Linux system. The core
-programs need nothing but a C compiler and `make`; the spherical
-harmonics tools `sh_syn` and `sh_ana` and the GMT based tools
-additionally need the GMT 4 libraries (only GMT 4.x is supported).
+programs need nothing but a C compiler and `make`; `sh_ana`, the grid
+output of `sh_syn`, and the GMT based tools additionally need the GMT 4
+libraries (only GMT 4.x is supported). The example scripts (see
+[Examples](#examples)) use GMT 6 as an external program only.
 
 ### Without GMT
 
@@ -114,8 +115,8 @@ make all_no_gmt ADD_FLAGS=-DNO_GMT
 or switch the include line in the `Makefile` to
 `Makefile.include_no_gmt`. This builds `hc`, `hc_visc_scan`,
 `hc_invert_dtopo`, `hc_extract_sh_layer`, `hc_extract_spatial`,
-`rotvec2vel`, `print_gauss_lat`, `sh_corr`, `sh_power`,
-`sh_extract_layer` and `gaussp` into `bin/`.
+`hc_plates_test`, `rotvec2vel`, `print_gauss_lat`, `sh_syn`,
+`sh_corr`, `sh_power`, `sh_extract_layer` and `gaussp` into `bin/`.
 
 ### With GMT 4
 
@@ -383,7 +384,7 @@ The dynamic topography inversion (`hc_invert_dtopo`) is incomplete.
 
 | Target | What it does |
 |---|---|
-| `make test` | runs the regression tests in `test/` (using `example_data/`) for both the propagator matrix (`-solver 0`) and the multiple shooting (`-solver 1`) solver against reference output computed with the propagator solver at lmax = 31 (the kernel references with the multiple shooting solver), checks that the geoid and radial tractions reconstructed from the kernels (`-pk`) match the direct solution, checks the stability of the multiple shooting solver at lmax = 127, with and without plate velocities, and tests the plate motion computation (`-plates`): the plate geometry with `hc_plates_test` (synthetic geometries with exactly known answers, and the NUVEL boundaries), the Euler vectors against a reference, and their consistency (symmetric interaction matrix, torque balance, no net rotation) |
+| `make test` | runs the regression tests in `test/` (using `example_data/`) for both the propagator matrix (`-solver 0`) and the multiple shooting (`-solver 1`) solver against reference output computed with the propagator solver at lmax = 31 (the kernel references with the multiple shooting solver), checks that the geoid and radial tractions reconstructed from the kernels (`-pk`) match the direct solution, checks the stability of the multiple shooting solver at lmax = 127, with and without plate velocities, and tests the plate motion computation (`-plates`): the plate geometry with `hc_plates_test`, the Euler vectors against a reference, the comparison with observed Euler vectors, and properties that hold exactly (null space of the interaction matrix, linearity, viscosity scaling, rotation, input invariance), an independent integration of the torques of forward solutions, and grid convergence, see [doc/plates.md](doc/plates.md#9-tests-and-accuracy) |
 | `make test_asan` | rebuilds with address/undefined behavior sanitizers and runs the tests with those binaries |
 
 `test/propagator_stability.sh` is a diagnostic that measures the
@@ -431,10 +432,11 @@ lmax layer_i zlabel_i nlayer nrset type
    ...
    ```
 
-**(B) Short format**, as above, but with only a single integer,
-`lmax`, as the header of each spherical harmonic expansion (the
-tomographic models in `tomography/` use this format, select it with
-`-dshs`).
+**(B) Short format**: for plate velocities (`-vshs`), only `lmax` as
+the header; for density models (`-dshs`, the format of the tomographic
+models in `tomography/` and of `example_data/smean.31.m.ab`), the
+number of layers, then for each layer the depth [km] and `lmax`,
+followed by the coefficients as above.
 
 ### Other input files
 
@@ -459,7 +461,8 @@ in binary format (`rtrac.sol.bin` for tractions with `-rtrac`,
 `hc_extract_sh_layer`. `geoid.ab` holds the geoid in meters as a
 spherical harmonic expansion, and `dscaled.sol.bin` the scaled density
 anomalies. The depths of the solution layers are printed by
-`hc_extract_sh_layer vel.sol.bin 1 4`.
+`hc_extract_sh_layer vel.sol.bin 1 4`, and written to `vdepth.dat`
+together with the spatial solution with `-px`.
 
 ## Using the output
 
@@ -710,8 +713,9 @@ Notes and limitations (details in [doc/plates.md](doc/plates.md)):
 
 Note that `sh_syn` and `sh_ana` are only example implementations of
 the subroutines, with very limited functionality. For a more useful
-spherical harmonics package, see shansyn at
-https://twb.ig.utexas.edu/sdata.html. Also note the helper programs
+spherical harmonics package, see shansyn,
+https://github.com/thwbecker/shansyn (also linked from
+https://twb.ig.utexas.edu/sdata.html). Also note the helper programs
 `sh_corr` and `sh_power`.
 
 ## SEATREE
@@ -786,6 +790,14 @@ Other tools in this distribution:
 
 ## Changes
 
+- 12/2026: further plate motion tests (null space of the interaction
+  matrix, linearity, viscosity scaling, rotation equivariance, input
+  invariance and errors, independent torque integration, grid
+  convergence; helper scripts `test/cmp_euler.awk`,
+  `test/rotate_dens_z.awk`, `test/plate_segments.awk`,
+  `test/plate_torques.awk`); README corrections (build, short format,
+  `vdepth.dat`, shansyn link); geoid example with logarithmic degree
+  axis.
 - 12/2026: example scripts `flow_example.gmt` (forward mantle flow)
   and `geoid_example.gmt` (geoid of a free slip model), section
   [Examples](#examples); README introduction updated (forward flow,

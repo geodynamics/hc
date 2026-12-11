@@ -66,6 +66,10 @@ all computations are done with unit vectors, without approximations:
   parity of the ring crossings along that meridian between Q and the
   latitude. The rings of a plate are combined with the even-odd rule.
 
+- merging plates (-pmerge, -pmin) assigns the rings of a plate to the
+  plate it is merged into; the boundaries are written as used, without
+  those between merged plates (hc_plates_write_boundaries)
+
 - for exactly two plates, both orientations give a total area of 4 pi;
   the convention of R. O'Connell's boundary files is then used, i.e.
   the plate named first in a segment is on the left of its direction

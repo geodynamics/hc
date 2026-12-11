@@ -39,18 +39,22 @@ Steps (all flow solutions with hc_solve, i.e. either poloidal solver,
 and the regular density, viscosity and layer setup of hc):
 
 1) plate outlines and their rasterization on a Gauss grid for degree
-   lmax_grid (integration and analysis) and on a regular grid
-   (output), see hc_plates_geom.c
+   lmax_grid (expansion of the plate velocities, plate matrices Q_i)
+   and on a regular grid (output), see hc_plates_geom.c
 
 2) poloidal/toroidal expansions up to the solution lmax of the
-   velocity fields e_k x r inside plate j and zero outside, from a
-   vector spherical harmonic analysis on the Gauss grid
+   velocity fields e_k x r inside plate j and zero outside, by vector
+   spherical harmonic analysis on the Gauss grid, following R.
+   O'Connell's plvel2sh (expansion degree decoupled from the grid
+   degree, sums only over the points of each plate)
 
 3) for each of these 3N fields, a flow solution without density
    anomalies and with that surface velocity, and the torques of its
    tractions at depth ztrac on all plates (column of P); and one flow
    solution with the density anomalies and zero surface velocity for
-   the driving torques
+   the driving torques. The torques are the inner products of the
+   band limited tractions with the unit rotation fields, i.e. sums of
+   products of expansion coefficients (no grid integration)
 
    The tractions at ztrac are obtained by propagating the solution
    from the closest output layer below ztrac with the analytical
@@ -58,14 +62,20 @@ and the regular density, viscosity and layer setup of hc):
 
 4) singular value decomposition of P, removal of the net rotation
 
-5) output: Euler vectors, driving torques, P, plate velocities on a
-   regular grid, the predicted velocities as poloidal/toroidal
-   expansion in the format of -pvel; hc then computes the regular
-   solution with these velocities as surface boundary condition
+5) output: Euler vectors, driving torques, P, plate velocities and
+   plate ids on a regular grid, the plate boundaries as used, the
+   predicted velocities as poloidal/toroidal expansion in the format
+   of -pvel; hc then computes the regular solution with these
+   velocities as surface boundary condition
 
-If plate velocities are given with -pvel, they are not used as
-boundary condition but as observations: best fit Euler vectors are
-computed for each plate, and the fit of the predictions is reported.
+Observed plate motions: Euler vectors given with -pobs are matched to
+the plates by code and moved into the no net rotation frame of the
+geometry; alternatively, plate velocities given with -pvel are not
+used as boundary condition but as observations, from which best fit
+Euler vectors are computed. The fit measures (plate_fit.dat) can leave
+out small plates (-pfmin).
+
+See doc/plates.md for the method, the tests, and references.
 
 Units: Euler vectors in deg/Myr, torques in N m.
 

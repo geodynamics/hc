@@ -97,10 +97,12 @@ gmt coast -W0.5p,gray20 -Dc -A70000
 echo "rms = $rms_pred m" | gmt text -R0/1/0/1 -JX5/2.5 -F+cBL+f12p,Palatino-Roman+jTL -N -D0/-0.1
 gmt colorbar -Cgeoid.cpt -R0/1/0/1 -JX5/2.5 -DjBL+w3/0.15+o-1.55/-0.75+h+e \
     -Bxa30f10+l"geoid [m]"
-# correlation per degree
-gmt plot rl.dat -R1/32/-1/1 -JX5/2.2 -W2p -Bxa5f1+l"degree l" -Bya0.5f0.25+l"correlation" \
-    -BWSne+t"r@-2-$lcorr@- = $r" -X-2.8 -Y-4.2
-echo 1 0 32 0 | awk '{print($1,$2); print($3,$4)}' | gmt plot -W0.5p,gray50,-
-gmt plot rl.dat -Sc0.08 -Gblack
+# correlation per degree, degree on a logarithmic axis annotated at
+# 2, 4, 8, 16, 32
+printf "2 a\n4 a\n8 a\n16 a\n32 a\n" > lann.dat
+gmt plot rl.dat -R2/32/-0.2/1 -JX5l/2.2 -W2p -Bxclann.dat+l"degree l" \
+    -Bya0.2f0.1+l"correlation" -BWSne+t"r@-2-$lcorr@- = $r" -X-2.8 -Y-4.2
+echo 2 0 32 0 | awk '{print($1,$2); print($3,$4)}' | gmt plot -W0.5p,gray50,-
+gmt plot rl.dat -Sc0.08 -Gblack -N
 gmt end
 echo $0: figure in $out.pdf and $out.png

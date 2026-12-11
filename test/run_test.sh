@@ -386,6 +386,163 @@ else
     ((nfail=nfail+1))
 fi
 ((ntest=ntest+1))
+#
+# properties of the plate motion solution that hold exactly, for the
+# NUVEL plates with Juan de Fuca merged into the Pacific, tractions at
+# an output layer depth of the density model (215.325 km), on a coarse
+# integration grid (-plg 127, 256 points in longitude):
+#
+# - null space: a common rotation of all plates exerts no torques, so
+#   the columns of P for each axis sum to zero over the plates
+# - linearity: twice the density scaling gives twice the Euler vectors
+# - viscosity scaling: ten times the viscosity gives one tenth
+# - rotation: density model and boundaries rotated by 45 deg about the
+#   z axis (a multiple of the grid spacing) give the rotated Euler
+#   vectors
+# - input invariance: reversed segments with swapped codes, reversed
+#   segment order, longitudes in -180 ... 180, duplicated points
+# - input errors: a missing segment and a wrong number of points are
+#   reported, without output
+# - independent torque check: tractions of forward solutions, integrated
+#   over the plates on the 0.5 deg grid of plate_ids.dat, give the
+#   driving torques (no slip solution with density anomalies) and zero
+#   net torques (the final solution with the predicted velocities), to
+#   within the discretization of the plates on that grid
+# - grid convergence: Euler vectors for -plg 255 and 511 (default)
+#
+zt=215.325
+pc="-plates $data/nuvel.segments -pmerge JDF:PAC -plg 127 -ptz $zt"
+mkdir -p prop
+cd prop
+rm -f *
+$hc $common $pc -rtrac > hc.log 2>&1
+cp plate_euler.dat euler.base
+printf "%-28s %-14s " plates_nullspace plate_pmat.dat
+if $awk '!/^#/{n++;nc=NF;for(i=1;i<=NF;i++){p[n,i]=$i;v=($i<0)?(-$i):($i);if(v>pm)pm=v}}
+    END{np=nc/3;for(r=1;r<=n;r++)for(k=1;k<=3;k++){s=0;for(j=0;j<np;j++)s+=p[r,3*j+k];
+	if(s<0)s=-s;if(s>sm)sm=s}
+	printf("max |P (w,...,w)| / max |P| = %.1e ",sm/pm);exit !((n > 0)&&(sm/pm < 5e-6))}' \
+    plate_pmat.dat;then
+    echo ok
+else
+    echo FAILED
+    ((nfail=nfail+1))
+fi
+((ntest=ntest+1))
+# linearity and viscosity scaling
+rm -f plate_euler.dat
+$hc $common -ds 0.4 $pc > /dev/null 2>&1
+printf "%-28s %-14s " plates_linearity "-ds x 2"
+if $awk -f $here/cmp_euler.awk -v f=2 -v tol=1e-6 euler.base plate_euler.dat;then
+    echo ok
+else
+    echo FAILED
+    ((nfail=nfail+1))
+fi
+((ntest=ntest+1))
+$awk '{printf("%.12g %.12g\n",$1,$2*10)}' $data/visc.sh08 > visc10.dat
+rm -f plate_euler.dat
+$hc $common -vf visc10.dat $pc > /dev/null 2>&1
+printf "%-28s %-14s " plates_visc_scaling "visc x 10"
+if $awk -f $here/cmp_euler.awk -v f=0.1 -v tol=1e-6 euler.base plate_euler.dat;then
+    echo ok
+else
+    echo FAILED
+    ((nfail=nfail+1))
+fi
+((ntest=ntest+1))
+# rotation about the z axis
+$awk -v alpha=45 -f $here/rotate_dens_z.awk $data/smean.31.m.ab > dens.rot.ab
+$awk -v alpha=45 -f $here/plate_segments.awk $data/nuvel.segments > nuvel.rot
+rm -f plate_euler.dat
+$hc $common -dens dens.rot.ab $pc -plates nuvel.rot > /dev/null 2>&1
+printf "%-28s %-14s " plates_rotation "45 deg about z"
+if $awk -f $here/cmp_euler.awk -v alpha=45 -v tol=1e-6 euler.base plate_euler.dat;then
+    echo ok
+else
+    echo FAILED
+    ((nfail=nfail+1))
+fi
+((ntest=ntest+1))
+# input invariance
+$awk -v mode=rev_order_lon180_dup -f $here/plate_segments.awk $data/nuvel.segments > nuvel.mod
+rm -f plate_euler.dat
+$hc $common $pc -plates nuvel.mod > /dev/null 2>&1
+printf "%-28s %-14s " plates_input_invariance segments
+if $awk -f $here/cmp_euler.awk -v tol=1e-10 euler.base plate_euler.dat;then
+    echo ok
+else
+    echo FAILED
+    ((nfail=nfail+1))
+fi
+((ntest=ntest+1))
+# input errors: segment 5 (AFR NAM) missing, wrong number of points
+$awk 'NR==1{print($1-1);next} NF==2 && $1 ~ /[A-Z]/{k++} k != 5{print}' \
+    $data/nuvel.segments > nuvel.missing
+$awk 'NR==3{print($1+1);next}{print}' $data/nuvel.segments > nuvel.badcount
+nerr=0
+for f in missing badcount;do
+    rm -f plate_euler.dat
+    if ! $hc $common $pc -plates nuvel.$f > err.$f.log 2>&1 && \
+	[ ! -s plate_euler.dat ] && grep -q "does not close\|read error" err.$f.log;then
+	((nerr=nerr+1))
+    fi
+done
+printf "%-28s %-14s " plates_input_errors "2 bad files"
+if [ $nerr -eq 2 ];then
+    echo "errors reported: `tail -1 err.missing.log | cut -c1-50`... ok"
+else
+    echo FAILED
+    ((nfail=nfail+1))
+fi
+((ntest=ntest+1))
+# independent torque check, from the run above (-rtrac, -pdx 0.5)
+nl=`$bindir/hc_extract_sh_layer rtrac.sol.bin 1 4 2> /dev/null | \
+    $awk -v z=$zt '{d=$2-z;if(d<0)d=-d;if(d<1e-3)print(NR)}'`
+$bindir/hc_extract_sh_layer rtrac.sol.bin $nl 2 0 2> /dev/null | \
+    $bindir/sh_syn 0 0 0.25 359.75 -89.75 89.75 0.5 2> /dev/null > trac.final
+$awk -f $here/plate_torques.awk -v dx=0.5 -v z=$zt -v idfile=plate_ids.dat \
+    plate_ids.dat trac.final > torques.final
+mkdir -p fw
+cd fw
+rm -f *
+$hc $common -ns -rtrac > /dev/null 2>&1
+$bindir/hc_extract_sh_layer rtrac.sol.bin $nl 2 0 2> /dev/null | \
+    $bindir/sh_syn 0 0 0.25 359.75 -89.75 89.75 0.5 2> /dev/null > ../trac.drive
+cd ..
+$awk -f $here/plate_torques.awk -v dx=0.5 -v z=$zt -v idfile=plate_ids.dat \
+    plate_ids.dat trac.drive > torques.drive
+printf "%-28s %-14s " plates_torque_check "grid torques"
+grep -v "^#" plate_torques.dat > torques.code
+if [ -n "$nl" ] && paste torques.code torques.drive torques.final | $awk '{n++;
+	d=sqrt($2^2+$3^2+$4^2);g=sqrt(($6-$2)^2+($7-$3)^2+($8-$4)^2);
+	f=sqrt($10^2+$11^2+$12^2);if(d>dm)dm=d;if(g>gm)gm=g;if(f>fm)fm=f}
+	END{printf("driving %.1e, final %.1e of max T_d ",gm/dm,fm/dm);
+	exit !((n > 0)&&(gm/dm < 0.03)&&(fm/dm < 0.03))}';then
+    echo ok
+else
+    echo FAILED
+    ((nfail=nfail+1))
+fi
+((ntest=ntest+1))
+# grid convergence
+for L in 255 511;do
+    rm -f plate_euler.dat
+    $hc $common -plates $data/nuvel.segments -pmerge JDF:PAC -plg $L > /dev/null 2>&1
+    mv plate_euler.dat euler.$L
+done
+printf "%-28s %-14s " plates_grid_convergence "-plg 255, 511"
+if $awk 'FNR==NR{if(!/^#/){w[$1]=$3" "$4" "$5};next} !/^#/{split(w[$1],a," ");
+	d=sqrt(($3-a[1])^2+($4-a[2])^2+($5-a[3])^2)/sqrt($3^2+$4^2+$5^2);
+	if(d>dm)dm=d;n++} END{printf("max |dw|/|w| = %.3f ",dm);exit !((n>0)&&(dm < 0.05))}' \
+    euler.255 euler.511;then
+    echo ok
+else
+    echo FAILED
+    ((nfail=nfail+1))
+fi
+((ntest=ntest+1))
+cd ..
 cd ..
 
 rm -rf $tmp
