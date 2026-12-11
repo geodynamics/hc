@@ -187,13 +187,21 @@ The format is detected from the first two lines of the file.
    the points as `lat lon`.
 3. Bird (2003) `.dig` files: for each segment a header line whose first
    word holds the two plate codes separated by `-`, `/`, or `\` (e.g.
-   `AF-AN`), the points as `lon,lat`, and a line `*** end of line
-   segment ***`. Either the boundary segments
+   `AF-AN`; the codes may have any length up to 8 characters, the
+   first such character separates them), the points as `lon,lat`, and
+   a line `*** end of line segment ***`. Either the boundary segments
    (`example_data/PB2002_boundaries.dig`, 229 segments, 52 plates), or
-   the closed plate outlines (`PB2002_plates.dig`, one closed outline
-   per plate, with a single code in the header).
+   the closed plate outlines (`example_data/PB2002_plates.dig`, one
+   closed outline per plate, with a single code in the header). Both
+   are the PB2002 files of Bird (2003, doi:10.1029/2001GC000252), from
+   the electronic data submission for that paper as distributed by P.
+   Bird at http://peterbird.name/oldFTP/PB2002/ (with Unix line
+   endings, see `example_data/README.md`).
 
-Plate codes have at most 8 characters and are case sensitive.
+All formats may have Unix or DOS (CR LF) line endings.
+
+Plate codes have at most 8 characters (longer codes are reported as
+an error rather than truncated) and are case sensitive.
 
 ### 3.2 From boundaries to plates
 
@@ -385,11 +393,16 @@ same plates that remain after merging with `-pmin a` (section 8).
 | File | Content |
 |---|---|
 | `example_data/nuvel.segments` | NUVEL-1 plate boundaries (DeMets et al., 1990), 14 plates, NUVEL format |
-| `example_data/PB2002_boundaries.dig` | PB2002 plate boundaries (Bird, 2003), 52 plates, `.dig` format, as distributed with the paper (with the source of each segment in its header) |
+| `example_data/PB2002_boundaries.dig` | PB2002 plate boundary segments (Bird, 2003), 52 plates, `.dig` format, with the source of each segment in its header; file `PB2002_boundaries.dig.txt` of the electronic data submission for Bird (2003), http://peterbird.name/oldFTP/PB2002/ |
+| `example_data/PB2002_plates.dig` | PB2002 closed plate outlines (Bird, 2003), 52 plates, `.dig` format; file `PB2002_plates.dig.txt` of the same data submission |
 | `example_data/nuvel1a_rotvec.dat` | NUVEL-1A Euler vectors relative to the Pacific (DeMets et al., 1994) [deg/Myr] |
 | `example_data/morvel_rotvec.dat` | NNR-MORVEL56 Euler vectors for 56 plates, MORVEL and Bird codes (Argus et al., 2011) [deg/Myr], as used by `rotvec2vel`, see section 4.1 |
 | `example_data/smean.31.m.ab` | smean composite shear wave tomography (Becker & Boschi, 2002), short format (`-dshs`) |
 | `example_data/visc.D` | four layer viscosity profile (radius, viscosity), see section 8 |
+
+The sources of these files, and what was changed (only the line
+endings and file names of the PB2002 files), are documented in
+`example_data/README.md`.
 
 ## 7. Output files
 
@@ -480,6 +493,7 @@ for both poloidal solvers:
 |---|---|
 | `plates_geometry_synth` | random partitions of the sphere by great circles and random polygons, assigned to plates on Gauss grids and compared with exact membership; areas against exact values |
 | `plates_geometry_nuvel`, `plates_geometry_oconnell` | the NUVEL boundaries in NUVEL and O'Connell format: every grid point in exactly one plate, also after random rotations |
+| `plates_geometry_outlines` | the PB2002 closed plate outlines (Bird, 2003): every grid point in exactly one plate, also after a random rotation |
 | `plates_euler` | Euler vectors against a reference solution |
 | `plates_consistency` | areas, symmetry of P, torque balance, zero net rotation (`test/plates_check.awk`) |
 | `plates_merge` | `-pmin` and `-pmerge` give the same result |
@@ -492,8 +506,10 @@ for both poloidal solvers:
 | `plates_linearity` | twice the density scaling gives twice the Euler vectors (to about 1e-8) |
 | `plates_visc_scaling` | ten times the viscosity gives one tenth of the Euler vectors (to about 1e-7) |
 | `plates_rotation` | the density model and the plate boundaries rotated by 45 deg about the z axis (`test/rotate_dens_z.awk`, `test/plate_segments.awk`) give the rotated Euler vectors (to about 1e-8); 45 deg is a multiple of the longitude spacing of the integration grid |
-| `plates_input_invariance` | reversed segments with swapped plate codes, reversed segment order, longitudes in -180 ... 180, and duplicated points give identical Euler vectors |
-| `plates_input_errors` | a missing boundary segment and a wrong number of points are reported, with a nonzero exit status and no output |
+| `plates_input_invariance` | reversed segments with swapped plate codes, reversed segment order, longitudes in -180 ... 180, and duplicated points give identical Euler vectors, and so do the same boundaries in `.dig` format with three letter codes (`AFR-ANT`) and with DOS (CR LF) line endings |
+| `plates_input_errors` | a missing boundary segment, a wrong number of points, a plate code longer than 8 characters, and `-pmin` with closed outlines (which needs boundary segments) are reported, with a nonzero exit status and no output |
+| `plates_outlines` | the 52 PB2002 plates given as closed outlines and as boundary segments (Bird, 2003) give the same Euler vectors (`-plg 127`) |
+| `plates_hemispheres` | two plates separated by the equator, with density anomalies of a single spherical harmonic in all layers: for P_3^1 cos(phi), symmetric about the equator and the x-z plane, the northern plate rotates about the y axis only and the southern plate with the opposite Euler vector; sin(phi) gives the same rotated by 90 deg; for P_2^1 cos(phi), antisymmetric about the equator, the driving torques cancel and neither plate moves; the plate areas are 2 pi. All of these hold to the printed precision |
 | `plates_torque_check` | the tractions of forward solutions, integrated over the plates on the 0.5 deg grid of `plate_ids.dat` (`test/plate_torques.awk`), independently of the expansions used by the code: the no slip solution with the density anomalies gives the driving torques of `plate_torques.dat` (0.8% of the largest), and the final solution with the predicted plate velocities gives net torques of at most 0.7% of the largest driving torque |
 | `plates_grid_convergence` | the Euler vectors for `-plg 255` and 511 differ by less than 5% (2.5%) |
 
@@ -512,7 +528,11 @@ Further checks made during development (12/2026):
   without points in no or several plates, also after random rotations
   of the input, which changed the areas by less than 1e-13 sr. The
   areas from the PB2002 closed outlines agree with those from the
-  boundary segments to 1.8e-7 sr. Assigning a 0.01 deg grid (6.5e8
+  boundary segments to 1.8e-7 sr. In full runs (smean, `visc.D`,
+  default grid), the closed outlines (`PB2002_plates.dig`) and the
+  boundary segments gave identical Euler vectors for all 52 plates to
+  the printed precision, and identical fits to NNR-MORVEL56 (this is
+  now the test `plates_outlines`, on a coarser grid). Assigning a 0.01 deg grid (6.5e8
   points) to the 52 PB2002 plates took about 3 s.
 - Expansion: the coefficients of the unit rotation fields agree with
   HC's general vector harmonic transform on the same grid to 3e-16,
@@ -551,6 +571,8 @@ Further checks made during development (12/2026):
 
 References marked with * were cited from memory and not checked against
 the publications; please verify volume, pages, and DOI before citing.
+The others were checked against the publications or their reference
+lists (12/2026).
 
 - Argus, D. F., and R. G. Gordon (1991), No-net-rotation model of
   current plate velocities incorporating plate motion model NUVEL-1,
@@ -558,15 +580,18 @@ the publications; please verify volume, pages, and DOI before citing.
 - Argus, D. F., R. G. Gordon, and C. DeMets (2011), Geologically
   current motion of 56 plates relative to the no-net-rotation reference
   frame, Geochem. Geophys. Geosyst., 12, Q11001,
-  doi:10.1029/2011GC003751. *
+  doi:10.1029/2011GC003751.
 - Becker, T. W., and L. Boschi (2002), A comparison of tomographic and
-  geodynamic mantle models, Geochem. Geophys. Geosyst., 3, 1003,
-  doi:10.1029/2001GC000168. *
+  geodynamic mantle models, Geochem. Geophys. Geosyst., 3(1),
+  doi:10.1029/2001GC000168.
 - Becker, T. W., and R. J. O'Connell (2001), Predicting plate
   velocities with mantle circulation models, Geochem. Geophys.
   Geosyst., 2, doi:10.1029/2001GC000171.
 - Bird, P. (2003), An updated digital model of plate boundaries,
-  Geochem. Geophys. Geosyst., 4, 1027, doi:10.1029/2001GC000252. *
+  Geochem. Geophys. Geosyst., 4(3), 1027, doi:10.1029/2001GC000252.
+  Data files: electronic data submission for this paper (2001GC000252),
+  distributed by P. Bird at http://peterbird.name/oldFTP/PB2002/ (see
+  `example_data/README.md`).
 - DeMets, C., R. G. Gordon, D. F. Argus, and S. Stein (1990), Current
   plate motions, Geophys. J. Int., 101, 425-478.
 - DeMets, C., R. G. Gordon, D. F. Argus, and S. Stein (1994), Effect of
@@ -574,7 +599,7 @@ the publications; please verify volume, pages, and DOI before citing.
   of current plate motions, Geophys. Res. Lett., 21, 2191-2194.
 - DeMets, C., R. G. Gordon, and D. F. Argus (2010), Geologically
   current plate motions, Geophys. J. Int., 181, 1-80,
-  doi:10.1111/j.1365-246X.2009.04491.x. *
+  doi:10.1111/j.1365-246X.2009.04491.x.
 - Forte, A. M., and W. R. Peltier (1987), Plate tectonics and
   aspherical Earth structure: The importance of poloidal-toroidal
   coupling, J. Geophys. Res., 92, 3645-3679.

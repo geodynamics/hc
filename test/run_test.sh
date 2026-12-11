@@ -278,6 +278,16 @@ else
     ((nfail=nfail+1))
 fi
 ((ntest=ntest+1))
+# the PB2002 plates as closed outlines (Bird, 2003, see
+# example_data/README.md)
+printf "%-28s %-14s " plates_geometry_outlines PB2002_plates.dig
+if $bindir/hc_plates_test file $data/PB2002_plates.dig 1 0.5 > geom.log 2>&1;then
+    echo "ok"
+else
+    echo FAILED; head -5 geom.log
+    ((nfail=nfail+1))
+fi
+((ntest=ntest+1))
 cd ..
 pcommon="$common -pvel $data/pvel.sh.dat -plates $data/nuvel.segments -plg 127"
 cd $tmp; rm -f *
@@ -302,7 +312,8 @@ fi
 #
 # plate boundaries as written to plate_boundaries.gmt: each edge must
 # separate two plates, none may be written twice, and the total length
-# must be that of the common boundaries from the segments (in PB2002, the
+# must be that of the common boundaries from the segments (in PB2002,
+# Bird, 2003, see example_data/README.md, the
 # Molucca Sea plate has zero width over 1.6 deg, where its boundaries
 # with Bird's Head and Sunda coincide; those are written once, so the
 # exact length check uses the merged geometry)
@@ -476,20 +487,54 @@ else
     ((nfail=nfail+1))
 fi
 ((ntest=ntest+1))
-# input errors: segment 5 (AFR NAM) missing, wrong number of points
+# the same boundaries in Bird's .dig format, with three letter codes
+$awk 'NR==1{next} NF==2 && $1 ~ /[A-Z]/{if(n)print("*** end of line segment ***");
+    print($1"-"$2);n++;next} NF==1{next} {printf("%s,%s\n",$2,$1)}
+    END{print("*** end of line segment ***")}' $data/nuvel.segments > nuvel.dig
+rm -f plate_euler.dat
+$hc $common $pc -plates nuvel.dig > /dev/null 2>&1
+printf "%-28s %-14s " plates_input_invariance ".dig format"
+if $awk -f $here/cmp_euler.awk -v tol=1e-10 euler.base plate_euler.dat;then
+    echo ok
+else
+    echo FAILED
+    ((nfail=nfail+1))
+fi
+((ntest=ntest+1))
+# DOS (CR LF) line endings
+$awk '{printf("%s\r\n",$0)}' $data/nuvel.segments > nuvel.crlf
+rm -f plate_euler.dat
+$hc $common $pc -plates nuvel.crlf > /dev/null 2>&1
+printf "%-28s %-14s " plates_input_invariance "CR LF"
+if $awk -f $here/cmp_euler.awk -v tol=1e-10 euler.base plate_euler.dat;then
+    echo ok
+else
+    echo FAILED
+    ((nfail=nfail+1))
+fi
+((ntest=ntest+1))
+# input errors: segment 5 (AFR NAM) missing, wrong number of points,
+# a plate code longer than 8 characters
 $awk 'NR==1{print($1-1);next} NF==2 && $1 ~ /[A-Z]/{k++} k != 5{print}' \
     $data/nuvel.segments > nuvel.missing
 $awk 'NR==3{print($1+1);next}{print}' $data/nuvel.segments > nuvel.badcount
+$awk '{if($1=="AFR")$1="AFRICANPLATE";print}' $data/nuvel.segments > nuvel.longcode
 nerr=0
-for f in missing badcount;do
+for f in missing badcount longcode;do
     rm -f plate_euler.dat
     if ! $hc $common $pc -plates nuvel.$f > err.$f.log 2>&1 && \
-	[ ! -s plate_euler.dat ] && grep -q "does not close\|read error" err.$f.log;then
+	[ ! -s plate_euler.dat ] && grep -q "does not close\|read error\|characters" err.$f.log;then
 	((nerr=nerr+1))
     fi
 done
-printf "%-28s %-14s " plates_input_errors "2 bad files"
-if [ $nerr -eq 2 ];then
+# -pmin needs boundary segments, not closed outlines
+rm -f plate_euler.dat
+if ! $hc $common -plates $data/PB2002_plates.dig -pmin 0.05 -plg 127 > err.pmin.log 2>&1 && \
+    [ ! -s plate_euler.dat ] && grep -q "needs boundary segment input" err.pmin.log;then
+    ((nerr=nerr+1))
+fi
+printf "%-28s %-14s " plates_input_errors "4 bad inputs"
+if [ $nerr -eq 4 ];then
     echo "errors reported: `tail -1 err.missing.log | cut -c1-50`... ok"
 else
     echo FAILED
@@ -519,6 +564,56 @@ if [ -n "$nl" ] && paste torques.code torques.drive torques.final | $awk '{n++;
 	f=sqrt($10^2+$11^2+$12^2);if(d>dm)dm=d;if(g>gm)gm=g;if(f>fm)fm=f}
 	END{printf("driving %.1e, final %.1e of max T_d ",gm/dm,fm/dm);
 	exit !((n > 0)&&(gm/dm < 0.03)&&(fm/dm < 0.03))}';then
+    echo ok
+else
+    echo FAILED
+    ((nfail=nfail+1))
+fi
+((ntest=ntest+1))
+# the PB2002 plates (Bird, 2003, see example_data/README.md) given as
+# closed outlines and as boundary segments give the same Euler vectors
+for g in boundaries plates;do
+    rm -f plate_euler.dat
+    $hc $common -plates $data/PB2002_$g.dig -plg 127 > /dev/null 2>&1
+    mv plate_euler.dat euler.pb2002_$g
+done
+printf "%-28s %-14s " plates_outlines "PB2002, 52 pl."
+if $awk -f $here/cmp_euler.awk -v tol=1e-6 euler.pb2002_boundaries euler.pb2002_plates;then
+    echo ok
+else
+    echo FAILED
+    ((nfail=nfail+1))
+fi
+((ntest=ntest+1))
+# two hemispheres separated by the equator, density anomalies of a
+# single spherical harmonic in all layers: with P_3^1 cos(phi)
+# (symmetric about the equator and about the x-z plane), the northern
+# plate rotates about the y axis only, and the southern one opposite
+# (equal plate matrices Q, no net rotation); sin(phi) gives the same
+# rotated by 90 deg about z; P_2^1 cos(phi) (antisymmetric about the
+# equator) exerts no net torques, so neither plate moves. The areas are
+# 2 pi
+$awk 'BEGIN{print(1);print("NH SH");print(361);for(i=0;i<=360;i++)print(0,i)}' > hemi.segments
+for h in 3_1_A 3_1_B 2_1_A;do
+    echo $h | $awk -F_ '{L=$1;M=$2;ab=$3;nl=10;print(nl);
+	for(k=nl;k>=1;k--){print(100+275*(k-1));print(31);
+	    for(l=0;l<=31;l++)for(m=0;m<=l;m++){a=b=0;
+		if((l==L)&&(m==M)){if(ab=="A")a=1;else b=1};print(a,b)}}}' > dens.$h.ab
+    rm -f plate_euler.dat
+    $hc -dens dens.$h.ab -dshs -vf $data/visc.sh08 -prem $prem $extra \
+	-plates hemi.segments -plg 127 > /dev/null 2>&1
+    mv plate_euler.dat euler.$h
+done
+printf "%-28s %-14s " plates_hemispheres "symmetry"
+if $awk -v pi=`$awk 'BEGIN{printf("%.10f",atan2(0,-1))}'` 'FILENAME ~ /3_1_A/ && !/^#/{
+	n++;c[n]=$1;a[n]=$2;x[n]=$3;y[n]=$4;z[n]=$5}
+    FILENAME ~ /2_1_A/ && !/^#/{s=sqrt($3^2+$4^2+$5^2);if(s>z0)z0=s}
+    END{v=(y[1]<0)?(-y[1]):(y[1]);
+	e1=sqrt(x[1]^2+z[1]^2+x[2]^2+z[2]^2)/v;e2=sqrt((y[1]+y[2])^2)/v;
+	da=a[1]-2*pi;if(da<0)da=-da;db=a[2]-2*pi;if(db<0)db=-db;
+	printf("w_N = (%.1e, %.4f, %.1e), w_S + w_N %.1e, P21: %.1e ",x[1],y[1],z[1],e2,z0/v);
+	exit !((n==2)&&(c[1]=="NH")&&(v > 1e-3)&&(e1 < 1e-6)&&(e2 < 1e-6)&&(z0/v < 1e-6)&&(da < 2e-6)&&(db < 2e-6))}' \
+    euler.3_1_A euler.2_1_A && $awk -f $here/cmp_euler.awk -v alpha=90 -v tol=1e-6 euler.3_1_A euler.3_1_B;then
     echo ok
 else
     echo FAILED

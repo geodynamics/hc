@@ -26,7 +26,13 @@ Input formats (detected from the file):
    with "***" at the end of the segment. A header with two codes
    separated by -, / or \ (e.g. AF-AN, as in PB2002_boundaries.dig) is
    a boundary segment, a single code (as in PB2002_plates.dig) is a
-   closed plate outline.
+   closed plate outline. The PB2002 files (example_data/) are from
+   Bird, P. (2003), An updated digital model of plate boundaries,
+   Geochem. Geophys. Geosyst., 4(3), 1027, doi:10.1029/2001GC000252,
+   distributed by P. Bird at http://peterbird.name/oldFTP/PB2002/ (see
+   example_data/README.md).
+
+All formats may have Unix or DOS (CR LF) line endings.
 
 Geometry: consecutive points are connected by great circle arcs, and
 all computations are done with unit vectors, without approximations:
@@ -173,6 +179,24 @@ static struct hc_pseg *hc_plates_seg_new(struct hc_pseg **seg, int *nseg)
 }
 /*
 
+copy the first len characters of code as a plate code; codes longer
+than HC_PLATE_CODE_LEN are an error rather than being truncated, since
+truncation could merge different plates
+
+*/
+static void hc_plates_set_code(char *dest, char *code, int len,
+			       char *filename)
+{
+  if((len < 1)||(len > HC_PLATE_CODE_LEN)){
+    fprintf(stderr,"hc_plates: %s: plate code %.*s has %i characters, allowed are 1 to %i\n",
+	    filename,len,code,len,HC_PLATE_CODE_LEN);
+    exit(-1);
+  }
+  memcpy(dest,code,len);
+  dest[len] = 0;
+}
+/*
+
 read NUVEL style segments
 
 */
@@ -193,8 +217,8 @@ static void hc_plates_read_nuvel(FILE *in, struct hc_pseg **seg, int *nseg,
       exit(-1);
     }
     s = hc_plates_seg_new(seg,nseg);
-    strncpy(s->a,a,HC_PLATE_CODE_LEN);
-    strncpy(s->b,b,HC_PLATE_CODE_LEN);
+    hc_plates_set_code(s->a,a,strlen(a),filename);
+    hc_plates_set_code(s->b,b,strlen(b),filename);
     for(k=0;k < n;k++){
       if(fscanf(in,"%lf %lf",&lat,&lon) != 2){
 	fprintf(stderr,"hc_plates_read_nuvel: %s: read error in segment %i\n",
@@ -233,8 +257,8 @@ static void hc_plates_read_rick(FILE *in, struct hc_pseg **seg, int *nseg,
       exit(-1);
     }
     s = hc_plates_seg_new(seg,nseg);
-    strncpy(s->a,a,HC_PLATE_CODE_LEN);
-    strncpy(s->b,b,HC_PLATE_CODE_LEN);
+    hc_plates_set_code(s->a,a,strlen(a),filename);
+    hc_plates_set_code(s->b,b,strlen(b),filename);
     for(k=0;k < n;k++){
       if(fscanf(in,"%lf %lf",&lat,&lon) != 2){
 	fprintf(stderr,"hc_plates_read_rick: %s: read error in segment %i\n",
@@ -269,12 +293,15 @@ static void hc_plates_read_dig(FILE *in, struct hc_pseg **seg, int *nseg,
     }
     if(!s){			/* header */
       s = hc_plates_seg_new(seg,nseg);
-      len = strlen(code);
-      if((len >= 5) && ((code[2] == '-')||(code[2] == '/')||(code[2] == '\\'))){
-	strncpy(s->a,code,2);	/* boundary between two plates */
-	strncpy(s->b,(code+3),2);
-      }else{			/* closed outline of one plate */
-	strncpy(s->a,code,HC_PLATE_CODE_LEN);
+      /* the two codes of a boundary segment are separated by the
+	 first -, / or \ (e.g. AF-AN), a single code is the closed
+	 outline of one plate */
+      len = strcspn(code,"-/\\");
+      if((len > 0)&&(code[len] != 0)&&(code[len+1] != 0)){
+	hc_plates_set_code(s->a,code,len,filename);
+	hc_plates_set_code(s->b,(code+len+1),strlen(code+len+1),filename);
+      }else{
+	hc_plates_set_code(s->a,code,strlen(code),filename);
       }
     }else{
       if(sscanf(line,"%lf,%lf",&lon,&lat) != 2){

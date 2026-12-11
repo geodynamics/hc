@@ -61,7 +61,7 @@ Thorsten Becker.
 | `tools/` | helper scripts (plotting, benchmarks, drivers), see below |
 | `test/` | regression tests, run with `make test` |
 | `doc/` | documentation of parts of the code (`plates.md`: plate motions) |
-| `example_data/` | example density, viscosity, plate velocity, plate boundary, Euler vector, and reference geoid files, and the input files and scripts of the CIG global mantle flow benchmark (`cig_bench.tgz`) |
+| `example_data/` | example density, viscosity, plate velocity, plate boundary (NUVEL-1, PB2002 of Bird, 2003), Euler vector, and reference geoid files, and the input files and scripts of the CIG global mantle flow benchmark (`cig_bench.tgz`); sources of the plate and tomography files in `example_data/README.md` |
 | `prem/` | PREM model files |
 | `tomography/` | a collection of tomographic models in the hc short format |
 | `viscosity/` | viscosity profiles |
@@ -384,7 +384,7 @@ The dynamic topography inversion (`hc_invert_dtopo`) is incomplete.
 
 | Target | What it does |
 |---|---|
-| `make test` | runs the regression tests in `test/` (using `example_data/`) for both the propagator matrix (`-solver 0`) and the multiple shooting (`-solver 1`) solver against reference output computed with the propagator solver at lmax = 31 (the kernel references with the multiple shooting solver), checks that the geoid and radial tractions reconstructed from the kernels (`-pk`) match the direct solution, checks the stability of the multiple shooting solver at lmax = 127, with and without plate velocities, and tests the plate motion computation (`-plates`): the plate geometry with `hc_plates_test`, the Euler vectors against a reference, the comparison with observed Euler vectors, and properties that hold exactly (null space of the interaction matrix, linearity, viscosity scaling, rotation, input invariance), an independent integration of the torques of forward solutions, and grid convergence, see [doc/plates.md](doc/plates.md#9-tests-and-accuracy) |
+| `make test` | runs the regression tests in `test/` (using `example_data/`) for both the propagator matrix (`-solver 0`) and the multiple shooting (`-solver 1`) solver against reference output computed with the propagator solver at lmax = 31 (the kernel references with the multiple shooting solver), checks that the geoid and radial tractions reconstructed from the kernels (`-pk`) match the direct solution, checks the stability of the multiple shooting solver at lmax = 127, with and without plate velocities, and tests the plate motion computation (`-plates`): the plate geometry with `hc_plates_test`, the Euler vectors against a reference, the comparison with observed Euler vectors, and properties that hold exactly (null space of the interaction matrix, linearity, viscosity scaling, rotation, symmetry for two hemispherical plates, input invariance), an independent integration of the torques of forward solutions, and grid convergence, see [doc/plates.md](doc/plates.md#9-tests-and-accuracy) |
 | `make test_asan` | rebuilds with address/undefined behavior sanitizers and runs the tests with those binaries |
 
 `test/propagator_stability.sh` is a diagnostic that measures the
@@ -670,13 +670,19 @@ It writes to the current directory, e.g.
 | `plate_boundaries.gmt` | the plate boundaries as used (after snapping and merging), GMT multiple segment format |
 | `pvel_plates.ab` | the predicted velocities as expansion, in the format read by `-pvel` |
 
-Example data: `example_data/nuvel.segments` (NUVEL-1 boundaries,
-DeMets et al., 1990), `example_data/PB2002_boundaries.dig` (Bird,
-2003), `example_data/nuvel1a_rotvec.dat` (NUVEL-1A relative to the
-Pacific, DeMets et al., 1994), and `example_data/morvel_rotvec.dat`
-(NNR-MORVEL56, Argus et al., 2011, 56 plates with MORVEL and Bird
-codes, see [doc/plates.md](doc/plates.md#41-observed-euler-vectors--pobs));
-the two Euler vector files are in the format read by `rotvec2vel`.
+Example data (sources in [example_data/README.md](example_data/README.md)):
+`example_data/nuvel.segments` (NUVEL-1 boundaries, DeMets et al.,
+1990); `example_data/PB2002_boundaries.dig` and
+`example_data/PB2002_plates.dig`, the PB2002 plate boundary segments
+and closed plate outlines of Bird (2003,
+doi:10.1029/2001GC000252), from the electronic data submission for
+that paper as distributed by P. Bird at
+http://peterbird.name/oldFTP/PB2002/; `example_data/nuvel1a_rotvec.dat`
+(NUVEL-1A relative to the Pacific, DeMets et al., 1994); and
+`example_data/morvel_rotvec.dat` (NNR-MORVEL56, Argus et al., 2011, 56
+plates with MORVEL and Bird codes, see
+[doc/plates.md](doc/plates.md#41-observed-euler-vectors--pobs)). The
+two Euler vector files are in the format read by `rotvec2vel`.
 
 Notes and limitations (details in [doc/plates.md](doc/plates.md)):
 
@@ -739,6 +745,8 @@ holds more input files for HC (see
   doi:10.1029/2001GC000168
 - Bird, P. (2003), An updated digital model of plate boundaries,
   Geochem. Geophys. Geosyst., 4(3), 1027, doi:10.1029/2001GC000252
+  (data files PB2002_boundaries.dig and PB2002_plates.dig in
+  `example_data/`, from http://peterbird.name/oldFTP/PB2002/)
 - Dahlen, F.A., and Tromp, J. (1998), Theoretical Global Seismology,
   Princeton University Press
 - Argus, D.F., Gordon, R.G., and DeMets, C. (2011), Geologically current
@@ -790,6 +798,16 @@ Other tools in this distribution:
 
 ## Changes
 
+- 12/2026: Bird's (2003) PB2002 closed plate outlines
+  (`example_data/PB2002_plates.dig`), with sources of the plate and
+  tomography example files in `example_data/README.md`; tests for the
+  outlines (geometry, same Euler vectors as the boundary segments),
+  CR LF line endings, and `-pmin` with outlines (error).
+- 12/2026: plate codes are no longer truncated when read (codes longer
+  than 8 characters are an error, which fixes `-Wstringop-truncation`
+  warnings), and `.dig` headers may have codes of any length; tests for
+  two hemispherical plates (symmetry), `.dig` input with three letter
+  codes, and long codes.
 - 12/2026: further plate motion tests (null space of the interaction
   matrix, linearity, viscosity scaling, rotation equivariance, input
   invariance and errors, independent torque integration, grid

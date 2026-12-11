@@ -18,7 +18,9 @@
 #            NUVEL-1A (DeMets et al., 1994), example_data/nuvel1a_rotvec.dat,
 #            given relative to the Pacific; hc moves it into the no net
 #            rotation frame of the geometry (hc -pobs)
-#   pb2002   PB2002 boundaries (Bird, 2003), example_data/PB2002_boundaries.dig,
+#   pb2002   PB2002 boundaries of Bird (2003, Geochem. Geophys. Geosyst., 4(3),
+#            1027, doi:10.1029/2001GC000252), example_data/PB2002_boundaries.dig,
+#            from http://peterbird.name/oldFTP/PB2002/ (see example_data/README.md),
 #            all 52 plates, compared with NNR-MORVEL56 (Argus et al., 2011),
 #            example_data/morvel_rotvec.dat, whose codes are mapped to
 #            PB2002 below; its net rotation over the PB2002 geometry is
