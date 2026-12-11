@@ -41,6 +41,12 @@
 #define HC_DTOPO_REF_FILE "dtopo.ab" /* dynatic topography reference */
 
 #define HC_GEOID_KERNEL_FILE "geoidk.dat" /* geoid kernel file */
+/* plate motion output, see hc_plates.c */
+#define HC_PLATES_EULER_FILE "plate_euler.dat"
+#define HC_PLATES_TORQUE_FILE "plate_torques.dat"
+#define HC_PLATES_PMAT_FILE "plate_pmat.dat"
+#define HC_PLATES_VEL_FILE "plate_vel.dat"
+#define HC_PLATES_PVEL_FILE "pvel_plates.ab"
 #define HC_RTRAC_SURF_KERNEL_FILE "rtrack_surf.dat" /* surface radial
 						       traction kernel
 						       file */

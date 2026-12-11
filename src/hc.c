@@ -171,6 +171,14 @@ int main(int argc, char **argv)
   */
   if(!p->free_slip)
     hc_select_pvel(p->pvel_time,&model->pvel,pvel,p->verbose);
+  if(p->compute_plates){
+    /*
+       plate motions from the torque balance, see hc_plates.c; on
+       return, pvel holds the predicted plate velocities, which are
+       used as surface boundary condition below
+    */
+    hc_plates_run(model,p,pvel);
+  }
   hc_solve(model,p->free_slip,p->solution_mode,sol_spectral,
 	   TRUE,TRUE,TRUE,p->print_pt_sol,p->compute_geoid,
 	   pvel,model->dens_anom,geoid,

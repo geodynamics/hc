@@ -235,6 +235,71 @@ if ! $awk -f $here/cmp_ab.awk -v tol=1e-8 vel.sol.orig.dat vel.sol.dat;then
 fi
 ((ntest=ntest+1))
 cd ..
+#
+# 12) plate motions from the torque balance (-plates), NUVEL plate
+#     boundaries with JDF merged into its neighbor, observed velocities
+#     from pvel.sh.dat; a coarser integration grid (-plg 127) for
+#     speed. Euler vectors against the reference, then consistency
+#     checks (no reference needed), and equivalence of -pmin and
+#     -pmerge for the same merge
+#
+#
+# geometry first (hc_plates_test, see src/hc_plates_test.c): synthetic
+# plate geometries with exactly known answers, and the partition, area
+# and rotation invariance tests for the NUVEL boundaries
+#
+cd $tmp; rm -f *
+printf "%-28s %-14s " plates_geometry_synth synthetic
+if $bindir/hc_plates_test synth 20 1 > geom.log 2>&1;then
+    echo "`grep -c 'points checked' geom.log` trials ok"
+else
+    echo FAILED; grep -v " 0 wrong" geom.log | head -5
+    ((nfail=nfail+1))
+fi
+((ntest=ntest+1))
+printf "%-28s %-14s " plates_geometry_nuvel nuvel.segments
+if $bindir/hc_plates_test file $data/nuvel.segments 3 0.25 > geom.log 2>&1;then
+    echo "ok"
+else
+    echo FAILED; head -5 geom.log
+    ((nfail=nfail+1))
+fi
+((ntest=ntest+1))
+# the same boundaries in R. O'Connell's format (header line, segment
+# headers, left and right plate codes)
+$awk 'NR==1{print "NUVEL boundaries";print $1;next}NF==2 && $1 ~ /[A-Z]/{k++;print "segment",k;print $1,$2;next}{print}' \
+    $data/nuvel.segments > nuvel.oconnell
+printf "%-28s %-14s " plates_geometry_oconnell nuvel.oconnell
+if $bindir/hc_plates_test file nuvel.oconnell 1 0.5 > geom.log 2>&1 && \
+    [ "`grep -c "O'Connell style" geom.log`" -eq 1 ];then
+    echo "ok"
+else
+    echo FAILED; head -5 geom.log
+    ((nfail=nfail+1))
+fi
+((ntest=ntest+1))
+cd ..
+pcommon="$common -pvel $data/pvel.sh.dat -plates $data/nuvel.segments -plg 127"
+cd $tmp; rm -f *
+$hc $pcommon -pmin 0.01 > /dev/null 2>&1
+$awk '!/^#/{print($2,$3,$4,$5,$9,$10,$11)}' plate_euler.dat > plate_euler.val
+cd ..
+check plates_euler     plate_euler.val  plates.euler.dat
+cd $tmp
+printf "%-28s %-14s " plates_consistency plates
+if ! $awk -f $here/plates_check.awk -v tol=1e-4 plate_euler.dat plate_torques.dat \
+    plate_pmat.dat pvel_plates.ab;then
+    ((nfail=nfail+1))
+fi
+((ntest=ntest+1))
+mv plate_euler.dat plate_euler.pmin.dat
+$hc $pcommon -pmerge JDF:PAC > /dev/null 2>&1
+printf "%-28s %-14s " plates_merge plate_euler.dat
+if ! $awk -f $here/cmp_ab.awk -v tol=1e-12 plate_euler.pmin.dat plate_euler.dat;then
+    ((nfail=nfail+1))
+fi
+((ntest=ntest+1))
+cd ..
 
 rm -rf $tmp
 if [ $mode = compare ];then

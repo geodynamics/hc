@@ -49,6 +49,13 @@ void hc_init_parameters(struct hc_parameters *p)
 
 
   p->print_kernel_only = FALSE;
+  p->compute_plates = FALSE;	/* plate motions, see hc_plates.c */
+  p->plates_filename[0] = 0;
+  p->plates_ztrac = HC_PLATE_ZTRAC_DEFAULT;
+  p->plates_dx = HC_PLATE_DX_DEFAULT;
+  p->plates_lmax_grid = HC_PLATE_LMAX_GRID_DEFAULT;
+  p->plates_merge[0] = 0;
+  p->plates_amin = 0.0;
   
   p->solver_mode = HC_SOLVER_MODE_DEFAULT ;
   
@@ -557,6 +564,13 @@ hc_handle_command_line (argc, argv, start_from_i, p)
 	fprintf(stderr,"-htrac\t\tcompute stt,stp,spp tractions [MPa] instead of velocities [cm/yr] (default: vel)\n");
 	fprintf(stderr,"-pk\t\tcompute geoid and radial traction kernels for the density\n\t\tlayers and degrees of the density model, write them to\n\t\t%s, %s and %s, no other output\n",
 		HC_GEOID_KERNEL_FILE,HC_RTRAC_SURF_KERNEL_FILE,HC_RTRAC_CMB_KERNEL_FILE);
+	fprintf(stderr,"-plates\tfile\tcompute plate motions from the torque balance on the plates given\n\t\tby the boundaries in file (NUVEL segments or Bird .dig format), write\n\t\t%s, %s, %s, %s, %s, and use\n\t\tthe predicted velocities as surface boundary condition. With -pvel,\n\t\tthose velocities are only used for comparison (see README)\n",
+		HC_PLATES_EULER_FILE,HC_PLATES_TORQUE_FILE,HC_PLATES_PMAT_FILE,HC_PLATES_VEL_FILE,HC_PLATES_PVEL_FILE);
+	fprintf(stderr,"-ptz\tval\tdepth of the tractions for -plates [km] (%g)\n",(double)p->plates_ztrac);
+	fprintf(stderr,"-pdx\tval\tspacing of the -plates velocity output grid [deg] (%g)\n",(double)p->plates_dx);
+	fprintf(stderr,"-plg\tval\tdegree of the -plates integration grid (%i)\n",p->plates_lmax_grid);
+	fprintf(stderr,"-pmerge\tA:B,..\tfor -plates, merge plate A into plate B (e.g. small plates), several\n\t\tpairs separated by commas\n");
+	fprintf(stderr,"-pmin\tval\tfor -plates, merge all plates smaller than val [sr] into the neighbor\n\t\twith the longest common boundary, smallest first (boundary segment input)\n");
 	
       }
       fprintf(stderr,"-v\t-vv\t-vvv: verbosity levels (%i)\n",
@@ -631,6 +645,35 @@ hc_handle_command_line (argc, argv, start_from_i, p)
       used_parameter = TRUE;
     }else if(strcmp(argv[i],"-pk")==0){	
       p->print_kernel_only = TRUE;
+      used_parameter = TRUE;
+    }else if(strcmp(argv[i],"-plates")==0){ /* plate motions from the torque balance */
+      hc_advance_argument(&i,argc,argv);
+      strncpy(p->plates_filename,argv[i],HC_CHAR_LENGTH);
+      p->compute_plates = TRUE;
+      if(!p->platebc){		/* no slip unless -pvel is given */
+	p->no_slip = TRUE;
+	p->free_slip = FALSE;
+      }
+      used_parameter = TRUE;
+    }else if(strcmp(argv[i],"-ptz")==0){ /* depth of tractions for -plates */
+      hc_advance_argument(&i,argc,argv);
+      sscanf(argv[i],"%lf",&p->plates_ztrac);
+      used_parameter = TRUE;
+    }else if(strcmp(argv[i],"-pdx")==0){ /* output grid spacing for -plates */
+      hc_advance_argument(&i,argc,argv);
+      sscanf(argv[i],"%lf",&p->plates_dx);
+      used_parameter = TRUE;
+    }else if(strcmp(argv[i],"-pmerge")==0){ /* merge plates for -plates */
+      hc_advance_argument(&i,argc,argv);
+      strncpy(p->plates_merge,argv[i],HC_CHAR_LENGTH);
+      used_parameter = TRUE;
+    }else if(strcmp(argv[i],"-pmin")==0){ /* merge small plates for -plates */
+      hc_advance_argument(&i,argc,argv);
+      sscanf(argv[i],"%lf",&p->plates_amin);
+      used_parameter = TRUE;
+    }else if(strcmp(argv[i],"-plg")==0){ /* integration grid for -plates */
+      hc_advance_argument(&i,argc,argv);
+      sscanf(argv[i],"%i",&p->plates_lmax_grid);
       used_parameter = TRUE;
     }else if(strcmp(argv[i],"-ascii")==0){ /* ASCII instead of binary solution output */
       p->sol_binary_out = FALSE;
@@ -731,7 +774,15 @@ hc_handle_command_line (argc, argv, start_from_i, p)
       exit(-1);
     }
   }
-  
+  if(p->compute_plates && p->free_slip){
+    fprintf(stderr,"%s: -plates needs a prescribed surface velocity, cannot be used with -fs\n",
+	    argv[0]);
+    exit(-1);
+  }
+  if(p->compute_plates && p->print_kernel_only){
+    fprintf(stderr,"%s: -plates and -pk cannot be combined\n",argv[0]);
+    exit(-1);
+  }
   if((p->solver_mode == HC_SOLVER_MODE_VISC_SCAN) ||
      (p->solver_mode == HC_SOLVER_MODE_DYNTOPO_INVERT)){
     /* we need a reference  geoid */

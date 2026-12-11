@@ -82,6 +82,39 @@ void hc_polsol(struct hcs *, int, double *, int, double *, unsigned short, struc
 void hc_ludcmp_3x3(double [3][3], int, int *);
 int hc_band_lu_factor(int, int, int, double *, int *);
 void hc_band_lu_solve(int, int, int, double *, int *, double *);
+/* hc_plates.c */
+void hc_plates_run(struct hcs *, struct hc_parameters *, struct sh_lms *);
+void hc_plates_grids(struct hcs *, struct hc_plates *, unsigned short);
+void hc_plates_local_basis(double *, double *, double *);
+void hc_plates_cross(double *, double *, double *);
+void hc_plates_copy_exp(struct sh_lms *, struct sh_lms *);
+void hc_plates_unit_rotations(struct hcs *, struct hc_plates *, unsigned short);
+void hc_plates_traction_at_r(struct hcs *, double, int, struct sh_lms *, struct sh_lms *);
+void hc_plates_torques_of_solution(struct hcs *, struct hc_plates *, double *);
+void hc_plates_torques(struct hcs *, struct hc_parameters *, struct hc_plates *);
+void hc_plates_solve(struct hc_plates *, unsigned short);
+void hc_plates_observed(struct hcs *, struct hc_plates *, struct sh_lms *, unsigned short);
+void hc_plates_fit(struct hc_plates *, double *, double *, double *, double *);
+void hc_plates_pole(double *, double *, double *, double *);
+void hc_plates_output(struct hcs *, struct hc_plates *, unsigned short);
+void hc_plates_predicted_pvel(struct hcs *, struct hc_plates *, struct sh_lms *, unsigned short);
+/* hc_plates_geom.c */
+void hc_plates_init(struct hc_plates *);
+double hc_plates_gcdist(double, double, double, double);
+void hc_plates_lonlat2x(double, double, double *);
+double hc_plates_tri_area(double *, double *, double *);
+void hc_plates_read_segments(char *, struct hc_pseg **, int *, unsigned short);
+void hc_plates_free_segments(struct hc_pseg *, int);
+void hc_plates_build(struct hc_plates *, struct hc_pseg *, int, char *, unsigned short);
+void hc_plates_read(char *, struct hc_plates *, unsigned short);
+void hc_plates_merge(struct hc_plates *, char *, unsigned short);
+void hc_plates_merge_small(struct hc_plates *, double, unsigned short);
+void hc_plates_rasterize(struct hc_plates *, int, double *, int, double, double, int *, int *, int *);
+int hc_dbl_cmp(const void *, const void *);
+void hc_plates_free(struct hc_plates *);
+/* hc_plates_solve.c */
+int hc_plates_svd_solve(double *, int, double *, double *, double *, double);
+void hc_plates_inv3(double *, double *);
 /* hc_kernel.c */
 void hc_compute_kernels(struct hcs *, unsigned short, double *, unsigned short);
 void hc_kernel_factors(struct hcs *, int, int, double *);

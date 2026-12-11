@@ -117,6 +117,7 @@ spherical harmonics
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
+#include <ctype.h>
 /* do we need this for 64 bit? OS-X didn't like it */
 //#include <malloc.h>
 
@@ -198,6 +199,95 @@ struct hc_ms{
 };
 /*
 
+plate motions from the torque balance on rigid plates, see hc_plates.c
+
+*/
+#define HC_PLATE_CODE_LEN 8	/* maximum length of plate codes */
+#define HC_PLATE_ZTRAC_DEFAULT 100.0 /* depth of the traction evaluation [km] */
+#define HC_PLATE_DX_DEFAULT 0.5	/* output grid spacing [deg] */
+#define HC_PLATE_LMAX_GRID_DEFAULT 511 /* integration grid resolution */
+#define HC_PLATE_SVD_TOL 1.0e-8	/* relative singular value cutoff */
+
+#define HC_PLATE_ARC_NV 11	/* doubles per great circle sub-arc */
+
+struct hc_pseg{			/* input boundary segment or outline */
+  char a[HC_PLATE_CODE_LEN+1];	/* plate code(s), b empty for a closed */
+  char b[HC_PLATE_CODE_LEN+1];	/* outline of plate a */
+  int n;			/* number of points */
+  double *lon,*lat;		/* points [deg] */
+  int n0,n1;			/* end point nodes */
+};
+
+struct hc_plate_ring{		/* closed outline of a plate */
+  int nv;			/* number of vertices, closed (last = first) */
+  double *v;			/* unit vectors [3*nv] */
+  int narc;			/* number of great circle sub-arcs that are
+				   monotone in z, canonical direction */
+  double *arc;			/* HC_PLATE_ARC_NV values per sub-arc */
+  int nmer;			/* number of crossings with the
+				   reference half meridian */
+  double *zmer;			/* their z, sorted ascending */
+  double zmin,zmax;		/* z range */
+  int nseg;			/* segments used (segment input) */
+  int *seg,*dir;		/* and their direction (+1/-1) */
+  int orient;			/* +1/-1: orientation with the plate on
+				   the left */
+};
+
+struct hc_plates{
+  int np;			/* number of plates */
+  char (*code)[HC_PLATE_CODE_LEN+1]; /* plate codes */
+  int nring;			/* number of rings */
+  struct hc_plate_ring *ring;	/* rings */
+  int *ring_plate;		/* plate index of each ring */
+  double *area;			/* plate areas from the outlines [sr] */
+  int *ref_in;			/* plate contains the reference point? */
+  double lonref;		/* longitude of the reference half
+				   meridian [deg] */
+  double zref;			/* z of the reference point on it */
+  double *adj;			/* length of the common boundary of
+				   plates i and j [deg], np x np, NULL
+				   for closed outline input */
+  /* Gauss grid for the analysis of plate velocities and the
+     integration of torques */
+  int lmax_grid;		/* resolution of that grid */
+  struct sh_lms *gexp;		/* expansions that define that grid
+				   (points, weights) */
+  int ng;			/* number of points */
+  int *gid;			/* plate index of each point */
+  double *gx;			/* unit position vectors [3*ng] */
+  double *gw;			/* integration weights [ng], sum 4 pi */
+  /* regular grid for output */
+  double dx;			/* spacing [deg] */
+  int nrlat,nrlon;
+  int *rid;			/* plate index of each point */
+  /* solution parameters */
+  int lmax;			/* maximum degree of the flow solutions */
+  double ztrac;			/* depth of the tractions [km] */
+  double rtrac;			/* corresponding radius, non-dim */
+  /* results */
+  double *qmat;			/* integral of (I - r r^T) over each
+				   plate [9*np] */
+  double *tdrive;		/* driving torques [3*np], N m */
+  double *pmat;			/* interaction matrix [3np x 3np], N m
+				   per deg/Myr, column major */
+  double *omega;		/* Euler vectors [3*np], deg/Myr */
+  double *sval;			/* singular values of pmat [3np] */
+  int nsval_used;		/* number of singular values used */
+  hc_boolean have_obs;		/* observed Euler vectors available? */
+  double *omega_obs;		/* observed Euler vectors [3*np] */
+  struct sh_lms *upvel;		/* pol/tor expansions of the unit
+				   rotations, internal convention
+				   [2*3*np] */
+  int ncoef;			/* coefficients per expansion (A,B for
+				   all l,m up to lmax, l = 0 included) */
+  double *ucoef;		/* the same, with the normalization of
+				   the vector harmonics (int |Y|^2 = 4
+				   pi), [3*np][pol,tor][ncoef] */
+};
+
+/*
+
 
    parameter structure to allow for settings that are specific to the
    implementation and higher level than the calls to the subroutines
@@ -267,6 +357,14 @@ struct hc_parameters{
 
   hc_boolean print_pt_sol;	/* output of p[6] and t[2] vectors */
   hc_boolean print_kernel_only;
+  hc_boolean compute_plates;	/* plate motions from the torque balance,
+				   see hc_plates.c */
+  char plates_filename[HC_CHAR_LENGTH+1]; /* plate boundaries */
+  double plates_ztrac;		/* depth of the tractions [km] */
+  double plates_dx;		/* output grid spacing [deg] */
+  int plates_lmax_grid;		/* integration grid resolution */
+  char plates_merge[HC_CHAR_LENGTH+1]; /* plates to merge, A:B,C:D */
+  double plates_amin;		/* merge plates smaller than this [sr] */
 
   char main_program_name[HC_CHAR_LENGTH+1];
   char visc_filename[HC_CHAR_LENGTH+1];	/* name of viscosity profile file */

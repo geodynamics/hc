@@ -1,8 +1,9 @@
 #CFLAGS = -g
 #
 #
-# makefile for experimental Hager & O'Connell routines
-# and hcplates Ricard/Vigny type plate velocity inversions
+# makefile for experimental Hager & O'Connell routines, including the
+# Ricard/Vigny type plate velocity computation (hc -plates, see
+# src/hc_plates.c; the earlier hcplates code is in old/hcplates)
 #
 # see source files for comments and reference to original authors
 # 
@@ -104,7 +105,7 @@ O_SOURCES = gaussp.c  print_gauss_lat.c rotvec2vel.c sh_corr.c simple_test.c  \
 # C sources of subroutines (not main)
 #
 HC_SOURCES = sh_exp.c sh_model.c hc_init.c hc_solve.c hc_propagator.c \
-	hc_polsol.c hc_polsol_ms.c hc_matrix.c hc_kernel.c hc_torsol.c hc_output.c hc_input.c \
+	hc_polsol.c hc_polsol_ms.c hc_matrix.c hc_kernel.c hc_plates.c hc_plates_geom.c hc_plates_solve.c hc_torsol.c hc_output.c hc_input.c \
 	hc_misc.c hc_extract_sh_layer.c  hc_extract_spatial.c hc_visc_scan.c
 
 # all C sources without ggrd
@@ -114,12 +115,12 @@ C_SOURCES = $(HC_SOURCES) $(RICK_SRCS) $(O_SOURCES)
 # objects for HC library
 #
 HC_OBJS = $(ODIR)/sh_exp.o $(ODIR)/sh_model.o $(ODIR)/hc_input.o \
-	$(ODIR)/hc_polsol.o $(ODIR)/hc_polsol_ms.o $(ODIR)/hc_matrix.o $(ODIR)/hc_kernel.o $(ODIR)/hc_torsol.o \
+	$(ODIR)/hc_polsol.o $(ODIR)/hc_polsol_ms.o $(ODIR)/hc_matrix.o $(ODIR)/hc_kernel.o $(ODIR)/hc_plates.o $(ODIR)/hc_plates_geom.o $(ODIR)/hc_plates_solve.o $(ODIR)/hc_torsol.o \
 	$(ODIR)/hc_misc.o $(ODIR)/hc_init.o $(ODIR)/hc_propagator.o \
 	$(ODIR)/hc_output.o $(ODIR)/hc_solve.o 
 
 HC_OBJS_DBG = $(ODIR)/sh_exp.dbg.o $(ODIR)/sh_model.dbg.o $(ODIR)/hc_input.dbg.o \
-	$(ODIR)/hc_polsol.dbg.o $(ODIR)/hc_polsol_ms.dbg.o $(ODIR)/hc_matrix.dbg.o $(ODIR)/hc_kernel.dbg.o $(ODIR)/hc_torsol.dbg.o \
+	$(ODIR)/hc_polsol.dbg.o $(ODIR)/hc_polsol_ms.dbg.o $(ODIR)/hc_matrix.dbg.o $(ODIR)/hc_kernel.dbg.o $(ODIR)/hc_plates.dbg.o $(ODIR)/hc_plates_geom.dbg.o $(ODIR)/hc_plates_solve.dbg.o $(ODIR)/hc_torsol.dbg.o \
 	$(ODIR)/hc_misc.dbg.o $(ODIR)/hc_init.dbg.o $(ODIR)/hc_propagator.dbg.o \
 	$(ODIR)/hc_output.dbg.o $(ODIR)/hc_solve.dbg.o 
 
@@ -153,7 +154,7 @@ sh_tools_no_gmt: 	$(BDIR)/sh_corr $(BDIR)/sh_power \
 	 $(BDIR)/sh_extract_layer $(BDIR)/gaussp
 
 hc_tools: $(BDIR)/hc  $(BDIR)/hc_visc_scan $(BDIR)/hc_invert_dtopo \
-	$(BDIR)/hc_extract_sh_layer  $(BDIR)/hc_extract_spatial \
+	$(BDIR)/hc_extract_sh_layer  $(BDIR)/hc_extract_spatial $(BDIR)/hc_plates_test \
 	$(BDIR)/rotvec2vel $(BDIR)/print_gauss_lat
 
 gmt_tools: $(BDIR)/grdgrd2correlation
@@ -170,7 +171,7 @@ ggrd_lib: ggrd_proto $(GGRD_LIBS)
 debug_libs: $(HC_LIBS_DEBUG)
 
 really_all: proto all debug_libs weird_tools $(BDIR)/hc.dbg \
-	hcplates $(BDIR)/ggrd_test $(BDIR)/grdinttester \
+	$(BDIR)/ggrd_test $(BDIR)/grdinttester \
 	$(BDIR)/prem2dsm $(BDIR)/prem2r  
 
 
@@ -178,11 +179,6 @@ really_all: proto all debug_libs weird_tools $(BDIR)/hc.dbg \
 proto: hc_auto_proto.h
 
 ggrd_proto: hc_ggrd_auto_proto.h
-
-hcplates: 
-	cd hcplates; \
-	make ;\
-	cd ..
 
 
 $(BDIR)/sh_test: $(LIBS) $(INCS) $(ODIR)/sh_test.o
@@ -282,6 +278,11 @@ $(BDIR)/grdinttester: $(GGRD_INCS) $(LIBS) $(GGRD_LIBS) $(INCS) grdinttester.c
 $(BDIR)/grdgrd2correlation: $(GGRD_INCS) $(LIBS) $(GGRD_LIBS) $(INCS) grdgrd2correlation.c fitxyee_util.c correl_nr_util.c
 	$(CC) $(LIB_FLAGS) $(SDIR)/grdgrd2correlation.c    $(SDIR)/correl_nr_util.c $(INC_FLAGS) $(SDIR)/fitxyee_util.c $(GGRD_DEFINES) -o $(BDIR)/grdgrd2correlation \
 		$(GGRD_LIBS_LINKLINE) -lhc -lrick -lm $(LDFLAGS) 
+
+$(BDIR)/hc_plates_test: $(LIBS) $(INCS) $(PREM_OBJS)  $(ODIR)/hc_plates_test.o
+	$(CC) $(LIB_FLAGS) $(ODIR)/hc_plates_test.o  \
+		-o $(BDIR)/hc_plates_test $(PREM_OBJS) \
+		-lhc -lrick $(HEAL_LIBS_LINKLINE)  -lm $(LDFLAGS)
 
 $(BDIR)/hc_extract_sh_layer: $(LIBS) $(INCS) $(PREM_OBJS)  $(ODIR)/hc_extract_sh_layer.o
 	$(CC) $(LIB_FLAGS) $(ODIR)/hc_extract_sh_layer.o  \
