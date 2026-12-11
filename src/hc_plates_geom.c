@@ -1375,9 +1375,146 @@ void hc_plates_free(struct hc_plates *pl)
   free(pl->omega);
   free(pl->sval);
   free(pl->omega_obs);
+  free(pl->obs_mask);
+  free(pl->lpos);
   free(pl->ucoef);
   if(pl->upvel)
     sh_free_expansion(pl->upvel,6*pl->np);
   if(pl->gexp)
     sh_free_expansion(pl->gexp,2);
+}
+/*
+
+unit vector to longitude [0,360) and latitude [deg]
+
+*/
+void hc_plates_x2lonlat(double *x, double *lon, double *lat)
+{
+  double r,z;
+
+  r = sqrt(x[0]*x[0]+x[1]*x[1]+x[2]*x[2]);
+  z = x[2]/r;
+  if(z > 1.0)
+    z = 1.0;
+  if(z < -1.0)
+    z = -1.0;
+  *lat = asin(z)/PIOVERONEEIGHTY;
+  *lon = atan2(x[1],x[0])/PIOVERONEEIGHTY;
+  if(*lon < 0)
+    *lon += 360.0;
+}
+/*
+
+write the plate boundaries as used (after snapping and merging) as a
+GMT multiple segment file: lon lat, segment headers "> -Z<id> <code>"
+with the id (row in plate_euler.dat) of one of the adjacent plates. The
+vertices are connected by great circle arcs (the GMT default for
+geographic data). Edges shared by two rings (boundary segment input)
+are written once, edges between two rings of the same plate (merged
+plates) are not written.
+
+*/
+struct hc_pedge{
+  double a[3],b[3];		/* end points, a < b lexicographically */
+  int ring,k;			/* ring and edge index */
+};
+static int hc_plates_vcmp(const double *a, const double *b)
+{
+  int i;
+
+  for(i=0;i < 3;i++){
+    if(a[i] < b[i])
+      return -1;
+    if(a[i] > b[i])
+      return 1;
+  }
+  return 0;
+}
+static int hc_plates_edge_cmp(const void *p, const void *q)
+{
+  const struct hc_pedge *e1 = (const struct hc_pedge *)p;
+  const struct hc_pedge *e2 = (const struct hc_pedge *)q;
+  int c;
+
+  c = hc_plates_vcmp(e1->a,e2->a);
+  if(c)
+    return c;
+  return hc_plates_vcmp(e1->b,e2->b);
+}
+void hc_plates_write_boundaries(struct hc_plates *pl, char *filename)
+{
+  FILE *out;
+  struct hc_pedge *e;
+  int *off,*keep,ne,i,j,k,r,same,inseg,ip;
+  double *va,*vb,lon,lat;
+
+  off = (int *)malloc(sizeof(int)*(pl->nring+1));
+  if(!off)
+    HC_MEMERROR("hc_plates_write_boundaries");
+  ne = 0;
+  for(r=0;r < pl->nring;r++){
+    off[r] = ne;
+    if(pl->ring[r].nv > 1)
+      ne += pl->ring[r].nv - 1;
+  }
+  off[pl->nring] = ne;
+  e = (struct hc_pedge *)malloc(sizeof(struct hc_pedge)*(ne+1));
+  keep = (int *)calloc(ne+1,sizeof(int));
+  if((!e)||(!keep))
+    HC_MEMERROR("hc_plates_write_boundaries");
+  for(r=0;r < pl->nring;r++){
+    for(k=0;k < pl->ring[r].nv-1;k++){
+      i = off[r] + k;
+      va = pl->ring[r].v + 3*k;
+      vb = pl->ring[r].v + 3*(k+1);
+      if(hc_plates_vcmp(va,vb) <= 0){
+	memcpy(e[i].a,va,3*sizeof(double));
+	memcpy(e[i].b,vb,3*sizeof(double));
+      }else{
+	memcpy(e[i].a,vb,3*sizeof(double));
+	memcpy(e[i].b,va,3*sizeof(double));
+      }
+      e[i].ring = r;
+      e[i].k = k;
+    }
+  }
+  qsort(e,ne,sizeof(struct hc_pedge),hc_plates_edge_cmp);
+  for(i=0;i < ne;i=j){
+    /* group of identical edges */
+    for(j=i+1;(j < ne)&&(hc_plates_edge_cmp((e+i),(e+j)) == 0);j++)
+      ;
+    if(hc_plates_vcmp(e[i].a,e[i].b) == 0)	/* degenerate */
+      continue;
+    same = 1;
+    for(k=i+1;k < j;k++)
+      if(pl->ring_plate[e[k].ring] != pl->ring_plate[e[i].ring])
+	same = 0;
+    if((j - i == 1)||(!same))		/* write once */
+      keep[off[e[i].ring]+e[i].k] = 1;
+  }
+  out = hc_fopen(filename,"w","hc_plates_write_boundaries","hc");
+  fprintf(out,"# plate boundaries as used by hc -plates: lon lat [deg], great circle arcs between\n");
+  fprintf(out,"# the vertices; segment headers give the id (row in plate_euler.dat) and code of a\n");
+  fprintf(out,"# plate on one side\n");
+  for(r=0;r < pl->nring;r++){
+    ip = pl->ring_plate[r];
+    inseg = 0;
+    for(k=0;k < pl->ring[r].nv-1;k++){
+      if(keep[off[r]+k]){
+	if(!inseg){
+	  fprintf(out,"> -Z%i %s\n",ip+1,pl->code[ip]);
+	  hc_plates_x2lonlat((pl->ring[r].v+3*k),&lon,&lat);
+	  fprintf(out,"%.6f %.6f\n",lon,lat);
+	  inseg = 1;
+	}
+	hc_plates_x2lonlat((pl->ring[r].v+3*(k+1)),&lon,&lat);
+	fprintf(out,"%.6f %.6f\n",lon,lat);
+      }else
+	inseg = 0;
+    }
+  }
+  fclose(out);
+  free(e);
+  free(keep);
+  free(off);
 }

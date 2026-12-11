@@ -49,7 +49,8 @@ suite (`test/`) and a number of fixes were written by Claude
 | `src/` | C sources and headers for `hc` and the related tools |
 | `tools/` | helper scripts (plotting, benchmarks, drivers), see below |
 | `test/` | regression tests, run with `make test` |
-| `example_data/` | example density, viscosity, plate velocity and reference geoid files |
+| `doc/` | documentation of parts of the code (`plates.md`: plate motions) |
+| `example_data/` | example density, viscosity, plate velocity, plate boundary, Euler vector, and reference geoid files |
 | `prem/` | PREM model files |
 | `tomography/` | a collection of tomographic models in the hc short format |
 | `viscosity/` | viscosity profiles |
@@ -520,151 +521,86 @@ in the script).
 `hc -plates file` computes the motions of rigid plates from the
 balance of the torques that mantle flow exerts on them, following
 Ricard & Vigny (1989), Lithgow-Bertelloni & Richards (1998), and Becker
-& O'Connell (2001). The code (`src/hc_plates.c`,
-`src/hc_plates_geom.c`, `src/hc_plates_solve.c`) was written by
-Claude/Anthropic with T. Becker in 12/2026; it replaces the earlier
-`hcplates` code, which is in `old/hcplates`.
+& O'Connell (2001), and compares them with observed plate motions. The
+method, the treatment of plate geometries, the fit measures, the tests,
+and the references are described in [doc/plates.md](doc/plates.md). The
+code (`src/hc_plates.c`, `src/hc_plates_geom.c`, `src/hc_plates_solve.c`)
+was written by Claude/Anthropic with T. Becker in 12/2026, using the
+conventions and the expansion method of R. O'Connell's plate expansion
+routines; it replaces the earlier `hcplates` code, which is in
+`old/hcplates`.
 
-Method: because the flow problem is linear, the horizontal tractions on
-the base of the plates are the sum of those due to the density
-anomalies with a fixed surface and those due to the motion of each
-plate. Zero net torque on each of the N plates gives 3N equations
+In short: zero net torque on each of the N plates gives 3N equations
+`P w = - T_d`, with the driving torques `T_d` of the density driven
+flow, the Euler vectors `w`, and the interaction matrix `P`, whose
+columns are the torques due to unit rotations of each plate (3N + 1
+flow solutions). The tractions are evaluated at depth `-ptz` below the
+surface. The velocities of the unit rotations are expanded in vector
+spherical harmonics on a fine Gauss grid (`-plg`), and the torques
+follow exactly from the expansion coefficients. The solution is in the
+no net rotation (NNR) frame, and `hc` then computes its regular solution
+with the predicted plate velocities as surface boundary condition.
 
-    P w = - T_d
+Example (NUVEL-1 plates with Juan de Fuca merged into the Pacific,
+compared with NUVEL-1A, which `hc` moves into the NNR frame of the
+geometry):
 
-where `T_d` are the driving torques of the density driven flow, `w`
-the Euler vectors, and column (j,k) of the interaction matrix `P` holds
-the torques on all plates due to a rotation of plate j about axis k
-with unit rate. The tractions are evaluated at depth `-ptz` (100 km by
-default) below the surface, to avoid the singular stresses at plate
-boundaries; `hc` obtains them by propagating the flow solution from the
-closest output layer below that depth with the analytical propagators,
-which is exact since there are no sources in between. The surface
-velocities of the unit rotations (e_k x r inside plate j, zero
-outside) are expanded in poloidal and toroidal spherical harmonics up
-to the lmax of the solution by vector harmonic analysis on a Gauss grid
-of degree `-plg`, following R. O'Connell's expansion routines (Gauss
-quadrature in latitude, Fourier sums in longitude, with the expansion
-degree decoupled from the grid degree, as in his `plvel2sh`); the sums
-run only over the points of each plate, so that all 3N fields cost
-about as much as three full grid transforms. The torque component k on
-plate j is the integral of the tractions times the unit rotation field
-of plate j about axis k; since the tractions are band limited to lmax,
-this is exactly the sum over the products of the vector harmonic
-coefficients, without a grid (and identical to an integration on the
-same Gauss grid). The fit to observed velocities (`-pvel`) is computed
-the same way. The cost is dominated by the 3N + 1 flow solutions, with
-either solver. With radial viscosity variations and a free slip CMB,
-`P` has three zero singular values (a rotation of all plates together
-drives a rigid rotation of the mantle without stresses), so the system
-is solved by singular value decomposition, and the net rotation is
-removed, giving Euler vectors in the no net rotation frame. `hc` then
-computes its regular solution with the predicted plate velocities as
-surface boundary condition.
+    hc -dens example_data/smean.31.m.ab -dshs -vf example_data/visc.D \
+       -prem prem/prem.dat -plates example_data/nuvel.segments \
+       -pmerge JDF:PAC -pobs example_data/nuvel1a_rotvec.dat
 
-Example (the setup of the plate test in `test/run_test.sh`):
+`plate_motions_example.gmt` runs this and two PB2002 cases (52 plates,
+and with the small plates merged), compares them with NUVEL-1A and
+NNR-MORVEL56, and plots the plate ids as assigned by the code next to
+the predicted and observed velocities (see
+[doc/plates.md](doc/plates.md#8-example-tomography-driven-plate-motions-for-three-geometries)).
+It writes to the current directory, e.g.
 
-    hc -dens example_data/smean.31.m.ab -dshs -vf example_data/visc.sh08 \
-       -prem prem/prem.dat -plates example_data/nuvel.segments -pmin 0.01
+    mkdir plate_example; cd plate_example
+    ../plate_motions_example.gmt
 
 | Option | Meaning (default) |
 |---|---|
-| `-plates file` | plate boundaries, see below; switches to a prescribed surface velocity |
+| `-plates file` | plate boundaries: NUVEL segments, R. O'Connell's boundary files, or Bird (2003) `.dig` segments or outlines; switches to a no slip surface with the predicted plate velocities |
 | `-ptz z` | depth of the tractions [km] (100) |
 | `-plg L` | degree of the Gauss grid for the expansion of the plate velocities (511) |
-| `-pdx dx` | spacing of the output grid of plate velocities [deg] (0.5) |
+| `-pdx dx` | spacing of the regular output grids [deg] (0.5) |
 | `-pmerge A:B,C:D` | merge plate A into plate B, etc. |
-| `-pmin a` | merge all plates smaller than `a` [sr] into the neighbor with the longest common boundary, smallest first (boundary segment input only) |
-| `-pvel file` | with `-plates`: plate velocities used only as observations; best fit Euler vectors are computed for each plate and the fit of the prediction is reported |
-
-Input formats (detected from the file): NUVEL style boundary segments
-(first line the number of segments, then for each segment a line with
-two plate codes, a line with the number of points, and the points as
-`lat lon`), as in `example_data/nuvel.segments` (NUVEL-1 boundaries,
-DeMets et al., 1990, 14 plates including Juan de Fuca); R. O'Connell's
-boundary files as read by his `plvel2sh` (a header line, the number of
-segments, then for each segment a header line, the codes of the plates
-on the left and the right of the direction of digitization, the number
-of points, and the points as `lat lon`); and Bird (2003) `.dig` files,
-either the boundary segments (`PB2002_boundaries.dig`, headers like
-`AF-AN`) or the closed plate outlines (`PB2002_plates.dig`). The PB2002
-files are not included here. With `-v`, `hc` reports for how many
-segments the first named plate is on the left of the direction of
-digitization, as in O'Connell's convention; this holds for all segments
-of `example_data/nuvel.segments` and of `PB2002_boundaries.dig`
-(12/2026). The code does not rely on that convention, except for
-exactly two plates (see below).
+| `-pmin a` | merge all plates smaller than `a` [sr] into the neighbor with the longest common boundary (boundary segment input only) |
+| `-pobs file` | observed Euler vectors (plate code, wx wy wz [deg/Myr]); their net rotation over the geometry is removed if every plate has one |
+| `-pfmin a` | leave plates smaller than `a` [sr] out of the fit measures; they remain part of the torque balance (0) |
+| `-pvel file` | with `-plates` and without `-pobs`: velocities used only as observations, best fit Euler vectors are computed for each plate |
 
 | Output file | Content |
 |---|---|
-| `plate_euler.dat` | per plate: code, area [sr], Euler vector wx wy wz [deg/Myr], pole lon, lat and rate; with `-pvel` also the best fit observed Euler vector, and the fit in the header |
-| `plate_torques.dat` | driving torques of the density anomalies [N m], exerted by the mantle on the plates |
+| `plate_euler.dat` | per plate: code, area [sr], Euler vector [deg/Myr], pole and rate; observed Euler vectors (NNR) if given |
+| `plate_fit.dat` | fit to the observations: r, rw, VR, VRw of the Euler vectors (Becker & O'Connell, 2001), rv, VRv of the velocity fields, rms velocities, and the removed net rotation |
+| `plate_torques.dat` | driving torques of the density anomalies [N m] |
 | `plate_pmat.dat` | interaction matrix [N m per deg/Myr] |
-| `plate_vel.dat` | lon, lat, plate index, east and north velocity [cm/yr] on a regular grid |
-| `pvel_plates.ab` | the predicted velocities as poloidal/toroidal expansion, in the format read by `-pvel` |
+| `plate_vel.dat` | lon, lat, plate id, predicted (and observed) east and north velocity [cm/yr] on the `-pdx` grid |
+| `plate_ids.dat` | the plate id of each cell of the `-pdx` grid as assigned by the code, with a header listing the plates, for checking the geometry |
+| `plate_boundaries.gmt` | the plate boundaries as used (after snapping and merging), GMT multiple segment format |
+| `pvel_plates.ab` | the predicted velocities as expansion, in the format read by `-pvel` |
 
-The fit measures are the linear (not mean removed) correlation r and
-the variance reduction VR of the 3N Cartesian components of the Euler
-vectors, and the same with the components of each plate weighted by
-its area (rw, VRw), cf. Becker & O'Connell (2001), eq. (4).
+Example data: `example_data/nuvel.segments` (NUVEL-1 boundaries,
+DeMets et al., 1990), `example_data/PB2002_boundaries.dig` (Bird,
+2003), `example_data/nuvel1a_rotvec.dat` (NUVEL-1A relative to the
+Pacific, DeMets et al., 1994), and `example_data/morvel_rotvec.dat`
+(NNR-MORVEL56, Argus et al., 2011, 56 plates with MORVEL and Bird
+codes, see [doc/plates.md](doc/plates.md#41-observed-euler-vectors--pobs));
+the two Euler vector files are in the format read by `rotvec2vel`.
 
-Plate geometry: consecutive points are connected by great circle
-arcs, and all computations use unit vectors, without approximations.
-Segment end points that agree within 0.01 deg are snapped to common
-nodes, so that neighboring plates use identical vertices, and the
-segments of each plate are chained into closed rings. For segment
-input, the side of each ring on which its plate lies follows from the
-fact that the two plates sharing a segment traverse it in opposite
-directions; the remaining global sign is fixed by requiring that the
-plate areas add up to 4 pi (for exactly two plates both signs do, and
-O'Connell's convention is used, i.e. the plate named first is on the
-left of the direction of digitization). For closed outline input, the plate is the smaller side of its
-ring. Plate areas follow from sums of signed spherical triangle areas
-(Van Oosterom and Strackee, 1983). Grid points are assigned by latitude
-scanlines, with arcs split at their latitude extrema and crossings
-computed analytically, starting from a reference point on a meridian
-that avoids all vertices, so that boundaries through the poles are not
-a problem. Tests (`hc_plates_test`): random partitions of the sphere by
-great circles, including the equator and meridians, and random
-polygons, including at the poles, on the date line, star shaped, and
-as small as 0.01 deg, were assigned without error for about 386
-million test points, with areas exact to about 1e-15 sr; for the NUVEL
-and PB2002 boundaries, regular grids from 0.5 to 0.01 deg were
-partitioned without points in no or several plates, also after random
-rotations of the input, which change the areas by less than 1e-13 sr.
-Assigning a 0.01 deg global grid (6.5e8 points) to the 52 PB2002
-plates took about 3 s (one core, 12/2026).
-
-Notes and limitations:
-
-- The results depend on the depth of the tractions. With
-  `example_data/visc.sh08`, whose stiff top layer ends at 100 km, using
-  50 km instead of 100 km changed the Euler vectors by 73% (rms over
-  the NUVEL plates), 150 km by 31%. The traction depth should be chosen
-  below the stiff lithosphere of the viscosity profile.
+Notes and limitations (details in [doc/plates.md](doc/plates.md)):
 
 - Small plates are not resolved at moderate lmax: at lmax = 31, Juan de
-  Fuca (0.007 sr) gets about 15 deg/Myr, and some of the 52 PB2002
-  plates get up to 30 deg/Myr. They can be merged into neighbors with `-pmin`
-  or `-pmerge`. With the example density and viscosity models and the
-  NUVEL velocities of `example_data/pvel.sh.dat` as observations, the
-  fit was r = rw = 0.66 for the NUVEL plates with Juan de Fuca merged
-  into the Pacific, and r = 0.82, rw = 0.71 for the 14 PB2002 plates
-  larger than 0.1 sr (12/2026).
-
-- Compared with `-plg 1023`, the Euler vectors for the NUVEL plates
-  changed by at most 0.9% (0.3% rms) for the default `-plg 511`, 1.5%
-  (0.7% rms) for `-plg 255`, and 9% (4% rms) for `-plg 127`; the
-  remaining dependence is due to the representation of the plate
-  boundaries on the grid. With the default grid, a run at lmax = 31
-  took about 2 s with the 14 NUVEL plates and 6 s with the 52 PB2002
-  plates, at lmax = 63 (set by `-pvel example_data/pvel.sh.dat`) about
-  7 s and 20 s (one core, 12/2026).
-
+  Fuca (0.007 sr) rotates at about 15 deg/Myr, and some of the 52
+  PB2002 plates at up to 30 deg/Myr. They can be merged (`-pmerge`,
+  `-pmin`) or left out of the fit (`-pfmin`).
+- The results depend on the depth of the tractions, which should be
+  below the stiff lithosphere of the viscosity profile.
 - Only the torques of the mantle flow tractions are included, not
   lithospheric or plate boundary forces, and there is no inversion for
-  scaling factors (Becker & O'Connell, 2001, section 2.4).
-
+  scaling factors.
 - Not tested: the compressible case. Phase boundaries between the
   traction depth and the output layer below it are not handled (the
   code stops).
@@ -718,8 +654,14 @@ data and software, all in one (big) package, ready to go.
   Geochem. Geophys. Geosyst., 4(3), 1027, doi:10.1029/2001GC000252
 - Dahlen, F.A., and Tromp, J. (1998), Theoretical Global Seismology,
   Princeton University Press
+- Argus, D.F., Gordon, R.G., and DeMets, C. (2011), Geologically current
+  motion of 56 plates relative to the no-net-rotation reference frame,
+  Geochem. Geophys. Geosyst., 12, Q11001, doi:10.1029/2011GC003751
 - DeMets, C., Gordon, R.G., Argus, D.F., and Stein, S. (1990), Current
   plate motions, Geophys. J. Int., 101, 425-478
+- DeMets, C., Gordon, R.G., Argus, D.F., and Stein, S. (1994), Effect of
+  recent revisions to the geomagnetic reversal time scale on estimates
+  of current plate motions, Geophys. Res. Lett., 21, 2191-2194
 - Dziewonski, A.M., and Anderson, D.L. (1981), Preliminary reference
   Earth model, Phys. Earth Planet. Inter., 25, 297-356
 - Hager, B.H. (1984), Subducted slabs and the geoid: constraints on
@@ -765,8 +707,12 @@ Other tools in this distribution:
   `src/hc_plates.c`, `src/hc_plates_geom.c`, `src/hc_plates_solve.c`,
   test program `hc_plates_test`, Claude/Anthropic with T. Becker, with
   the expansion and the boundary file conventions following R.
-  O'Connell's plate expansion routines), see
-  [Plate motions](#plate-motions); `hcplates/` moved to `old/hcplates`.
+  O'Connell's plate expansion routines), with comparison to observed
+  Euler vectors (`-pobs`, `-pfmin`), plate id and boundary output for
+  checking geometries, example script `plate_motions_example.gmt`, and
+  documentation in `doc/plates.md`; see [Plate motions](#plate-motions).
+  Example data: PB2002 boundaries, NUVEL-1A and NNR-MORVEL56 Euler
+  vectors. `hcplates/` moved to `old/hcplates`.
 - 12/2026: kernel computation (`-pk`, `src/hc_kernel.c`, Claude/Anthropic
   with T. Becker, following B. Steinberger's Fortran code): geoid and
   surface and CMB radial traction kernels for all density layers and

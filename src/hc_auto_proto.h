@@ -94,7 +94,8 @@ void hc_plates_torques_of_solution(struct hcs *, struct hc_plates *, double *);
 void hc_plates_torques(struct hcs *, struct hc_parameters *, struct hc_plates *);
 void hc_plates_solve(struct hc_plates *, unsigned short);
 void hc_plates_observed(struct hcs *, struct hc_plates *, struct sh_lms *, unsigned short);
-void hc_plates_fit(struct hc_plates *, double *, double *, double *, double *);
+void hc_plates_read_obs(struct hc_plates *, char *, unsigned short);
+void hc_plates_fit(struct hcs *, struct hc_plates *, struct hc_plate_fit *);
 void hc_plates_pole(double *, double *, double *, double *);
 void hc_plates_output(struct hcs *, struct hc_plates *, unsigned short);
 void hc_plates_predicted_pvel(struct hcs *, struct hc_plates *, struct sh_lms *, unsigned short);
@@ -102,6 +103,8 @@ void hc_plates_predicted_pvel(struct hcs *, struct hc_plates *, struct sh_lms *,
 void hc_plates_init(struct hc_plates *);
 double hc_plates_gcdist(double, double, double, double);
 void hc_plates_lonlat2x(double, double, double *);
+void hc_plates_x2lonlat(double *, double *, double *);
+void hc_plates_write_boundaries(struct hc_plates *, char *);
 double hc_plates_tri_area(double *, double *, double *);
 void hc_plates_read_segments(char *, struct hc_pseg **, int *, unsigned short);
 void hc_plates_free_segments(struct hc_pseg *, int);

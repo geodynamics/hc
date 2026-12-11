@@ -47,6 +47,9 @@
 #define HC_PLATES_PMAT_FILE "plate_pmat.dat"
 #define HC_PLATES_VEL_FILE "plate_vel.dat"
 #define HC_PLATES_PVEL_FILE "pvel_plates.ab"
+#define HC_PLATES_ID_FILE "plate_ids.dat"
+#define HC_PLATES_BOUNDARY_FILE "plate_boundaries.gmt"
+#define HC_PLATES_FIT_FILE "plate_fit.dat"
 #define HC_RTRAC_SURF_KERNEL_FILE "rtrack_surf.dat" /* surface radial
 						       traction kernel
 						       file */

@@ -96,6 +96,7 @@ void hc_plates_run(struct hcs *hc, struct hc_parameters *p,
 
   hc_plates_init(pl);
   pl->ztrac = p->plates_ztrac;
+  pl->fit_amin = p->plates_fit_amin;
   pl->dx = p->plates_dx;
   pl->lmax_grid = p->plates_lmax_grid;
   pl->lmax = pvel[0].lmax;
@@ -117,7 +118,9 @@ void hc_plates_run(struct hcs *hc, struct hc_parameters *p,
   hc_plates_timing("grids",&c0,p->verbose);
   hc_plates_unit_rotations(hc,pl,p->verbose);
   hc_plates_timing("unit rotation expansions",&c0,p->verbose);
-  if(p->platebc)		/* observed velocities from -pvel */
+  if(p->plates_obs_filename[0])	/* observed Euler vectors from -pobs */
+    hc_plates_read_obs(pl,p->plates_obs_filename,p->verbose);
+  else if(p->platebc)		/* observed velocities from -pvel */
     hc_plates_observed(hc,pl,pvel,p->verbose);
   hc_plates_torques(hc,p,pl);
   hc_plates_timing("flow solutions and torques",&c0,p->verbose);
@@ -135,8 +138,8 @@ grid, and the plate inertia type matrices Q_i = int (I - r r^T) dA
 */
 void hc_plates_grids(struct hcs *hc, struct hc_plates *pl, hc_boolean verbose)
 {
-  int i,j,k,nlat,nlon,nnone,nmult,ip;
-  double *lat,dlon,wsum,*q,*x;
+  int i,j,k,nlat,nlon,nnone,nmult,ip,*k3;
+  double *lat,dlon,wsum,*q,*x,*dmax,dot;
   struct rick_module *rick;
 
   /* Gauss grid of the analysis expansions */
@@ -177,7 +180,8 @@ void hc_plates_grids(struct hcs *hc, struct hc_plates *pl, hc_boolean verbose)
   free(lat);
   /* Q_i matrices and grid areas */
   pl->qmat = (double *)calloc(9*pl->np,sizeof(double));
-  if(!pl->qmat)
+  k3 = (int *)calloc(pl->np,sizeof(int));
+  if((!pl->qmat)||(!k3))
     HC_MEMERROR("hc_plates_grids");
   for(k=0;k < pl->ng;k++){
     ip = pl->gid[k];
@@ -187,9 +191,42 @@ void hc_plates_grids(struct hcs *hc, struct hc_plates *pl, hc_boolean verbose)
       for(j=0;j < 3;j++)
 	q[i*3+j] += pl->gw[k]*(((i==j)?(1.0):(0.0)) - x[i]*x[j]);
   }
-  /* regular output grid, cell centers */
+  /* a grid point inside each plate, closest to its centroid, for
+     labels */
+  pl->lpos = (double *)calloc(3*pl->np,sizeof(double));
+  dmax = (double *)malloc(sizeof(double)*pl->np);
+  if((!pl->lpos)||(!dmax))
+    HC_MEMERROR("hc_plates_grids");
+  for(k=0;k < pl->ng;k++)
+    for(i=0;i < 3;i++)
+      pl->lpos[3*pl->gid[k]+i] += pl->gw[k]*pl->gx[3*k+i];
+  for(ip=0;ip < pl->np;ip++)
+    dmax[ip] = -2.0;
+  for(k=0;k < pl->ng;k++){
+    ip = pl->gid[k];
+    x = pl->gx + 3*k;
+    dot = x[0]*pl->lpos[3*ip] + x[1]*pl->lpos[3*ip+1] + x[2]*pl->lpos[3*ip+2];
+    if(dot > dmax[ip]){
+      dmax[ip] = dot;
+      k3[ip] = k;
+    }
+  }
+  for(ip=0;ip < pl->np;ip++)
+    for(i=0;i < 3;i++)
+      pl->lpos[3*ip+i] = pl->gx[3*k3[ip]+i];
+  free(dmax);
+  free(k3);
+  /* regular output grid, cell centers; the spacing is adjusted to
+     divide 180 deg */
   pl->nrlat = (int)(180.0/pl->dx + 0.5);
-  pl->nrlon = (int)(360.0/pl->dx + 0.5);
+  if(pl->nrlat < 1)
+    pl->nrlat = 1;
+  if(fabs(180.0/(double)pl->nrlat - pl->dx) > 1e-10){
+    fprintf(stderr,"hc_plates_grids: output grid spacing changed from %g to %g deg\n",
+	    pl->dx,180.0/(double)pl->nrlat);
+    pl->dx = 180.0/(double)pl->nrlat;
+  }
+  pl->nrlon = 2*pl->nrlat;
   lat = (double *)malloc(sizeof(double)*pl->nrlat);
   pl->rid = (int *)malloc(sizeof(int)*pl->nrlat*pl->nrlon);
   if((!lat)||(!pl->rid))
@@ -690,6 +727,13 @@ void hc_plates_observed(struct hcs *hc, struct hc_plates *pl,
 	pl->omega_obs[3*ip+c] += qinv[c*3+j]*rhs[3*ip+j];
     }
   }
+  pl->obs_mask = (int *)malloc(sizeof(int)*pl->np);
+  if(!pl->obs_mask)
+    HC_MEMERROR("hc_plates_observed");
+  for(ip=0;ip < pl->np;ip++)
+    pl->obs_mask[ip] = 1;
+  pl->obs_nnr = FALSE;		/* the fit is to the -pvel field as given */
+  snprintf(pl->obs_source,HC_CHAR_LENGTH,"best fit Euler vectors of the -pvel velocities");
   pl->have_obs = TRUE;
   free(vc);
   free(rhs);
@@ -698,24 +742,154 @@ void hc_plates_observed(struct hcs *hc, struct hc_plates *pl,
 }
 /*
 
-fit measures of the predicted to the observed Euler vectors: linear
-(uncentered) correlation r and variance reduction VR of the 3N
-Cartesian components, and the same with each plate weighted by its
-area (rw, VRw), cf. Becker and O'Connell (2001), eq. (4)
+observed Euler vectors from a file (-pobs): lines with a plate code and
+wx wy wz [deg/Myr]; lines starting with # and lines that do not have
+this form are skipped. Codes are matched exactly (case sensitive) to
+the plate codes of the geometry, after any merging (a merged plate
+takes the code of the plate it was merged into).
+
+If every plate of the geometry has an observed vector, their net
+rotation over this geometry,
+
+   w_net = (sum_i Q_i)^-1 sum_i Q_i w_i,  Q_i = int_plate_i (I - r r^T) dA,
+
+is removed, which puts them into the no net rotation frame of the
+geometry (Solomon & Sleep, 1974; Argus & Gordon, 1991), the frame of
+the predicted Euler vectors. Vectors given relative to a fixed plate
+(e.g. NUVEL-1A relative to the Pacific) are thereby converted; for a
+set that is already in a no net rotation frame defined with a
+different geometry (e.g. NNR-MORVEL56 with the PB2002 plates), the
+correction is small and makes the frames consistent. If some plates
+have no observed vector, the frame is left as given and only those
+plates with vectors are compared.
 
 */
-void hc_plates_fit(struct hc_plates *pl, double *r, double *rw, double *vr,
-		   double *vrw)
+void hc_plates_read_obs(struct hc_plates *pl, char *filename,
+			hc_boolean verbose)
 {
-  int i,c;
-  double w,sab,saa,sbb,swab,swaa,swbb,d2,swd2,a,b;
+  FILE *in;
+  char line[HC_CHAR_LENGTH],code[HC_CHAR_LENGTH];
+  double w[3],qs[9],qi[9],t[3],*q;
+  int ip,i,j,nfound,nunused,found;
+
+  pl->omega_obs = (double *)calloc(3*pl->np,sizeof(double));
+  pl->obs_mask = (int *)calloc(pl->np,sizeof(int));
+  if((!pl->omega_obs)||(!pl->obs_mask))
+    HC_MEMERROR("hc_plates_read_obs");
+  in = hc_fopen(filename,"r","hc_plates_read_obs","hc");
+  nunused = 0;
+  while(fgets(line,HC_CHAR_LENGTH,in)){
+    if((line[0] == '#')||(sscanf(line,"%s %lf %lf %lf",code,w,(w+1),(w+2)) != 4))
+      continue;
+    found = 0;
+    for(ip=0;ip < pl->np;ip++){
+      if(strcmp(pl->code[ip],code) == 0){
+	if(pl->obs_mask[ip])
+	  fprintf(stderr,"hc_plates_read_obs: %s: %s given twice, using the last\n",
+		  filename,code);
+	for(i=0;i < 3;i++)
+	  pl->omega_obs[3*ip+i] = w[i];
+	pl->obs_mask[ip] = 1;
+	found = 1;
+      }
+    }
+    if(!found){
+      nunused++;
+      if(verbose)
+	fprintf(stderr,"hc_plates_read_obs: %s: plate %s is not in the geometry\n",
+		filename,code);
+    }
+  }
+  fclose(in);
+  for(ip=nfound=0;ip < pl->np;ip++){
+    if(pl->obs_mask[ip])
+      nfound++;
+    else
+      fprintf(stderr,"hc_plates_read_obs: %s: no Euler vector for plate %s\n",
+	      filename,pl->code[ip]);
+  }
+  if(!nfound)
+    HC_ERROR("hc_plates_read_obs","no observed Euler vector matches a plate code");
+  snprintf(pl->obs_source,HC_CHAR_LENGTH,"%s",filename);
+  pl->have_obs = TRUE;
+  pl->obs_nnr = FALSE;
+  pl->obs_netrot[0] = pl->obs_netrot[1] = pl->obs_netrot[2] = 0.0;
+  if(nfound == pl->np){
+    /* remove the net rotation over this geometry */
+    for(i=0;i < 9;i++)
+      qs[i] = 0.0;
+    t[0] = t[1] = t[2] = 0.0;
+    for(ip=0;ip < pl->np;ip++){
+      q = pl->qmat + 9*ip;
+      for(i=0;i < 9;i++)
+	qs[i] += q[i];
+      for(i=0;i < 3;i++)
+	for(j=0;j < 3;j++)
+	  t[i] += q[i*3+j]*pl->omega_obs[3*ip+j];
+    }
+    hc_plates_inv3(qs,qi);
+    for(i=0;i < 3;i++)
+      for(j=0;j < 3;j++)
+	pl->obs_netrot[i] += qi[i*3+j]*t[j];
+    for(ip=0;ip < pl->np;ip++)
+      for(i=0;i < 3;i++)
+	pl->omega_obs[3*ip+i] -= pl->obs_netrot[i];
+    pl->obs_nnr = TRUE;
+  }else{
+    fprintf(stderr,"hc_plates_read_obs: %i of %i plates without observed Euler vector, the net rotation\n",
+	    pl->np-nfound,pl->np);
+    fprintf(stderr,"hc_plates_read_obs: of the observed vectors is not removed; compare frames with care\n");
+  }
+  if(verbose){
+    fprintf(stderr,"hc_plates_read_obs: %i of %i plates with observed Euler vectors from %s, %i entries not used\n",
+	    nfound,pl->np,filename,nunused);
+    if(pl->obs_nnr)
+      fprintf(stderr,"hc_plates_read_obs: removed net rotation %.6f %.6f %.6f deg/Myr (%.6f deg/Myr)\n",
+	      pl->obs_netrot[0],pl->obs_netrot[1],pl->obs_netrot[2],
+	      sqrt(pl->obs_netrot[0]*pl->obs_netrot[0]+pl->obs_netrot[1]*pl->obs_netrot[1]+
+		   pl->obs_netrot[2]*pl->obs_netrot[2]));
+  }
+}
+/*
+
+fit measures of the predicted to the observed Euler vectors, over the
+plates with observed vectors and an area of at least fit_amin (-pfmin;
+smaller plates remain part of the torque balance and of the net
+rotation, but are not compared, e.g. to compare a geometry with many
+microplates such as PB2002 to observations for the larger plates)
+
+Following Becker & O'Connell (2001), eq. (4): the correlation, r, of
+the Cartesian components of the Euler vectors, and the variance
+reduction VR = 1 - sum |w_obs - w_mod|^2 / sum |w_obs|^2, and the same
+with each plate weighted by its area (rw, VRw).
+
+For rigid plates, int |v|^2 dA = sum_i w_i^T Q_i w_i, so the same
+measures for the surface velocity fields follow exactly from the plate
+matrices Q_i (rv, VRv), as do the rms velocities. Becker & O'Connell
+(2001) note that rw approximates the point by point correlation of the
+velocities; rv is that correlation.
+
+*/
+void hc_plates_fit(struct hcs *hc, struct hc_plates *pl,
+		   struct hc_plate_fit *f)
+{
+  int i,c,j;
+  double w,sab,saa,sbb,swab,swaa,swbb,d2,swd2,a,b,qab,qaa,qbb,qdd,
+    asum,*q,*wo,*wm,qa[3],qb[3],dd[3];
 
   sab = saa = sbb = swab = swaa = swbb = d2 = swd2 = 0.0;
+  qab = qaa = qbb = qdd = asum = 0.0;
+  f->nobs = 0;
   for(i=0;i < pl->np;i++){
+    if((!pl->obs_mask[i])||(pl->area[i] < pl->fit_amin))
+      continue;
+    f->nobs++;
     w = pl->area[i];
+    wo = pl->omega_obs + 3*i;
+    wm = pl->omega + 3*i;
     for(c=0;c < 3;c++){
-      a = pl->omega_obs[3*i+c];
-      b = pl->omega[3*i+c];
+      a = wo[c];
+      b = wm[c];
       sab += a*b;
       saa += a*a;
       sbb += b*b;
@@ -725,11 +899,39 @@ void hc_plates_fit(struct hc_plates *pl, double *r, double *rw, double *vr,
       d2 += (a-b)*(a-b);
       swd2 += w*(a-b)*(a-b);
     }
+    q = pl->qmat + 9*i;
+    for(c=0;c < 3;c++){
+      qa[c] = qb[c] = dd[c] = 0.0;
+      for(j=0;j < 3;j++){
+	qa[c] += q[c*3+j]*wo[j];
+	qb[c] += q[c*3+j]*wm[j];
+      }
+    }
+    for(c=0;c < 3;c++){
+      qab += wo[c]*qb[c];
+      qaa += wo[c]*qa[c];
+      qbb += wm[c]*qb[c];
+      dd[c] = wo[c]-wm[c];
+    }
+    for(c=0;c < 3;c++)
+      for(j=0;j < 3;j++)
+	qdd += dd[c]*q[c*3+j]*dd[j];
+    asum += 0.5*(q[0]+q[4]+q[8]);	/* trace Q_i = 2 A_i */
   }
-  *r = sab/sqrt(saa*sbb);
-  *rw = swab/sqrt(swaa*swbb);
-  *vr = 1.0 - d2/saa;
-  *vrw = 1.0 - swd2/swaa;
+  if(!f->nobs){
+    fprintf(stderr,"hc_plates_fit: no plate with an observed vector is larger than %g sr\n",
+	    pl->fit_amin);
+    f->r = f->rw = f->vr = f->vrw = f->rv = f->vrv = f->vrms_mod = f->vrms_obs = 0.0;
+    return;
+  }
+  f->r = sab/sqrt(saa*sbb);
+  f->rw = swab/sqrt(swaa*swbb);
+  f->vr = 1.0 - d2/saa;
+  f->vrw = 1.0 - swd2/swaa;
+  f->rv = qab/sqrt(qaa*qbb);
+  f->vrv = 1.0 - qdd/qaa;
+  f->vrms_mod = sqrt(qbb/asum)*hc->vel_scale;
+  f->vrms_obs = sqrt(qaa/asum)*hc->vel_scale;
 }
 /*
 
@@ -748,41 +950,75 @@ void hc_plates_pole(double *w, double *lon, double *lat, double *rate)
 }
 /*
 
-write the results
+write the results: Euler vectors, fit, driving torques, interaction
+matrix, plate velocities and plate ids on a regular grid, and the
+plate boundaries as used
 
 */
 void hc_plates_output(struct hcs *hc, struct hc_plates *pl, hc_boolean verbose)
 {
   FILE *out;
   int i,j,k,ip,n3;
-  double lon,lat,rate,r,rw,vr,vrw,x[3],v[3],eth[3],eph[3],ve,vn;
+  double lon,lat,rate,x[3],v[3],vo[3],eth[3],eph[3],ve,vn,veo,vno,nr;
+  struct hc_plate_fit f;
 
   n3 = 3*pl->np;
+  if(pl->have_obs)
+    hc_plates_fit(hc,pl,&f);
   /* Euler vectors */
   out = hc_fopen(HC_PLATES_EULER_FILE,"w","hc_plates_output","hc");
   fprintf(out,"# Euler vectors from the torque balance (hc -plates), no net rotation frame\n");
   fprintf(out,"# tractions at %g km depth, lmax %i, %i of %i singular values used\n",
 	  pl->ztrac,pl->lmax,pl->nsval_used,n3);
   if(pl->have_obs){
-    hc_plates_fit(pl,&r,&rw,&vr,&vrw);
-    fprintf(out,"# fit to the best fit Euler vectors of the -pvel velocities: r = %.4f rw = %.4f VR = %.4f VRw = %.4f\n",
-	    r,rw,vr,vrw);
-    fprintf(stderr,"hc_plates_output: fit to -pvel: r = %.4f rw = %.4f VR = %.1f%% VRw = %.1f%%\n",
-	    r,rw,vr*100,vrw*100);
+    fprintf(out,"# observed: %s%s\n",pl->obs_source,
+	    (pl->obs_nnr)?(", net rotation over this geometry removed"):(""));
+    fprintf(out,"# fit (see %s) over %i plates%s: r = %.4f rw = %.4f VR = %.4f VRw = %.4f rv = %.4f VRv = %.4f\n",
+	    HC_PLATES_FIT_FILE,f.nobs,(pl->fit_amin > 0)?(" (-pfmin)"):(""),f.r,f.rw,f.vr,f.vrw,f.rv,f.vrv);
   }
   fprintf(out,"# code area[sr] wx wy wz [deg/Myr] lon lat rate [deg, deg/Myr]%s\n",
-	  (pl->have_obs)?(" wx_obs wy_obs wz_obs"):(""));
+	  (pl->have_obs)?(" wx_obs wy_obs wz_obs [deg/Myr, NaN if not given]"):(""));
   for(ip=0;ip < pl->np;ip++){
     hc_plates_pole((pl->omega+3*ip),&lon,&lat,&rate);
     fprintf(out,"%-6s %10.6f %13.8f %13.8f %13.8f %9.3f %8.3f %11.8f",
 	    pl->code[ip],pl->area[ip],pl->omega[3*ip],pl->omega[3*ip+1],
 	    pl->omega[3*ip+2],lon,lat,rate);
-    if(pl->have_obs)
-      fprintf(out," %13.8f %13.8f %13.8f",pl->omega_obs[3*ip],
-	      pl->omega_obs[3*ip+1],pl->omega_obs[3*ip+2]);
+    if(pl->have_obs){
+      if(pl->obs_mask[ip])
+	fprintf(out," %13.8f %13.8f %13.8f",pl->omega_obs[3*ip],
+		pl->omega_obs[3*ip+1],pl->omega_obs[3*ip+2]);
+      else
+	fprintf(out," %13s %13s %13s","NaN","NaN","NaN");
+    }
     fprintf(out,"\n");
   }
   fclose(out);
+  /* fit */
+  if(pl->have_obs){
+    out = hc_fopen(HC_PLATES_FIT_FILE,"w","hc_plates_output","hc");
+    fprintf(out,"# fit of the predicted (hc -plates) to the observed Euler vectors\n");
+    fprintf(out,"# observed: %s\n",pl->obs_source);
+    if(pl->obs_nnr){
+      nr = sqrt(pl->obs_netrot[0]*pl->obs_netrot[0]+pl->obs_netrot[1]*pl->obs_netrot[1]+
+		pl->obs_netrot[2]*pl->obs_netrot[2]);
+      fprintf(out,"# net rotation of the observed vectors over this geometry, removed: %.6f %.6f %.6f deg/Myr (%.6f deg/Myr)\n",
+	      pl->obs_netrot[0],pl->obs_netrot[1],pl->obs_netrot[2],nr);
+    }else
+      fprintf(out,"# net rotation of the observed vectors not removed\n");
+    fprintf(out,"# r, VR: correlation and variance reduction of the Euler vectors; rw, VRw: plate area\n");
+    fprintf(out,"# weighted (Becker & O'Connell, 2001); rv, VRv: the same for the surface velocity fields;\n");
+    fprintf(out,"# vrms_mod, vrms_obs: rms velocities [cm/yr], all over the nobs plates with observed vectors\n");
+    if(pl->fit_amin > 0)
+      fprintf(out,"# plates smaller than %g sr are not used in the fit (-pfmin)\n",pl->fit_amin);
+    fprintf(out,"# nobs nplates r rw VR VRw rv VRv vrms_mod vrms_obs\n");
+    fprintf(out,"%i %i %.4f %.4f %.4f %.4f %.4f %.4f %.4f %.4f\n",f.nobs,pl->np,
+	    f.r,f.rw,f.vr,f.vrw,f.rv,f.vrv,f.vrms_mod,f.vrms_obs);
+    fclose(out);
+    fprintf(stderr,"hc_plates_output: fit to %s (%i of %i plates): r = %.4f rw = %.4f VR = %.1f%% VRw = %.1f%%\n",
+	    pl->obs_source,f.nobs,pl->np,f.r,f.rw,f.vr*100,f.vrw*100);
+    fprintf(stderr,"hc_plates_output: velocities: rv = %.4f VRv = %.1f%%, rms predicted %.2f, observed %.2f cm/yr\n",
+	    f.rv,f.vrv*100,f.vrms_mod,f.vrms_obs);
+  }
   /* driving torques */
   out = hc_fopen(HC_PLATES_TORQUE_FILE,"w","hc_plates_output","hc");
   fprintf(out,"# driving torques of the density anomalies [N m]: code Tx Ty Tz\n");
@@ -800,8 +1036,12 @@ void hc_plates_output(struct hcs *hc, struct hc_plates *pl, hc_boolean verbose)
     fprintf(out,"\n");
   }
   fclose(out);
-  /* plate velocities on the regular grid */
+  /* plate velocities and plate ids on the regular grid */
   out = hc_fopen(HC_PLATES_VEL_FILE,"w","hc_plates_output","hc");
+  fprintf(out,"# plate velocities (hc -plates) at the centers of the cells of a %g deg grid\n",pl->dx);
+  fprintf(out,"# lon lat id ve vn [deg, cm/yr]%s, id: row in %s\n",
+	  (pl->have_obs)?(" ve_obs vn_obs [cm/yr, NaN if not given]"):(""),
+	  HC_PLATES_EULER_FILE);
   for(i=0;i < pl->nrlat;i++){
     lat = -90.0 + (i+0.5)*pl->dx;
     for(j=0;j < pl->nrlon;j++){
@@ -809,20 +1049,49 @@ void hc_plates_output(struct hcs *hc, struct hc_plates *pl, hc_boolean verbose)
       k = i*pl->nrlon+j;
       ip = pl->rid[k];
       hc_plates_lonlat2x(lon,lat,x);
+      hc_plates_local_basis(x,eth,eph);
       if(ip >= 0)
 	hc_plates_cross((pl->omega+3*ip),x,v);
       else
 	v[0] = v[1] = v[2] = 0.0;
-      hc_plates_local_basis(x,eth,eph);
       ve = (v[0]*eph[0]+v[1]*eph[1]+v[2]*eph[2])*hc->vel_scale;
       vn = -(v[0]*eth[0]+v[1]*eth[1]+v[2]*eth[2])*hc->vel_scale;
-      fprintf(out,"%g %g %i %.5e %.5e\n",lon,lat,ip,ve,vn);
+      fprintf(out,"%g %g %i %.5e %.5e",lon,lat,ip+1,ve,vn);
+      if(pl->have_obs){
+	if((ip >= 0)&&(pl->obs_mask[ip])){
+	  hc_plates_cross((pl->omega_obs+3*ip),x,vo);
+	  veo = (vo[0]*eph[0]+vo[1]*eph[1]+vo[2]*eph[2])*hc->vel_scale;
+	  vno = -(vo[0]*eth[0]+vo[1]*eth[1]+vo[2]*eth[2])*hc->vel_scale;
+	  fprintf(out," %.5e %.5e",veo,vno);
+	}else
+	  fprintf(out," NaN NaN");
+      }
+      fprintf(out,"\n");
     }
   }
   fclose(out);
+  out = hc_fopen(HC_PLATES_ID_FILE,"w","hc_plates_output","hc");
+  fprintf(out,"# plate ids as assigned by hc -plates, at the centers of the cells of a %g deg grid\n",pl->dx);
+  fprintf(out,"# (grid registration pixel, -R0/360/-90/90 -I%g in GMT), id = row in %s, 0: no plate\n",
+	  pl->dx,HC_PLATES_EULER_FILE);
+  fprintf(out,"# plates: id code area[sr] lon lat (a point inside the plate near its centroid)\n");
+  for(ip=0;ip < pl->np;ip++){
+    hc_plates_x2lonlat((pl->lpos+3*ip),&lon,&lat);
+    fprintf(out,"# %3i %-6s %10.6f %9.3f %8.3f\n",ip+1,pl->code[ip],pl->area[ip],lon,lat);
+  }
+  fprintf(out,"# lon lat id\n");
+  for(i=0;i < pl->nrlat;i++){
+    lat = -90.0 + (i+0.5)*pl->dx;
+    for(j=0;j < pl->nrlon;j++)
+      fprintf(out,"%g %g %i\n",(j+0.5)*pl->dx,lat,pl->rid[i*pl->nrlon+j]+1);
+  }
+  fclose(out);
+  hc_plates_write_boundaries(pl,HC_PLATES_BOUNDARY_FILE);
   if(verbose)
-    fprintf(stderr,"hc_plates_output: written %s, %s, %s, %s\n",HC_PLATES_EULER_FILE,
-	    HC_PLATES_TORQUE_FILE,HC_PLATES_PMAT_FILE,HC_PLATES_VEL_FILE);
+    fprintf(stderr,"hc_plates_output: written %s, %s, %s, %s, %s, %s%s%s\n",HC_PLATES_EULER_FILE,
+	    HC_PLATES_TORQUE_FILE,HC_PLATES_PMAT_FILE,HC_PLATES_VEL_FILE,HC_PLATES_ID_FILE,
+	    HC_PLATES_BOUNDARY_FILE,(pl->have_obs)?(", "):(""),
+	    (pl->have_obs)?(HC_PLATES_FIT_FILE):(""));
 }
 /*
 

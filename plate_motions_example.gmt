@@ -1,0 +1,174 @@
+#!/bin/bash
+#
+# Example: present-day plate motions from the torque balance on rigid
+# plates (hc -plates, see README.md, Plate motions, and doc/plates.md),
+# driven by density anomalies inferred from seismic tomography, for
+# three plate geometries, compared with observed plate motions.
+#
+# density:    smean composite shear wave model (Becker & Boschi, 2002),
+#             example_data/smean.31.m.ab, converted to density with
+#             d ln rho / d ln v_s = dscale (hc -ds)
+# viscosity:  example_data/visc.D, four layers: lithosphere (0-100 km)
+#             5e22 Pa s, asthenosphere (100-410 km) 1e20, transition zone
+#             (410-660 km) 1e21, lower mantle 5e22
+# geometries and observed plate motions:
+#   nuvel    NUVEL-1 boundaries (DeMets et al., 1990),
+#            example_data/nuvel.segments, with Juan de Fuca merged into
+#            the Pacific (as in Becker & O'Connell, 2001), compared with
+#            NUVEL-1A (DeMets et al., 1994), example_data/nuvel1a_rotvec.dat,
+#            given relative to the Pacific; hc moves it into the no net
+#            rotation frame of the geometry (hc -pobs)
+#   pb2002   PB2002 boundaries (Bird, 2003), example_data/PB2002_boundaries.dig,
+#            all 52 plates, compared with NNR-MORVEL56 (Argus et al., 2011),
+#            example_data/morvel_rotvec.dat, whose codes are mapped to
+#            PB2002 below; its net rotation over the PB2002 geometry is
+#            removed as well (it is about 0.001 deg/Myr). The microplates
+#            are not resolved at the lmax of the density model and rotate
+#            fast, so plates smaller than amin are left out of the fit
+#            (hc -pfmin), while they remain part of the torque balance
+#   pb2002m  PB2002 with all plates smaller than amin merged into the
+#            neighbor with the longest common boundary (hc -pmin), i.e.
+#            the fit is over the same plates as for pb2002
+#
+# For each geometry, the figure shows the plate ids as assigned by hc on
+# its output grid (plate_ids.dat, for checking the geometry) with the
+# boundaries as used (plate_boundaries.gmt) and plate labels, and the
+# predicted velocities (speed in color, red arrows) with the observed
+# velocities (black arrows). Arrows longer than vmax are drawn with
+# length vmax (the colors show the actual speed).
+#
+# usage: plate_motions_example.gmt [hc binary] [output prefix] [dscale] [amin]
+#
+# writes the hc output for each geometry to <output prefix>.<geometry>/,
+# the fit measures to <output prefix>.fit (and the screen), and the
+# figure <output prefix>.pdf and .png, all in the current directory
+#
+top=$(cd "$(dirname "$0")" && pwd)	# the hc directory
+hc=${1-$top/bin/hc}
+out=${2-plate_motions}
+dscale=${3-0.2}			# d ln rho / d ln v_s
+amin=${4-0.05}			# small plate area for the PB2002 cases [sr]
+
+data=$top/example_data
+hcopt="-dens $data/smean.31.m.ab -dshs -ds $dscale -vf $data/visc.D -prem $top/prem/prem.dat"
+dx=0.5				# output grid spacing [deg] (hc -pdx)
+vmax=15				# maximum arrow length [cm/yr]
+vscale=0.03			# arrow length [inch] per cm/yr
+proj=-JN150/6			# Robinson projection, map width [inch]
+frame="-R0/1/0/1 -JX6/3.04"	# same size, for text below the maps
+reg=-R0/360/-90/90
+
+if [ ! -x $hc ];then
+    echo $0: hc binary $hc not found
+    exit 1
+fi
+#
+# NNR-MORVEL56 codes to PB2002 codes: MORVEL plates are given in lower
+# case, the other plates in Bird's upper case codes; Nubia (nb), Somalia
+# (sm), and Yangtze (yz) are AF, SO, and YA in PB2002 (NB is North
+# Bismarck). The MORVEL plates CP, LW, MQ, and SR are not in PB2002, hc
+# ignores them.
+#
+awk '!/^#/ && NF >= 4{c = $1;
+    if(c == "nb")c = "AF"; else if(c == "sm")c = "SO";
+    else if(c == "yz")c = "YA"; else c = toupper(c);
+    print(c,$2,$3,$4)}' $data/morvel_rotvec.dat > $out.morvel_pb2002.dat
+#
+# run hc for each geometry
+#
+geoms="nuvel pb2002 pb2002m"
+echo "# geometry nplates nfit r rw VR VRw rv VRv vrms_mod vrms_obs [cm/yr], nfit: plates compared" > $out.fit
+for g in $geoms;do
+    case $g in
+	nuvel)
+	    bnd=$data/nuvel.segments; opt="-pmerge JDF:PAC"
+	    obs=$data/nuvel1a_rotvec.dat;;
+	pb2002)
+	    bnd=$data/PB2002_boundaries.dig; opt="-pfmin $amin"
+	    obs=$(pwd)/$out.morvel_pb2002.dat;;
+	pb2002m)
+	    bnd=$data/PB2002_boundaries.dig; opt="-pmin $amin"
+	    obs=$(pwd)/$out.morvel_pb2002.dat;;
+    esac
+    mkdir -p $out.$g
+    cd $out.$g
+    echo $0: running hc for $g
+    if ! $hc $hcopt -plates $bnd $opt -pobs $obs -pdx $dx -v > hc.log 2>&1;then
+	echo $0: hc failed, see $out.$g/hc.log
+	exit 1
+    fi
+    awk -v g=$g '!/^#/{print(g,$2,$1,$3,$4,$5,$6,$7,$8,$9,$10)}' plate_fit.dat >> ../$out.fit
+    cd ..
+done
+column -t $out.fit 2> /dev/null || cat $out.fit
+#
+# figure
+#
+gmt begin $out pdf,png E300
+#
+# settings of T. Becker's gmt.conf (GMT 6.7) that matter here
+#
+gmt set PROJ_LENGTH_UNIT inch FONT_ANNOT_PRIMARY 12p,Palatino-Roman \
+    FONT_LABEL 16p,Palatino-Roman FONT_TITLE 24p,Palatino-Roman \
+    MAP_FRAME_TYPE plain MAP_FRAME_PEN thicker MAP_TICK_LENGTH_PRIMARY 5p/2.5p \
+    MAP_TICK_PEN_PRIMARY thinner MAP_ANNOT_OFFSET_PRIMARY 5p MAP_LABEL_OFFSET 8p \
+    MAP_TITLE_OFFSET 14p COLOR_NAN 128 FORMAT_FLOAT_MAP %.12g
+gmt makecpt -Cdevon -I -T0/$vmax/1 -H > speed.cpt
+row=0
+for g in $geoms;do
+    d=$out.$g
+    case $g in
+	nuvel)   name="NUVEL-1";  oname="NUVEL-1A";;
+	pb2002)  name="PB2002";   oname="NNR-MORVEL56";;
+	pb2002m) name="PB2002, merged"; oname="NNR-MORVEL56";;
+    esac
+    np=$(grep -c "^# *[0-9][0-9]* " $d/plate_ids.dat)
+    # plate ids, boundaries, labels
+    gmt xyz2grd $d/plate_ids.dat $reg -I$dx -r -G$d/ids.grd
+    # categorical colors for the ids 1..np (the -T range has np+1 values)
+    gmt makecpt -Ccategorical -T1/$((np+1))/1 -H > $d/ids.cpt
+    # rows 4.3 inch apart (no -Y0 for the first row: in GMT 6.5 that
+    # disables later -Y shifts)
+    if [ $row -gt 0 ];then
+	yshift=-Y-4.3
+    else
+	yshift=""
+    fi
+    gmt grdimage $d/ids.grd $reg $proj -C$d/ids.cpt -nn+a -B0 -B+t"$name, $np plates" $yshift
+    gmt coast -W0.25p,gray30 -Dc -A5000
+    gmt plot $d/plate_boundaries.gmt -W1p
+    awk '/^# *[0-9]+ /{print($5,$6,$3)}' $d/plate_ids.dat | \
+	gmt text -F+f7p,Palatino-Bold -Gwhite@30
+    # predicted speed, predicted and observed velocities
+    awk '!/^#/{print($1,$2,sqrt($4*$4+$5*$5))}' $d/plate_vel.dat | \
+	gmt xyz2grd $reg -I$dx -r -G$d/speed.grd
+    gmt grdimage $d/speed.grd $reg $proj -Cspeed.cpt -B0 -X6.6 \
+	-B+t"$(awk '!/^#/{printf("r@-v@- = %.2f, VR@-v@- = %.0f%%, r@-w@- = %.2f",$7,$8*100,$4)}' $d/plate_fit.dat)"
+    gmt coast -W0.25p,gray30 -Dc -A5000
+    gmt plot $d/plate_boundaries.gmt -W0.75p,gray20
+    # every 10 deg, lon lat azimuth length
+    for c in 4 6;do
+	awk -v dx=$dx -v c=$c -v vmax=$vmax -v s=$vscale '!/^#/ && $(c) != "NaN"{
+	    i = int(($1/dx)+0.5); j = int((($2+90)/dx)+0.5);
+	    n = int(10/dx);
+	    if((i % n == n/2) && (j % n == n/2)){
+		ve = $(c); vn = $(c+1); v = sqrt(ve*ve+vn*vn);
+		if(v > vmax)v = vmax;
+		print($1,$2,atan2(ve,vn)*57.29577951,v*s)}}' $d/plate_vel.dat > $d/arrows.$c
+    done
+    gmt plot $d/arrows.6 -SV0.05+e+n0.15 -W1p,black -Gblack
+    gmt plot $d/arrows.4 -SV0.05+e+n0.15 -W1p,red -Gred
+    nfit=$(awk '!/^#/{print($1)}' $d/plate_fit.dat)
+    echo "red predicted, black $oname, fit over $nfit of $np plates" | \
+	gmt text $frame -F+cBL+f12p,Palatino-Roman+jTL -N -D0/-0.12
+    gmt plot $frame -T -X-6.6
+    row=$((row+1))
+done
+# speed scale and reference arrow
+gmt colorbar -Cspeed.cpt $frame -DjBC+w3/0.15+o0/-1.2+h+e \
+    -Bx5+l"predicted speed [cm/yr]" -X6.6
+echo 0.02 -0.35 90 $(echo 10 $vscale | awk '{print($1*$2)}') | \
+    gmt plot $frame -SV0.05+e -W1p,black -Gblack -N
+echo 0.02 -0.35 "10 cm/yr" | gmt text $frame -F+f12p,Palatino-Roman+jLM -N -D0.4/0
+gmt end
+echo $0: figure in $out.pdf and $out.png, fit in $out.fit

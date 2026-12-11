@@ -234,6 +234,17 @@ struct hc_plate_ring{		/* closed outline of a plate */
 				   the left */
 };
 
+struct hc_plate_fit{		/* fit of predicted to observed plate
+				   motions, see hc_plates_fit */
+  int nobs;			/* number of plates compared */
+  double r,rw,vr,vrw;		/* Euler vectors: correlation and
+				   variance reduction, unweighted and
+				   plate area weighted (Becker &
+				   O'Connell 2001) */
+  double rv,vrv;		/* the same for the velocity fields */
+  double vrms_mod,vrms_obs;	/* rms velocities [cm/yr] */
+};
+
 struct hc_plates{
   int np;			/* number of plates */
   char (*code)[HC_PLATE_CODE_LEN+1]; /* plate codes */
@@ -275,7 +286,18 @@ struct hc_plates{
   double *sval;			/* singular values of pmat [3np] */
   int nsval_used;		/* number of singular values used */
   hc_boolean have_obs;		/* observed Euler vectors available? */
-  double *omega_obs;		/* observed Euler vectors [3*np] */
+  double *omega_obs;		/* observed Euler vectors [3*np],
+				   deg/Myr */
+  int *obs_mask;		/* plate has an observed Euler vector?
+				   [np] */
+  hc_boolean obs_nnr;		/* net rotation of the observed vectors
+				   removed over this geometry? */
+  double obs_netrot[3];		/* the net rotation that was removed */
+  char obs_source[HC_CHAR_LENGTH+1]; /* where they came from */
+  double fit_amin;		/* plates smaller than this [sr] are not
+				   used in the fit measures */
+  double *lpos;			/* a grid point inside each plate near
+				   its centroid, unit vectors [3*np] */
   struct sh_lms *upvel;		/* pol/tor expansions of the unit
 				   rotations, internal convention
 				   [2*3*np] */
@@ -365,6 +387,9 @@ struct hc_parameters{
   int plates_lmax_grid;		/* integration grid resolution */
   char plates_merge[HC_CHAR_LENGTH+1]; /* plates to merge, A:B,C:D */
   double plates_amin;		/* merge plates smaller than this [sr] */
+  char plates_obs_filename[HC_CHAR_LENGTH+1]; /* observed Euler vectors */
+  double plates_fit_amin;	/* plates smaller than this [sr] are not
+				   used in the fit measures */
 
   char main_program_name[HC_CHAR_LENGTH+1];
   char visc_filename[HC_CHAR_LENGTH+1];	/* name of viscosity profile file */

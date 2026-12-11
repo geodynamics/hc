@@ -299,6 +299,93 @@ if ! $awk -f $here/cmp_ab.awk -v tol=1e-12 plate_euler.pmin.dat plate_euler.dat;
     ((nfail=nfail+1))
 fi
 ((ntest=ntest+1))
+#
+# plate boundaries as written to plate_boundaries.gmt: each edge must
+# separate two plates, none may be written twice, and the total length
+# must be that of the common boundaries from the segments (in PB2002, the
+# Molucca Sea plate has zero width over 1.6 deg, where its boundaries
+# with Bird's Head and Sunda coincide; those are written once, so the
+# exact length check uses the merged geometry)
+#
+for b in "nuvel.segments -" "nuvel.segments JDF:PAC" "PB2002_boundaries.dig - 0.05";do
+    set -- $b
+    printf "%-28s %-14s " plates_boundaries "$1 $2 $3"
+    if $bindir/hc_plates_test bound $data/$1 $2 $3 > bnd.log 2>&1;then
+	echo ok
+    else
+	echo FAILED; head -3 bnd.log
+	((nfail=nfail+1))
+    fi
+    ((ntest=ntest+1))
+done
+#
+# observed Euler vectors (-pobs): NUVEL-1A, given relative to the
+# Pacific, is moved into the no net rotation frame of the geometry;
+# giving the result again must not change it, and observations equal
+# to the predictions must fit exactly. Then the plate id grid: every
+# plate present, cell areas close to the plate areas
+#
+ocommon="$common -plates $data/nuvel.segments -pmerge JDF:PAC -plg 127 -pdx 1"
+$hc $ocommon -pobs $data/nuvel1a_rotvec.dat > /dev/null 2>&1
+$awk '!/^#/{print($1,$9,$10,$11)}' plate_euler.dat > obs.nnr
+$awk '!/^#/{print($1,$3,$4,$5)}' plate_euler.dat > obs.pred
+mv plate_ids.dat plate_ids.nuvel
+nr1=`$awk '/net rotation/{gsub("[()]","");print($(NF-1))}' plate_fit.dat`
+$hc $ocommon -pobs obs.nnr > /dev/null 2>&1
+nr2=`$awk '/net rotation/{gsub("[()]","");print($(NF-1))}' plate_fit.dat`
+printf "%-28s %-14s " plates_obs_nnr nuvel1a
+if $awk -v nr1=$nr1 -v nr2=$nr2 'NR==FNR{w[$1]=$2" "$3" "$4;next}
+    !/^#/{split(w[$1],a);for(i=1;i<=3;i++){d=a[i]-$(8+i);if(d<0)d=-d;if(d>m)m=d}}
+    END{printf("net rotation %g then %g deg/Myr, max change %.1e ",nr1,nr2,m);
+	exit !((nr1 > 0.5)&&(nr2 < 1e-6)&&(m < 1e-6))}' obs.nnr plate_euler.dat;then
+    echo ok
+else
+    echo FAILED
+    ((nfail=nfail+1))
+fi
+((ntest=ntest+1))
+$hc $ocommon -pobs obs.pred > /dev/null 2>&1
+printf "%-28s %-14s " plates_obs_fit identity
+if $awk '!/^#/{printf("nobs %i r rw VR VRw rv VRv %s %s %s %s %s %s ",$1,$3,$4,$5,$6,$7,$8);
+	for(i=3;i<=8;i++)if(($i-1)^2 > 1e-8)bad=1} END{exit bad}' plate_fit.dat;then
+    echo ok
+else
+    echo FAILED
+    ((nfail=nfail+1))
+fi
+((ntest=ntest+1))
+# -pfmin: plates smaller than 0.01 sr (Juan de Fuca) are left out of the
+# fit; r, rw, VR, VRw recomputed from plate_euler.dat
+$hc $common -plates $data/nuvel.segments -plg 127 -pdx 1 -pobs $data/nuvel1a_rotvec.dat \
+    -pfmin 0.01 > /dev/null 2>&1
+printf "%-28s %-14s " plates_obs_pfmin plate_fit.dat
+if $awk 'NR==FNR{if(!/^#/){n=$1;r=$3;rw=$4;vr=$5;vrw=$6};next}
+    !/^#/ && ($2 >= 0.01){m++;for(i=0;i<3;i++){a=$(9+i);b=$(3+i);w=$2;
+	sab+=a*b;saa+=a*a;sbb+=b*b;swab+=w*a*b;swaa+=w*a*a;swbb+=w*b*b;
+	d+=(a-b)^2;wd+=w*(a-b)^2}}
+    END{r2=sab/sqrt(saa*sbb);rw2=swab/sqrt(swaa*swbb);vr2=1-d/saa;vrw2=1-wd/swaa;
+	printf("nobs %i (%i), r %.4f (%.4f) rw %.4f (%.4f) ",n,m,r,r2,rw,rw2);
+	exit !((n==m)&&(n==13)&&((r-r2)^2<1e-8)&&((rw-rw2)^2<1e-8)&&((vr-vr2)^2<1e-8)&&((vrw-vrw2)^2<1e-8))}' \
+    plate_fit.dat plate_euler.dat;then
+    echo ok
+else
+    echo FAILED
+    ((nfail=nfail+1))
+fi
+((ntest=ntest+1))
+printf "%-28s %-14s " plates_ids plate_ids.dat
+if $awk 'BEGIN{d=1;r=atan2(1,1)/45}
+    /^# *[0-9]+ /{a[$2]=$4;n++;next} /^#/{next}
+    {if(($3 < 1)||($3 > n))bad++;s[$3]+=(sin(($2+d/2)*r)-sin(($2-d/2)*r))*d*r}
+    END{for(i=1;i<=n;i++){x=s[i]-a[i];if(x<0)x=-x;if(x>m)m=x;t+=s[i]}
+	printf("%i plates, %i bad ids, max area difference %.1e sr ",n,bad,m);
+	exit (bad>0)||(m > 6e-3)||((t-16*atan2(1,1))^2 > 1e-16)}' plate_ids.nuvel;then
+    echo ok
+else
+    echo FAILED
+    ((nfail=nfail+1))
+fi
+((ntest=ntest+1))
 cd ..
 
 rm -rf $tmp

@@ -56,6 +56,8 @@ void hc_init_parameters(struct hc_parameters *p)
   p->plates_lmax_grid = HC_PLATE_LMAX_GRID_DEFAULT;
   p->plates_merge[0] = 0;
   p->plates_amin = 0.0;
+  p->plates_obs_filename[0] = 0;
+  p->plates_fit_amin = 0.0;
   
   p->solver_mode = HC_SOLVER_MODE_DEFAULT ;
   
@@ -564,13 +566,18 @@ hc_handle_command_line (argc, argv, start_from_i, p)
 	fprintf(stderr,"-htrac\t\tcompute stt,stp,spp tractions [MPa] instead of velocities [cm/yr] (default: vel)\n");
 	fprintf(stderr,"-pk\t\tcompute geoid and radial traction kernels for the density\n\t\tlayers and degrees of the density model, write them to\n\t\t%s, %s and %s, no other output\n",
 		HC_GEOID_KERNEL_FILE,HC_RTRAC_SURF_KERNEL_FILE,HC_RTRAC_CMB_KERNEL_FILE);
-	fprintf(stderr,"-plates\tfile\tcompute plate motions from the torque balance on the plates given\n\t\tby the boundaries in file (NUVEL segments or Bird .dig format), write\n\t\t%s, %s, %s, %s, %s, and use\n\t\tthe predicted velocities as surface boundary condition. With -pvel,\n\t\tthose velocities are only used for comparison (see README)\n",
-		HC_PLATES_EULER_FILE,HC_PLATES_TORQUE_FILE,HC_PLATES_PMAT_FILE,HC_PLATES_VEL_FILE,HC_PLATES_PVEL_FILE);
+	fprintf(stderr,"-plates\tfile\tcompute plate motions from the torque balance on the plates given\n\t\tby the boundaries in file (NUVEL, O'Connell, or Bird .dig format), write\n\t\t%s, %s, %s, %s, %s, %s, %s, and use\n\t\tthe predicted velocities as surface boundary condition. With -pvel,\n\t\tthose velocities are only used for comparison (see README)\n",
+		HC_PLATES_EULER_FILE,HC_PLATES_TORQUE_FILE,HC_PLATES_PMAT_FILE,HC_PLATES_VEL_FILE,HC_PLATES_PVEL_FILE,
+		HC_PLATES_ID_FILE,HC_PLATES_BOUNDARY_FILE);
 	fprintf(stderr,"-ptz\tval\tdepth of the tractions for -plates [km] (%g)\n",(double)p->plates_ztrac);
-	fprintf(stderr,"-pdx\tval\tspacing of the -plates velocity output grid [deg] (%g)\n",(double)p->plates_dx);
+	fprintf(stderr,"-pdx\tval\tspacing of the -plates velocity and plate id output grids [deg] (%g)\n",(double)p->plates_dx);
 	fprintf(stderr,"-plg\tval\tdegree of the -plates integration grid (%i)\n",p->plates_lmax_grid);
 	fprintf(stderr,"-pmerge\tA:B,..\tfor -plates, merge plate A into plate B (e.g. small plates), several\n\t\tpairs separated by commas\n");
 	fprintf(stderr,"-pmin\tval\tfor -plates, merge all plates smaller than val [sr] into the neighbor\n\t\twith the longest common boundary, smallest first (boundary segment input)\n");
+	fprintf(stderr,"-pobs\tfile\tfor -plates, observed Euler vectors to compare with, lines with plate code\n\t\tand wx wy wz [deg/Myr], codes as in the boundary file; their net rotation over\n\t\tthe plate geometry is removed if all plates have one (writes %s)\n",
+		HC_PLATES_FIT_FILE);
+	fprintf(stderr,"-pfmin\tval\tfor -plates, leave plates smaller than val [sr] out of the fit measures;\n\t\tthey remain part of the torque balance and of the net rotation (%g)\n",
+		(double)p->plates_fit_amin);
 	
       }
       fprintf(stderr,"-v\t-vv\t-vvv: verbosity levels (%i)\n",
@@ -666,6 +673,15 @@ hc_handle_command_line (argc, argv, start_from_i, p)
     }else if(strcmp(argv[i],"-pmerge")==0){ /* merge plates for -plates */
       hc_advance_argument(&i,argc,argv);
       strncpy(p->plates_merge,argv[i],HC_CHAR_LENGTH);
+      used_parameter = TRUE;
+    }else if(strcmp(argv[i],"-pobs")==0){ /* observed Euler vectors for -plates */
+      hc_advance_argument(&i,argc,argv);
+      strncpy(p->plates_obs_filename,argv[i],HC_CHAR_LENGTH);
+      p->plates_obs_filename[HC_CHAR_LENGTH] = 0;
+      used_parameter = TRUE;
+    }else if(strcmp(argv[i],"-pfmin")==0){ /* exclude small plates from the fit */
+      hc_advance_argument(&i,argc,argv);
+      sscanf(argv[i],"%lf",&p->plates_fit_amin);
       used_parameter = TRUE;
     }else if(strcmp(argv[i],"-pmin")==0){ /* merge small plates for -plates */
       hc_advance_argument(&i,argc,argv);

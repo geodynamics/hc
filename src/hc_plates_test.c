@@ -670,11 +670,140 @@ static int hc_pt_file(char *file, int nrot, double dx, hc_boolean verbose)
   hc_plates_free_segments(seg,nseg);
   return nfail;
 }
+/*
+
+check the plate boundaries written by hc_plates_write_boundaries: each
+edge must separate two different plates (probed on both sides of its
+midpoint), no edge may be written twice, and the total length must
+equal the total length of the common boundaries of the plates (after
+merging), which follows from the segments
+
+*/
+struct hc_pt_edge{
+  double a[3],b[3];
+};
+static int hc_pt_vcmp(const double *a, const double *b)
+{
+  int i;
+
+  for(i=0;i < 3;i++){
+    if(a[i] < b[i])
+      return -1;
+    if(a[i] > b[i])
+      return 1;
+  }
+  return 0;
+}
+static int hc_pt_edge_cmp(const void *p, const void *q)
+{
+  const struct hc_pt_edge *e1 = (const struct hc_pt_edge *)p;
+  const struct hc_pt_edge *e2 = (const struct hc_pt_edge *)q;
+  int c;
+
+  c = hc_pt_vcmp(e1->a,e2->a);
+  return (c)?(c):(hc_pt_vcmp(e1->b,e2->b));
+}
+static int hc_pt_bound(char *file, char *merge, double amin)
+{
+  struct hc_plates pl;
+  struct hc_pt_edge *e;
+  FILE *in;
+  char line[HC_CHAR_LENGTH],tmpf[] = "hc_plates_test_boundaries.gmt";
+  double lon,lat,x[3],prev[3],m[3],n[3],p1[3],p2[3],len,ladj,eps;
+  int i,j,have,ne,nemax,nbad,ndup,id1,id2,nfail;
+
+  hc_plates_init(&pl);
+  hc_plates_read(file,&pl,FALSE);
+  if(merge && strcmp(merge,"-"))
+    hc_plates_merge(&pl,merge,FALSE);
+  if(amin > 0)
+    hc_plates_merge_small(&pl,amin,FALSE);
+  if(!pl.adj){
+    fprintf(stderr,"hc_pt_bound: needs boundary segment input\n");
+    return 1;
+  }
+  hc_plates_write_boundaries(&pl,tmpf);
+  in = fopen(tmpf,"r");
+  if(!in){
+    fprintf(stderr,"hc_pt_bound: cannot read %s\n",tmpf);
+    return 1;
+  }
+  eps = 1e-6;			/* probe distance [rad], above the
+				   rounding of the written coordinates */
+  nemax = 1000;
+  e = (struct hc_pt_edge *)malloc(sizeof(struct hc_pt_edge)*nemax);
+  have = ne = nbad = 0;
+  len = 0.0;
+  while(fgets(line,HC_CHAR_LENGTH,in)){
+    if(line[0] == '#')
+      continue;
+    if(line[0] == '>'){
+      have = 0;
+      continue;
+    }
+    if(sscanf(line,"%lf %lf",&lon,&lat) != 2)
+      continue;
+    hc_plates_lonlat2x(lon,lat,x);
+    if(have){
+      for(i=0;i < 3;i++)
+	m[i] = prev[i] + x[i];
+      hc_pt_normalize(m);
+      hc_pt_cross(prev,x,n);
+      hc_pt_normalize(n);
+      for(i=0;i < 3;i++){
+	p1[i] = m[i] + eps*n[i];
+	p2[i] = m[i] - eps*n[i];
+      }
+      hc_pt_normalize(p1);
+      hc_pt_normalize(p2);
+      id1 = hc_pt_locate(&pl,p1);
+      id2 = hc_pt_locate(&pl,p2);
+      if((id1 < 0)||(id2 < 0)||(id1 == id2)){
+	nbad++;
+	if(nbad <= 5)
+	  fprintf(stderr,"hc_pt_bound: edge at %g %g separates plates %s and %s\n",lon,lat,
+		  (id1 >= 0)?(pl.code[id1]):("none"),(id2 >= 0)?(pl.code[id2]):("none"));
+      }
+      len += acos(fmin(1.0,hc_pt_dot(prev,x)))/PIOVERONEEIGHTY;
+      if(ne == nemax){
+	nemax *= 2;
+	e = (struct hc_pt_edge *)realloc(e,sizeof(struct hc_pt_edge)*nemax);
+      }
+      if(hc_pt_vcmp(prev,x) <= 0){
+	memcpy(e[ne].a,prev,3*sizeof(double));
+	memcpy(e[ne].b,x,3*sizeof(double));
+      }else{
+	memcpy(e[ne].a,x,3*sizeof(double));
+	memcpy(e[ne].b,prev,3*sizeof(double));
+      }
+      ne++;
+    }
+    memcpy(prev,x,3*sizeof(double));
+    have = 1;
+  }
+  fclose(in);
+  remove(tmpf);
+  qsort(e,ne,sizeof(struct hc_pt_edge),hc_pt_edge_cmp);
+  for(i=ndup=0;i < ne-1;i++)
+    if(hc_pt_edge_cmp((e+i),(e+i+1)) == 0)
+      ndup++;
+  ladj = 0.0;
+  for(i=0;i < pl.np;i++)
+    for(j=i+1;j < pl.np;j++)
+      ladj += pl.adj[i*pl.np+j];
+  nfail = (nbad > 0)||(ndup > 0)||(fabs(len-ladj) > 1e-6*ladj);
+  printf("%s: %i plates, %i boundary edges: %i not between two plates, %i written twice, length %.6f vs %.6f deg %s\n",
+	 file,pl.np,ne,nbad,ndup,len,ladj,(nfail)?("FAILED"):("ok"));
+  free(e);
+  hc_plates_free(&pl);
+  return nfail;
+}
 static void hc_pt_usage(char *name)
 {
   fprintf(stderr,"usage: %s synth [ntrial, 20] [seed, 1]\n",name);
   fprintf(stderr,"       %s file boundaries [nrot, 10] [dx, 0.1] [seed, 1]\n",name);
   fprintf(stderr,"       %s locate boundaries < lon lat ...\n",name);
+  fprintf(stderr,"       %s bound boundaries [merge list A:B,.. or -] [amin, 0]\n",name);
   exit(-1);
 }
 int main(int argc, char **argv)
@@ -701,6 +830,8 @@ int main(int argc, char **argv)
     for(i=0;i < seed;i++)
       hc_pt_rand();
     nfail += hc_pt_file(argv[2],nrot,dx,TRUE);
+  }else if((strcmp(argv[1],"bound") == 0)&&(argc > 2)){
+    nfail += hc_pt_bound(argv[2],(argc > 3)?(argv[3]):(NULL),(argc > 4)?(atof(argv[4])):(0.0));
   }else if((strcmp(argv[1],"locate") == 0)&&(argc > 2)){
     hc_plates_init(&pl);
     hc_plates_read(argv[2],&pl,FALSE);
