@@ -96,7 +96,10 @@ or, for the GitHub version,
 > https://github.com/geodynamics/hc
 
 together with Hager & O'Connell (1981), Hager & Clayton (1989), and
-Steinberger (2000), see [References](#references).
+Steinberger (2000), see [References](#references). For the plate motion
+computation (`hc -plates`), see the references in
+[doc/plates.md](doc/plates.md#11-references), and for the example plate
+boundaries and Euler vectors, [example_data/README.md](example_data/README.md).
 
 ## Installation
 
@@ -244,7 +247,7 @@ solution procedure and I/O options:
 		those velocities are only used for comparison (see README)
 -ptz	val	depth of the tractions for -plates [km] (100)
 -pdx	val	spacing of the -plates velocity and plate id output grids [deg] (0.5)
--plg	val	degree of the -plates integration grid (511)
+-plg	val	degree of the -plates Gauss grid for the expansion of the plate velocities (511)
 -pmerge	A:B,..	for -plates, merge plate A into plate B (e.g. small plates), several
 		pairs separated by commas
 -pmin	val	for -plates, merge all plates smaller than val [sr] into the neighbor
@@ -322,9 +325,10 @@ and 0.27 for the isoviscous `example_data/visc.A` (12/2026).
 | `rotvec2vel` | plate velocities from rotation vectors (NNR-MORVEL56) |
 | `hc_plates_test` | tests of the plate geometry used by `hc -plates` (`synth`, `file`), and plate codes of points (`locate boundaries < lon lat`) |
 
-The scripts in `tools/` find the hc directory from their own location,
-so they can be run from the main directory as `tools/script`, as long
-as the code has been compiled (binaries in `bin/`):
+Most of the scripts in `tools/` find the hc directory from their own
+location, so they can be run from the main directory as
+`tools/script`, as long as the code has been compiled (binaries in
+`bin/`):
 
 | Script | Purpose |
 |---|---|
@@ -384,7 +388,7 @@ The dynamic topography inversion (`hc_invert_dtopo`) is incomplete.
 
 | Target | What it does |
 |---|---|
-| `make test` | runs the regression tests in `test/` (using `example_data/`) for both the propagator matrix (`-solver 0`) and the multiple shooting (`-solver 1`) solver against reference output computed with the propagator solver at lmax = 31 (the kernel references with the multiple shooting solver), checks that the geoid and radial tractions reconstructed from the kernels (`-pk`) match the direct solution, checks the stability of the multiple shooting solver at lmax = 127, with and without plate velocities, and tests the plate motion computation (`-plates`): the plate geometry with `hc_plates_test`, the Euler vectors against a reference, the comparison with observed Euler vectors, and properties that hold exactly (null space of the interaction matrix, linearity, viscosity scaling, rotation, symmetry for two hemispherical plates, input invariance), an independent integration of the torques of forward solutions, and grid convergence, see [doc/plates.md](doc/plates.md#9-tests-and-accuracy) |
+| `make test` | runs the regression tests in `test/` (using `example_data/`) for both the propagator matrix (`-solver 0`) and the multiple shooting (`-solver 1`) solver against reference output computed with the propagator solver at lmax = 31 (the kernel references with the multiple shooting solver), checks that the geoid and radial tractions reconstructed from the kernels (`-pk`) match the direct solution, checks the stability of the multiple shooting solver at lmax = 127, with and without plate velocities, and tests the plate motion computation (`-plates`): the plate geometry with `hc_plates_test` (synthetic geometries, the NUVEL boundaries, the PB2002 closed outlines), the Euler vectors against a reference, the comparison with observed Euler vectors, and properties that hold exactly (null space of the interaction matrix, linearity, viscosity scaling, rotation, symmetry for two hemispherical plates, input invariance), an independent integration of the torques of forward solutions, and grid convergence, see [doc/plates.md](doc/plates.md#9-tests-and-accuracy) |
 | `make test_asan` | rebuilds with address/undefined behavior sanitizers and runs the tests with those binaries |
 
 `test/propagator_stability.sh` is a diagnostic that measures the
@@ -798,6 +802,11 @@ Other tools in this distribution:
 
 ## Changes
 
+- 12/2026: review for completeness and accuracy: grid points in more
+  than one plate (overlapping closed outlines) are an error, like
+  points in no plate; `-plg` help text; documentation of run times
+  with and without optimization, of the limits of closed outline
+  input, and of the torque formula; test for overlapping outlines.
 - 12/2026: Bird's (2003) PB2002 closed plate outlines
   (`example_data/PB2002_plates.dig`), with sources of the plate and
   tomography example files in `example_data/README.md`; tests for the

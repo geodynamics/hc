@@ -570,7 +570,7 @@ hc_handle_command_line (argc, argv, start_from_i, p)
 		HC_PLATES_ID_FILE,HC_PLATES_BOUNDARY_FILE);
 	fprintf(stderr,"-ptz\tval\tdepth of the tractions for -plates [km] (%g)\n",(double)p->plates_ztrac);
 	fprintf(stderr,"-pdx\tval\tspacing of the -plates velocity and plate id output grids [deg] (%g)\n",(double)p->plates_dx);
-	fprintf(stderr,"-plg\tval\tdegree of the -plates integration grid (%i)\n",p->plates_lmax_grid);
+	fprintf(stderr,"-plg\tval\tdegree of the -plates Gauss grid for the expansion of the plate velocities (%i)\n",p->plates_lmax_grid);
 	fprintf(stderr,"-pmerge\tA:B,..\tfor -plates, merge plate A into plate B (e.g. small plates), several\n\t\tpairs separated by commas\n");
 	fprintf(stderr,"-pmin\tval\tfor -plates, merge all plates smaller than val [sr] into the neighbor\n\t\twith the longest common boundary, smallest first (boundary segment input)\n");
 	fprintf(stderr,"-pobs\tfile\tfor -plates, observed Euler vectors to compare with, lines with plate code\n\t\tand wx wy wz [deg/Myr], codes as in the boundary file; their net rotation over\n\t\tthe plate geometry is removed if all plates have one (writes %s)\n",
@@ -686,7 +686,7 @@ hc_handle_command_line (argc, argv, start_from_i, p)
       hc_advance_argument(&i,argc,argv);
       sscanf(argv[i],"%lf",&p->plates_amin);
       used_parameter = TRUE;
-    }else if(strcmp(argv[i],"-plg")==0){ /* integration grid for -plates */
+    }else if(strcmp(argv[i],"-plg")==0){ /* expansion grid for -plates */
       hc_advance_argument(&i,argc,argv);
       sscanf(argv[i],"%i",&p->plates_lmax_grid);
       used_parameter = TRUE;

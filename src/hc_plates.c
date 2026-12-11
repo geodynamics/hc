@@ -173,8 +173,12 @@ void hc_plates_grids(struct hcs *hc, struct hc_plates *pl, hc_boolean verbose)
   if(verbose)
     fprintf(stderr,"hc_plates_grids: Gauss grid L=%i (%i x %i): %i points in no plate, %i in more than one\n",
 	    pl->lmax_grid,nlat,nlon,nnone,nmult);
-  if(nnone)
-    HC_ERROR("hc_plates_grids","grid points not in any plate, check the plate boundaries");
+  if(nnone || nmult){
+    /* gaps or overlaps (possible for closed outline input) */
+    fprintf(stderr,"hc_plates_grids: %i grid points in no plate and %i in more than one plate,\n",
+	    nnone,nmult);
+    HC_ERROR("hc_plates_grids","the plate outlines have gaps or overlap, check the plate boundaries");
+  }
   wsum = 0.0;
   for(i=0;i < nlat;i++){
     for(j=0;j < nlon;j++){
@@ -244,9 +248,9 @@ void hc_plates_grids(struct hcs *hc, struct hc_plates *pl, hc_boolean verbose)
   for(i=0;i < pl->nrlat;i++)
     lat[i] = -90.0 + (i+0.5)*pl->dx;
   hc_plates_rasterize(pl,pl->nrlat,lat,pl->nrlon,0.5*pl->dx,pl->dx,pl->rid,&nnone,&nmult);
-  if(verbose)
-    fprintf(stderr,"hc_plates_grids: output grid %g deg: %i points in no plate, %i in more than one\n",
-	    pl->dx,nnone,nmult);
+  if(verbose || nnone || nmult)
+    fprintf(stderr,"hc_plates_grids: %soutput grid %g deg: %i points in no plate (id 0), %i in more than one\n",
+	    (nnone || nmult)?("warning: "):(""),pl->dx,nnone,nmult);
   free(lat);
 }
 /*

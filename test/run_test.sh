@@ -533,8 +533,16 @@ if ! $hc $common -plates $data/PB2002_plates.dig -pmin 0.05 -plg 127 > err.pmin.
     [ ! -s plate_euler.dat ] && grep -q "needs boundary segment input" err.pmin.log;then
     ((nerr=nerr+1))
 fi
-printf "%-28s %-14s " plates_input_errors "4 bad inputs"
-if [ $nerr -eq 4 ];then
+# overlapping closed outlines: an extra plate inside the Pacific
+cp $data/PB2002_plates.dig overlap.dig
+printf "XX\n200.0,0.0\n202.0,0.0\n202.0,2.0\n200.0,2.0\n200.0,0.0\n*** end of line segment ***\n" >> overlap.dig
+rm -f plate_euler.dat
+if ! $hc $common -plates overlap.dig -plg 127 > err.overlap.log 2>&1 && \
+    [ ! -s plate_euler.dat ] && grep -q "gaps or overlap" err.overlap.log;then
+    ((nerr=nerr+1))
+fi
+printf "%-28s %-14s " plates_input_errors "5 bad inputs"
+if [ $nerr -eq 5 ];then
     echo "errors reported: `tail -1 err.missing.log | cut -c1-50`... ok"
 else
     echo FAILED

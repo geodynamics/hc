@@ -134,10 +134,12 @@ general transform (`sh_compute_spectral`) on the same grid to about
 
 The component k of the torque on plate j is
 
-    T_jk = r^3 int_{plate j} (r x t) . e_k dOmega = r^3 int t . v_jk dOmega ,
+    T_jk = R^3 int_{plate j} (r x t) . e_k dOmega = R^3 int t . v_jk dOmega ,
 
-i.e. the inner product of the traction field t with the unit rotation
-field v_jk. The tractions of a solution up to lmax are band limited to
+where R is the radius at the depth of the tractions, r the unit position
+vector, and t = -sigma_rh the traction exerted by the mantle on the
+plate base, i.e. the inner product of the traction field t with the
+unit rotation field v_jk. The tractions of a solution up to lmax are band limited to
 lmax, so by the orthogonality of the vector spherical harmonics this
 integral is exactly the sum of the products of the coefficients up to
 lmax. For HC's normalization (every vector harmonic, poloidal or
@@ -164,9 +166,12 @@ there are plates that are not resolved at the lmax of the solution.
 
 ### 2.5 Cost
 
-With the default grid, a run at lmax = 31 took about 2 s with the 13
-NUVEL plates and 6 s with the 52 PB2002 plates, at lmax = 63 about 7 s
-and 20 s (one core, 12/2026). The cost is dominated by the 3N + 1 flow
+With the default grid, a run at lmax = 31 took about 0.7 s with the 13
+NUVEL plates and 1.6 s with the 52 PB2002 plates, and at lmax = 63
+(set by `-pvel example_data/pvel.sh.dat`) about 1.9 s and 5.5 s, when
+compiled with `-O2`; without optimization (the Makefile default if
+CFLAGS is not set), the runs at lmax = 31 took about 1.8 s and 5.2 s
+(one core, 12/2026). The cost is dominated by the 3N + 1 flow
 solutions; the geometry and the expansions take well below 1 s.
 
 ## 3. Plate geometry
@@ -223,7 +228,8 @@ digitization. With `-v`, `hc` reports for how many segments the first
 named plate is on the left; this holds for all segments of
 `example_data/nuvel.segments` and of `PB2002_boundaries.dig` (12/2026),
 but the code does not rely on it otherwise. For closed outline input,
-each plate is taken to be the smaller side of its outline.
+each plate is taken to be the smaller side of its outline, so plates
+larger than a hemisphere can only be given as boundary segments.
 
 Plate areas are computed as sums of signed spherical triangle areas
 (solid angles, Van Oosterom & Strackee, 1983) with respect to a
@@ -507,7 +513,7 @@ for both poloidal solvers:
 | `plates_visc_scaling` | ten times the viscosity gives one tenth of the Euler vectors (to about 1e-7) |
 | `plates_rotation` | the density model and the plate boundaries rotated by 45 deg about the z axis (`test/rotate_dens_z.awk`, `test/plate_segments.awk`) give the rotated Euler vectors (to about 1e-8); 45 deg is a multiple of the longitude spacing of the integration grid |
 | `plates_input_invariance` | reversed segments with swapped plate codes, reversed segment order, longitudes in -180 ... 180, and duplicated points give identical Euler vectors, and so do the same boundaries in `.dig` format with three letter codes (`AFR-ANT`) and with DOS (CR LF) line endings |
-| `plates_input_errors` | a missing boundary segment, a wrong number of points, a plate code longer than 8 characters, and `-pmin` with closed outlines (which needs boundary segments) are reported, with a nonzero exit status and no output |
+| `plates_input_errors` | a missing boundary segment, a wrong number of points, a plate code longer than 8 characters, `-pmin` with closed outlines (which needs boundary segments), and overlapping closed outlines are reported, with a nonzero exit status and no output |
 | `plates_outlines` | the 52 PB2002 plates given as closed outlines and as boundary segments (Bird, 2003) give the same Euler vectors (`-plg 127`) |
 | `plates_hemispheres` | two plates separated by the equator, with density anomalies of a single spherical harmonic in all layers: for P_3^1 cos(phi), symmetric about the equator and the x-z plane, the northern plate rotates about the y axis only and the southern plate with the opposite Euler vector; sin(phi) gives the same rotated by 90 deg; for P_2^1 cos(phi), antisymmetric about the equator, the driving torques cancel and neither plate moves; the plate areas are 2 pi. All of these hold to the printed precision |
 | `plates_torque_check` | the tractions of forward solutions, integrated over the plates on the 0.5 deg grid of `plate_ids.dat` (`test/plate_torques.awk`), independently of the expansions used by the code: the no slip solution with the density anomalies gives the driving torques of `plate_torques.dat` (0.8% of the largest), and the final solution with the predicted plate velocities gives net torques of at most 0.7% of the largest driving torque |
@@ -564,6 +570,11 @@ Further checks made during development (12/2026):
   lithospheric or plate boundary forces, no lateral viscosity
   variations, and no inversion for scaling factors (Becker &
   O'Connell, 2001).
+- Closed outline input requires each plate to be smaller than a
+  hemisphere, and outlines that leave gaps or overlap on the Gauss grid
+  are reported as errors (for boundary segment input, gaps and overlaps
+  cannot occur). Merging small plates automatically (`-pmin`) needs
+  boundary segments.
 - The compressible case is not tested. Phase boundaries between the
   traction depth and the output layer below it are not handled.
 
