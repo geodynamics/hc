@@ -2,27 +2,37 @@
 
 Version 1.2, December 2026
 
-Thorsten Becker, twb@ig.utexas.edu, https://twb.ig.utexas.edu/
+Thorsten Becker, thwbecker@post.harvard.edu, https://twb.ig.utexas.edu/
 
 HC is a global mantle circulation solver following Hager & O'Connell
 (1981) which can compute velocities, tractions, and the geoid for
 arbitrary density distributions and purely radial viscosity
 variations.
 
-This particular implementation illustrates one possible way to combine
-the HC solver routines. There is a forward tool example, as included
-in the graphical user interface SEATREE, and a parameter space
-exploration tool to scan viscosity distributions in terms of their
-predictions of the geoid.
+HC can be used for forward computations of mantle flow, i.e. the
+velocities, tractions, and geoid due to given density anomalies, with
+free slip, no slip, or prescribed plate velocities at the surface
+(`hc`, as also used by the graphical user interface SEATREE). It can
+also be used for the inverse computation of plate velocities from the
+balance of the torques that mantle flow exerts on rigid plates, which
+can then be compared with observed plate motions (`hc -plates`, see
+[Plate motions](#plate-motions)). `hc_visc_scan` implements one way
+of using the code for parameter space exploration: it scans layered
+viscosity structures in terms of their predictions of the geoid. The
+example scripts in the main directory (see [Examples](#examples)) show
+how to compute and plot mantle flow, the geoid, plate motions, and
+response kernels.
 
 This code is based on Fortran routines by Brad Hager, Richard
 O'Connell, and most recently Bernhard Steinberger, who made several
-modifications. This version is by Thorsten Becker with contributions
-to the plate velocity inversion tool by Craig O'Neill (the latter
-remains incomplete). The multiple shooting poloidal solver
+modifications. This version is by Thorsten Becker. Craig O'Neill
+contributed to an earlier plate velocity code, which is kept in
+`old/hcplates`. The multiple shooting poloidal solver
 (`src/hc_polsol_ms.c`), the banded LU routines, the regression test
-suite (`test/`) and a number of fixes were written by Claude
-(Anthropic) in collaboration with Thorsten Becker in November 2026.
+suite (`test/`) and a number of fixes (November 2026), and the kernel
+computation, the plate motion code, and the example scripts (December
+2026) were written by Claude (Anthropic) in collaboration with
+Thorsten Becker.
 
 ## Contents
 
@@ -30,6 +40,7 @@ suite (`test/`) and a number of fixes were written by Claude
 - [How to cite](#how-to-cite)
 - [Installation](#installation)
 - [Running hc](#running-hc)
+- [Examples](#examples)
 - [Other binaries and tools](#other-binaries-and-tools)
 - [Solvers and known limitations](#solvers-and-known-limitations)
 - [Tests](#tests)
@@ -38,7 +49,7 @@ suite (`test/`) and a number of fixes were written by Claude
 - [Kernels](#kernels)
 - [Plate motions](#plate-motions)
 - [Spherical harmonics tools](#spherical-harmonics-tools)
-- [SEATREE and UGESCE](#seatree-and-ugesce)
+- [SEATREE](#seatree)
 - [References](#references)
 - [Copyright](#copyright)
 
@@ -50,16 +61,24 @@ suite (`test/`) and a number of fixes were written by Claude
 | `tools/` | helper scripts (plotting, benchmarks, drivers), see below |
 | `test/` | regression tests, run with `make test` |
 | `doc/` | documentation of parts of the code (`plates.md`: plate motions) |
-| `example_data/` | example density, viscosity, plate velocity, plate boundary, Euler vector, and reference geoid files |
+| `example_data/` | example density, viscosity, plate velocity, plate boundary, Euler vector, and reference geoid files, and the input files and scripts of the CIG global mantle flow benchmark (`cig_bench.tgz`) |
 | `prem/` | PREM model files |
 | `tomography/` | a collection of tomographic models in the hc short format |
 | `viscosity/` | viscosity profiles |
 | `dscale/` | depth dependent density scaling files |
-| `geoid/` | observed geoid expansions (EGM2008, ITG) |
+| `geoid/` | observed geoid expansions (EGM2008, ITG), each in a Chambat and a Nakiboglu corrected version |
 | `old/hcplates/` | earlier plate velocity code (C. O'Neill, after C. Lithgow-Bertelloni), replaced by `hc -plates`, kept for reference |
 | `anisotropic_viscosity/` | anisotropic viscosity experiments |
 | `docker/` | Dockerfile for a container with a built version |
 | `bin/`, `objects/` | created by `make` |
+
+More input files are in the HC data directory of SEATREE,
+https://github.com/thwbecker/seatree/tree/master/python3/data/hc:
+seismic tomography models, viscosity profiles, density scaling files,
+and observed geoids (most of which are also in `tomography/`,
+`viscosity/`, `dscale/`, and `geoid/` here), and plate velocity
+expansions in several reference frames (NUVEL-1A and MORVEL based,
+among others), which are only there.
 
 ## How to cite
 
@@ -149,9 +168,10 @@ bin/hc -vvv
 ```
 
 computes a flow solution for the example density model and viscosity
-structure in `example_data/` with lots of output. Also see SEATREE
-(https://github.com/thwbecker/seatree/) for a graphical user
-interface, and the example scripts in `tools/`.
+structure in `example_data/` with lots of output. Also see the
+example scripts described in [Examples](#examples), the scripts in
+`tools/`, and SEATREE (https://github.com/thwbecker/seatree/) for a
+graphical user interface.
 
 ```
 hc - perform Hager & O'Connell flow computation
@@ -164,7 +184,7 @@ This version by Thorsten Becker, with contributions by Craig O'Neill.
 Copyright (c) 2004-2026 Thorsten Becker, GPL, see README.md
 usage example:
 
-hc -vvv
+bin/hc -vvv
 
 Compute mantle flow solution using the default input files:
   viscosity profile example_data/visc.dat
@@ -175,7 +195,6 @@ and provide lots of output. Default setting is quiet operation.
 
 See README.md in the installation directory for example for how to plot output, and
 https://github.com/thwbecker/seatree/ for a graphical user interface.
-https://twb.ig.utexas.edu/ugesce.html for a VirtualBox install.
 
 density anomaly options:
 -dens	name	use name as a SH density anomaly model (example_data/dens.sh.dat)
@@ -217,8 +236,75 @@ solution procedure and I/O options:
 -pk		compute geoid and radial traction kernels for the density
 		layers and degrees of the density model, write them to
 		geoidk.dat, rtrack_surf.dat and rtrack_cmb.dat, no other output
+-plates	file	compute plate motions from the torque balance on the plates given
+		by the boundaries in file (NUVEL, O'Connell, or Bird .dig format), write
+		plate_euler.dat, plate_torques.dat, plate_pmat.dat, plate_vel.dat, pvel_plates.ab, plate_ids.dat, plate_boundaries.gmt, and use
+		the predicted velocities as surface boundary condition. With -pvel,
+		those velocities are only used for comparison (see README)
+-ptz	val	depth of the tractions for -plates [km] (100)
+-pdx	val	spacing of the -plates velocity and plate id output grids [deg] (0.5)
+-plg	val	degree of the -plates integration grid (511)
+-pmerge	A:B,..	for -plates, merge plate A into plate B (e.g. small plates), several
+		pairs separated by commas
+-pmin	val	for -plates, merge all plates smaller than val [sr] into the neighbor
+		with the longest common boundary, smallest first (boundary segment input)
+-pobs	file	for -plates, observed Euler vectors to compare with, lines with plate code
+		and wx wy wz [deg/Myr], codes as in the boundary file; their net rotation over
+		the plate geometry is removed if all plates have one (writes plate_fit.dat)
+-pfmin	val	for -plates, leave plates smaller than val [sr] out of the fit measures;
+		they remain part of the torque balance and of the net rotation (0)
 -v	-vv	-vvv: verbosity levels (0)
 ```
+
+## Examples
+
+The following example scripts (bash and GMT 6, tested with GMT 6.5.0)
+are in the main directory. They find the hc directory from their own
+location and use the binaries in `bin/`, so the code has to be
+compiled first. They write their files to the current directory and
+are therefore best run in a separate one, e.g. from the hc directory
+
+    mkdir flow
+    cd flow
+    ../flow_example.gmt
+
+The plots use T. Becker's GMT settings (lengths in inches, Palatino
+fonts).
+
+| Script | Example |
+|---|---|
+| `flow_example.gmt` | forward mantle flow: velocities driven by density anomalies from seismic tomography, with a free slip surface or prescribed plate velocities; maps of the radial and horizontal velocities at four depths |
+| `geoid_example.gmt` | the geoid of a simple free slip model, compared with the observed geoid; maps and correlation per degree |
+| `plate_motions_example.gmt` | plate motions from the torque balance on the plates for three plate geometries, compared with observed plate motions, see [Plate motions](#plate-motions) |
+| `plot_kernel_figure.gmt` | response kernels for topography and the geoid, see [Kernels](#kernels) |
+
+`flow_example.gmt [hc binary] [output prefix] [bc] [dscale]` computes
+the flow driven by the smean tomography model (Becker & Boschi,
+2002), `example_data/smean.31.m.ab`, converted to density with
+d ln rho / d ln v_s = dscale (0.2 by default), with the four layer
+viscosity of `example_data/visc.D` (lithosphere 5e22 Pa s,
+asthenosphere 1e20, transition zone 1e21, lower mantle 5e22), and a
+free slip surface (bc = 0, default) or the plate velocities of
+`example_data/pvel.sh.dat` (bc = 1). It extracts the layers closest to
+100, 650, 1500, and 2500 km depth (with plate velocities, the surface
+instead of 100 km) from `vel.sol.bin` with `hc_extract_sh_layer`,
+converts them to grids with `sh_syn`, and plots the radial velocity in
+color (21 discrete intervals) and the horizontal velocity as arrows,
+with the rms values of both.
+
+`geoid_example.gmt [hc binary] [output prefix] [viscosity file]`
+computes the geoid of the same tomography model, with the density
+scaling of `dscale/dscale_0b.dat` (0.18 below 255 km, zero above), the
+four layer viscosity of `example_data/visc.Dsmean_nt` (lithosphere
+5.0e22 Pa s, asthenosphere 2.0e20, transition zone 1e21, lower mantle
+7.9e22), and free slip at the surface and the core-mantle boundary. It
+plots the predicted geoid (`geoid.ab`) and the Chambat corrected
+EGM2008 geoid (`geoid/egm2008-hc-geoid.chambat.31.ab`, as used by
+`tools/plot_geoid`), and their correlation per degree (`sh_corr`).
+With the default settings, the correlation for degrees 2 to 20 was
+0.79; with other viscosity files as third argument it was 0.73 for
+`example_data/visc.D`, 0.65 for the two layer `example_data/visc.B`,
+and 0.27 for the isoviscous `example_data/visc.A` (12/2026).
 
 ## Other binaries and tools
 
@@ -229,7 +315,8 @@ solution procedure and I/O options:
 | `hc_invert_dtopo` | dynamic topography inversion (experimental) |
 | `hc_extract_sh_layer` | extract spherical harmonic expansions of one layer from the binary solution files |
 | `hc_extract_spatial` | convert the solution to VTK files for paraview |
-| `sh_syn`, `sh_ana` | spherical harmonics synthesis and analysis (GMT build only) |
+| `sh_syn` | spherical harmonics synthesis (grid output only in the GMT build) |
+| `sh_ana` | spherical harmonics analysis (GMT build only) |
 | `sh_corr`, `sh_power` | correlation and power of spherical harmonic expansions |
 | `rotvec2vel` | plate velocities from rotation vectors (NNR-MORVEL56) |
 | `hc_plates_test` | tests of the plate geometry used by `hc -plates` (`synth`, `file`), and plate codes of points (`locate boundaries < lon lat`) |
@@ -249,7 +336,6 @@ as the code has been compiled (binaries in `bin/`):
 | `drive_visc_scan`, `plot_visc_scan` | viscosity scans and plots |
 | `pvisc.py`, `pdens.py` | graphical editors for viscosity and density scaling files (python 2, GTK) |
 | `test_sh_routines`, `test_codes`, `test_grdgrd2correlation`, `compare_solution_methods`, `run_bench` | legacy tests and benchmarks, partly relying on tools outside of hc |
-| `make_binary_package` | build a binary distribution directory |
 
 Several of the plotting scripts need GMT, and some rely on further
 tools (e.g. `shsyn` from the shansyn package) that are noted in the
@@ -371,8 +457,9 @@ After a regular run, `vel.sol.bin` holds the velocity solution (cm/yr)
 in binary format (`rtrac.sol.bin` for tractions with `-rtrac`,
 `vel.sol.dat` in ASCII with `-ascii`). These files can be read with
 `hc_extract_sh_layer`. `geoid.ab` holds the geoid in meters as a
-spherical harmonic expansion, `vdepth.dat` the depths of the solution
-layers, and `dscaled.sol.bin` the scaled density anomalies.
+spherical harmonic expansion, and `dscaled.sol.bin` the scaled density
+anomalies. The depths of the solution layers are printed by
+`hc_extract_sh_layer vel.sol.bin 1 4`.
 
 ## Using the output
 
@@ -492,9 +579,7 @@ original GMT script for the book: the kernels are gridded with
 `surface`, interpolated linearly in depth with `grdsample`, and shown
 with the scientific color maps devon, vik and roma, using the settings
 of T. Becker's `gmt.conf` (lengths in inches, Palatino fonts).
-`kernel_figure_gmt.pdf` is its output. `plot_kernel_figure.py` makes a
-similar figure with Python and matplotlib (50 km layers, no
-interpolation in depth).
+`kernel_figure_gmt.png` is its output.
 
 The figure in the book was made by T. Becker, with kernels computed by
 B. Steinberger. Compared with it, the values from `hc` agree to within
@@ -629,18 +714,16 @@ spherical harmonics package, see shansyn at
 https://twb.ig.utexas.edu/sdata.html. Also note the helper programs
 `sh_corr` and `sh_power`.
 
-## SEATREE and UGESCE
+## SEATREE
 
 HC is a module of the Solid Earth Teaching and Research Environment
 (SEATREE, https://github.com/thwbecker/seatree), which provides a
 graphical user interface to flow computations and plotting, for
 selecting seismic tomography models, editing viscosity structures,
-etc.
-
-The Unified Geodynamics Earth Science Computing Environment (UGESCE,
-https://twb.ig.utexas.edu/ugesce.html) provides a VirtualBox Linux
-install that includes SEATREE, HC, and a range of other Earth Science
-data and software, all in one (big) package, ready to go.
+etc. Its HC data directory,
+https://github.com/thwbecker/seatree/tree/master/python3/data/hc,
+holds more input files for HC (see
+[Directory layout](#directory-layout)).
 
 ## References
 
@@ -703,6 +786,12 @@ Other tools in this distribution:
 
 ## Changes
 
+- 12/2026: example scripts `flow_example.gmt` (forward mantle flow)
+  and `geoid_example.gmt` (geoid of a free slip model), section
+  [Examples](#examples); README introduction updated (forward flow,
+  plate velocity inversion, `hc_visc_scan`), link to the HC input data
+  of SEATREE; `cig_bench.tgz` moved to `example_data/`,
+  `Makefile.craig` removed.
 - 12/2026: plate motions from the torque balance (`-plates`,
   `src/hc_plates.c`, `src/hc_plates_geom.c`, `src/hc_plates_solve.c`,
   test program `hc_plates_test`, Claude/Anthropic with T. Becker, with
@@ -724,8 +813,8 @@ Other tools in this distribution:
   lmax = 127 added to `test/run_test.sh`. The toroidal solution was
   checked against a 200 digit calculation and needed no changes.
   Example scripts `plot_kernel_figure.gmt` and `plot_kernel_figure.py`
-  for the response kernel figure of Becker & Faccenna, Tectonic
-  Geodynamics.
+  (the latter later removed) for the response kernel figure of Becker &
+  Faccenna, Tectonic Geodynamics.
 - 11/2026: multiple shooting poloidal solver (`src/hc_polsol_ms.c`,
   Claude/Anthropic with T. Becker) added and made the default
   (`-solver 1`); the original propagator matrix solver remains
@@ -746,7 +835,7 @@ Other tools in this distribution:
 
 ## Copyright
 
-Copyright (c) 2004-2026 Thorsten Becker, twb@ig.utexas.edu. All of
+Copyright (c) 2004-2026 Thorsten Becker, thwbecker@post.harvard.edu. All of
 the HC code is distributed under the GNU General Public License, see
 `COPYING`.
 

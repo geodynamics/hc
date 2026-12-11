@@ -472,8 +472,7 @@ hc_handle_command_line (argc, argv, start_from_i, p)
 	break;
       }
       fprintf(stderr,"See README.md in the installation directory for example for how to plot output, and\n");
-      fprintf(stderr,"https://github.com/thwbecker/seatree/ for a graphical user interface.\n");
-      fprintf(stderr,"https://twb.ig.utexas.edu/ugesce.html for a VirtualBox install.\n\n");
+      fprintf(stderr,"https://github.com/thwbecker/seatree/ for a graphical user interface.\n\n");
 
 
       fprintf(stderr,"density anomaly options:\n");

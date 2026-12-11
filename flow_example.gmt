@@ -1,0 +1,142 @@
+#!/bin/bash
+#
+# Example: forward computation of mantle flow with hc, driven by density
+# anomalies inferred from seismic tomography, and maps of the velocities
+# at four depths (bash and GMT 6). Simplified from T. Becker's calc_flow
+# script.
+#
+# density:   smean composite shear wave model (Becker & Boschi, 2002),
+#            example_data/smean.31.m.ab, converted to density with
+#            d ln rho / d ln v_s = dscale (hc -ds)
+# viscosity: example_data/visc.D, four layers: lithosphere (0-100 km)
+#            5e22 Pa s, asthenosphere (100-410 km) 1e20, transition zone
+#            (410-660 km) 1e21, lower mantle 5e22
+# surface:   free slip (bc = 0), or the plate velocities of
+#            example_data/pvel.sh.dat prescribed (bc = 1); free slip at
+#            the core-mantle boundary
+#
+# For each depth, the figure shows the radial velocity (colors, positive
+# upward, 21 discrete intervals) and the horizontal velocity (arrows) of
+# the hc layer closest to that depth, and the rms values of both. With
+# prescribed plate velocities, the first panel shows the surface.
+#
+# usage: flow_example.gmt [hc binary] [output prefix] [bc, 0] [dscale, 0.2]
+#
+# writes the hc output and the figure <output prefix>.pdf and .png to
+# the current directory
+#
+top=$(cd "$(dirname "$0")" && pwd)	# the hc directory
+hc=${1-$top/bin/hc}
+out=${2-flow}
+bc=${3-0}
+dscale=${4-0.2}
+
+bin=$top/bin			# hc_extract_sh_layer and sh_syn
+data=$top/example_data
+depths="100 650 1500 2500"	# depths to plot [km], free slip
+depths_pv="0 650 1500 2500"	# with plate velocities
+vscale=0.08			# arrow length [inch] per cm/yr
+# vector heads: 0.12 inch long with an apex angle of 30 deg (i.e. about
+# 0.06 inch wide), smaller only for arrows shorter than 0.25 inch
+vec="-SV0.12+e+a30+n0.25 -W1.25p,black -Gblack"
+dx=15				# arrow spacing [deg]
+proj=-JKf100/5			# Eckert IV, map width [inch]
+reg=-R0/360/-90/90
+
+if [ ! -x $hc ];then
+    echo $0: hc binary $hc not found
+    exit 1
+fi
+if [ $bc -eq 1 ];then
+    bcopt="-pvel $data/pvel.sh.dat"
+    bcname="plate velocities"
+    depths=$depths_pv
+else
+    bcopt="-fs"
+    bcname="free slip"
+fi
+#
+# flow solution, velocities in vel.sol.bin
+#
+echo $0: running hc
+if ! $hc -dens $data/smean.31.m.ab -dshs -ds $dscale -vf $data/visc.D \
+    -prem $top/prem/prem.dat $bcopt -v > hc.log 2>&1;then
+    echo $0: hc failed, see hc.log
+    exit 1
+fi
+# depths of the solution layers, from the CMB to the surface
+$bin/hc_extract_sh_layer vel.sol.bin 1 4 2> /dev/null | awk '{print($2)}' > vdepth.dat
+#
+# for each depth, the closest layer: radial velocity on a 0.5 deg grid,
+# horizontal velocity on a 1 deg grid (for the rms) and on a coarse
+# grid (for the arrows: lon lat azimuth length)
+#
+i=1
+for z in $depths;do
+    n=$(awk -v z=$z '{d = ($1 > z)?($1-z):(z-$1); if((NR == 1)||(d < dmin)){dmin = d; nbest = NR}}
+	END{print(nbest)}' vdepth.dat)
+    zl[$i]=$(awk -v n=$n 'NR == n{printf("%.0f",$1)}' vdepth.dat)
+    echo $0: depth $z km: layer $n at ${zl[$i]} km
+    $bin/hc_extract_sh_layer vel.sol.bin $n 1 0 2> /dev/null | \
+	$bin/sh_syn 0 0 0 360 -90 90 0.5 2> /dev/null > vr.$i.dat
+    gmt xyz2grd vr.$i.dat $reg -I0.5 -fg -Gvr.$i.grd
+    $bin/hc_extract_sh_layer vel.sol.bin $n 2 0 2> /dev/null | \
+	$bin/sh_syn 0 0 0 360 -90 90 1 2> /dev/null > vh.$i.dat
+    $bin/hc_extract_sh_layer vel.sol.bin $n 2 0 2> /dev/null | \
+	$bin/sh_syn 0 0 0 $((360-dx)) -75 75 $dx 2> /dev/null | \
+	awk -v s=$vscale '{ve = $4; vn = -$3;
+	    print($1,$2,atan2(ve,vn)*57.29577951,sqrt(ve*ve+vn*vn)*s)}' > arrows.$i.dat
+    # area weighted rms of v_r and v_h [cm/yr]
+    # (longitude 360 is a copy of 0)
+    rmsr=$(awk '$1 < 360{w = cos($2*0.01745329252); s += w*$3*$3; sw += w}
+	END{printf("%.2f",sqrt(s/sw))}' vr.$i.dat)
+    rmsh=$(awk '$1 < 360{w = cos($2*0.01745329252); s += w*($3*$3+$4*$4); sw += w}
+	END{printf("%.2f",sqrt(s/sw))}' vh.$i.dat)
+    rms[$i]="rms v@-r@- = $rmsr, v@-h@- = $rmsh cm/yr"
+    ((i=i+1))
+done
+# color scale for the radial velocity: 21 intervals of width dv,
+# centered on zero, dv from the largest value
+dv=$(cat vr.*.dat | awk '{v = ($3 < 0)?(-$3):($3); if(v > m)m = v}
+	END{n = split("0.02 0.05 0.1 0.2 0.25 0.5 1 2 5",d," ");
+	    for(i=1;i <= n;i++)if(10.5*d[i] >= m){print(d[i]);exit}
+	    print(d[n])}')
+vmax=$(echo $dv | awk '{print(10.5*$1)}')
+vann=$(echo $dv | awk '{print(5*$1)}')
+#
+# figure
+#
+gmt begin $out pdf,png E300
+#
+# settings of T. Becker's gmt.conf (GMT 6.7) that matter here
+#
+gmt set PROJ_LENGTH_UNIT inch FONT_ANNOT_PRIMARY 12p,Palatino-Roman \
+    FONT_LABEL 16p,Palatino-Roman FONT_TITLE 24p,Palatino-Roman \
+    MAP_FRAME_TYPE plain MAP_FRAME_PEN thicker MAP_TICK_LENGTH_PRIMARY 5p/2.5p \
+    MAP_TICK_PEN_PRIMARY thinner MAP_ANNOT_OFFSET_PRIMARY 5p MAP_LABEL_OFFSET 8p \
+    MAP_TITLE_OFFSET 14p COLOR_NAN 128 FORMAT_FLOAT_MAP %.12g
+gmt makecpt -Cvik -T-$vmax/$vmax/$dv -H > vr.cpt
+i=1
+for z in $depths;do
+    # panels in two columns, rows 3.7 inch apart (no -Y0 for the first
+    # panel: in GMT 6.5 that disables later -Y shifts)
+    case $i in
+	1) shift="";;
+	2) shift="-X5.6";;
+	3) shift="-X-5.6 -Y-3.7";;
+	4) shift="-X5.6";;
+    esac
+    gmt grdimage vr.$i.grd $reg $proj -Cvr.cpt -B0 -B+t"z = ${zl[$i]} km" $shift
+    gmt coast -W0.5p,gray20 -Dc -A70000
+    gmt plot arrows.$i.dat $vec
+    echo "${rms[$i]}" | gmt text -R0/1/0/1 -JX5/2.5 -F+cBL+f12p,Palatino-Roman+jTL -N -D0/-0.1
+    ((i=i+1))
+done
+# color scale and reference arrow, below the panels
+gmt colorbar -Cvr.cpt -R0/1/0/1 -JX5/2.5 -DjBL+w3/0.15+o-1.6/-1+h+e \
+    -Bxa${vann}f${dv}+l"radial velocity [cm/yr]"
+echo -0.95 -0.32 90 $(echo 5 $vscale | awk '{print($1*$2)}') | \
+    gmt plot $vec -N
+echo -0.95 -0.32 "5 cm/yr, $bcname" | gmt text -F+f12p,Palatino-Roman+jLM -N -D0.55/0
+gmt end
+echo $0: figure in $out.pdf and $out.png
