@@ -1,7 +1,7 @@
 #include "hc.h"
-// 
 //
-// these subroutines deal with the toroidal part of the 
+//
+// these subroutines deal with the toroidal part of the
 // kinematic solution of a Hager &
 // O'Connell flow code. they are based on Brad's original code, and later
 // Bernhard Steinberger's modifications
@@ -30,21 +30,21 @@
 //        visc,rvisc: normalized viscosities and their radii (nvis)
 //
 //     lmax: MAXIMUM DEGREES,
-//     nrad: NUMBER OF OUTPUT RADII 
+//     nrad: NUMBER OF OUTPUT RADII
 //           (without top and bottom layers)
 //     nvis: NUMBER OF VISCOSITIES.
 //
 //     pvel_tor: toroidal part of the plate velocities
-//     pkernel: print the two solution vectors to file    
+//     pkernel: print the two solution vectors to file
 //
 //    input/output:
 //
 //    tvec[nradp2 * lmaxp1 * 2 ]: solution kernel
 //
-//    output: 
+//    output:
 //
 //    tor_sol[nradp2 * 2] SHOULD BE PASSED INITIALIZED AS ZEROES
-// 
+//
 //
 //
 //
@@ -54,7 +54,7 @@ void hc_torsol(struct hcs *hc,
 	       struct sh_lms *tor_sol,HC_HIGH_PREC *tvec,
 	       hc_boolean verbose)
 {
-  //    
+  //
   //     ****************************************************************
   //     * evaluates AND PROPAGATES THE TWO TOROIDAL COMPONENTS IN THE  *
   //     * EQUATIONS OF MOTION, AND NORMALIZES THESE SUCH THAT THE      *
@@ -84,7 +84,7 @@ void hc_torsol(struct hcs *hc,
   //        RLAST,RNEXT: RADII FOR PROPAGATOR,
   //        TVEC_LOC1,TVEC_LOC2: VECTOR COMPONENTS.
   //
-  /* 
+  /*
      set up some pointers (without those the TVECSOL macro won't
      work!)
   */
@@ -92,8 +92,8 @@ void hc_torsol(struct hcs *hc,
   //nradp2 = nrad + 2;		/* radius array */
   lmaxp1 = lmax+1;		/* length of 0:lmax array */
 
-  /* 
-     add one item at end of rv and visc arrays 
+  /*
+     add one item at end of rv and visc arrays
   */
   hc_dvecrealloc(rv,nvisp1,"hc_torsol: rv");
   hc_dvecrealloc(visc,nvisp1,"hc_torsol: visc");
@@ -102,17 +102,17 @@ void hc_torsol(struct hcs *hc,
 #define HC_TVR(i) (*(*rv+(i)))
 
   HC_TVR(nvis) = 1.1;              /* last entry in radius array, why is
-				     this 1.1? probably because it has to 
-				     be > 1 
-				  */
+				      this 1.1? probably because it has to
+				      be > 1
+				   */
   HC_TVISC(nvis) = HC_TVISC(nvis-1);	/* last entry in viscosity array */
 #ifdef DEBUG
   if(hc->nradp2 != nrad + 2){
     fprintf(stderr,"hc_torsol: radius number mismatch\n");
     exit(-1);
   }
-  /* 
-     test size of expansions 
+  /*
+     test size of expansions
   */
   j = hc->nradp2 * 2;
   for(i=0;i < j;i++){
@@ -128,9 +128,9 @@ void hc_torsol(struct hcs *hc,
   if(verbose)
     fprintf(stderr,"hc_torsol: toroidal velocities lmax %i and type %i\n",
 	    pvel_tor->lmax,pvel_tor->type);
-  /* 
+  /*
 
-  make room for toroidal scaling vectors f(l) and initialize as zeroes
+     make room for toroidal scaling vectors f(l) and initialize as zeroes
 
   */
   /* solution factors as f(l,r) */
@@ -139,17 +139,17 @@ void hc_torsol(struct hcs *hc,
   tvec2 = (tvec + hc->nradp2 * lmaxp1);
   //
   //     (PREVENTS THE REQUESTING OF NON-EXISTANT VALUES)
-  //     
+  //
   //     FOR EACH DEGREE (L) CALCULATE, NORMALIZE AND OUTPUT SOLUTION
   //
-  for(l=1;l < lmaxp1;l++){      
-    /* 
-       loop through all l > 0 
+  for(l=1;l < lmaxp1;l++){
+    /*
+       loop through all l > 0
     */
     el = (HC_PREC)l;
-    //     
+    //
     //     SET THE PARAMETERS
-    //     
+    //
     elp2 = el + 2.0;
     elm1 = el - 1.0;
     coef = 1.0 / (2.0 * el + 1.0);
@@ -160,20 +160,20 @@ void hc_torsol(struct hcs *hc,
     jvis = 0;
 
     rlast = r[0];		/* radius of core */
-    /* 
-       initialize 
+    /*
+       initialize
     */
 
-    tloc[0] = 1.0; /* there seems to be no best ordering for 
-		      addressing this array, later we need l to 
+    tloc[0] = 1.0; /* there seems to be no best ordering for
+		      addressing this array, later we need l to
 		      be the fastest increasing index */
     tloc[1] = 0.0;
     //
     //     FIND THE TWO TOROIDAL COMPONENTS AT EACH RADIUS
     //     start radius loop
     //
-    /* 
-       lowest level 
+    /*
+       lowest level
     */
     os = l;
     tvec1[os] = tloc[0];
@@ -192,7 +192,7 @@ void hc_torsol(struct hcs *hc,
 	//
 	//     IF NO VISC. CHANGE BEFORE NEXT OUTPUT RADIUS, PROPAGATE DIRECTLY
 	//
-	if(qvis) 
+	if(qvis)
 	  rnext = r[i];
 	diflog = log(rnext / rlast);
 	exp_fac[0] = exp(         el * diflog);
@@ -223,8 +223,8 @@ void hc_torsol(struct hcs *hc,
       tvec2[os] = tloc[1];
     } /* end layer loop */
   } /* end l loop */
-  
-  // 
+
+  //
   //     set tvec(l,nradp2-1,0) = 1.0 and normalize all vectors to
   //     this
   //
@@ -240,21 +240,21 @@ void hc_torsol(struct hcs *hc,
       tvec2[os+l] *= vecnor[l];
     }
   free(vecnor);
-  /* 
-     
-  the toroidal solution corresponds to the toroidal part of the plate
-  motions scaled by the toroidal solution vectors which are functions
-  of l and depth
+  /*
+
+     the toroidal solution corresponds to the toroidal part of the plate
+     motions scaled by the toroidal solution vectors which are functions
+     of l and depth
 
   */
   for(os=i=j=0;i < hc->nradp2;i++,os+=lmaxp1,j+=2){
-    /* 
+    /*
        assign toroidal plate motion fields to solution expansion
     */
     sh_aexp_equals_bexp_coeff((tor_sol+j+0),pvel_tor);
     sh_aexp_equals_bexp_coeff((tor_sol+j+1),pvel_tor);
-    /* 
-       scale with the toroidal solution at this depth 
+    /*
+       scale with the toroidal solution at this depth
     */
     sh_scale_expansion_l_factor((tor_sol+j+0),(tvec1+os));
     sh_scale_expansion_l_factor((tor_sol+j+1),(tvec2+os));
@@ -264,6 +264,3 @@ void hc_torsol(struct hcs *hc,
 }
 #undef HC_TVISC
 #undef HC_TVR
-
-
-

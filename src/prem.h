@@ -1,8 +1,8 @@
-/* 
+/*
 
-header file for PREM utilities
+   header file for PREM utilities
 
-$Id: prem.h,v 1.4 2006/04/18 01:08:39 twb Exp twb $
+   $Id: prem.h,v 1.4 2006/04/18 01:08:39 twb Exp twb $
 
 
 */
@@ -18,14 +18,14 @@ $Id: prem.h,v 1.4 2006/04/18 01:08:39 twb Exp twb $
 /* default number of layers */
 #define PREM_N 13
 /* number of coefficients  */
-#define PREM_NP 4		
+#define PREM_NP 4
 
 
 #ifndef hc_boolean
 #define hc_boolean unsigned short
 #endif
 
-#ifndef TRUE 
+#ifndef TRUE
 #define TRUE 1
 #endif
 
@@ -33,8 +33,8 @@ $Id: prem.h,v 1.4 2006/04/18 01:08:39 twb Exp twb $
 #define FALSE 0
 #endif
 
-/* 
-   PREM model structure 
+/*
+   PREM model structure
 */
 struct prem_model{
   double crho[PREM_N*PREM_NP];	/* density parameters */
@@ -47,30 +47,30 @@ struct prem_model{
   double ceta[PREM_N*PREM_NP];	/* anisotropy parameter */
   double cqmu[PREM_N];		/* q factors */
   double cqkappa[PREM_N];
-  
+
   int n;			/* number of layers */
   int np;			/* number of polynomial coefficients
-				   in general (except qmu and qkappa) 
+				   in general (except qmu and qkappa)
 				*/
   double rb[PREM_N];		/* top boundary of layers, in meters */
   double r[PREM_N];		/* non-dimensionalized version  */
   double r0;			/* surface r in meters */
-  
+
   char model_filename[2000];	/* model file name */
 
   hc_boolean init;
 };
-/* 
+/*
    constants:
-   
-   radius of earth in km 
+
+   radius of earth in km
 
 */
 #define PREM_RE_KM 6371.0087714
 
-/* 
+/*
 
-functions
+   functions
 
 */
 int prem_find_layer_x(double, double, double *, int, int, double *);

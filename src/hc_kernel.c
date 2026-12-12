@@ -1,74 +1,74 @@
 #include "hc.h"
 /*
 
-GEOID AND RADIAL TRACTION KERNELS
+  GEOID AND RADIAL TRACTION KERNELS
 
-Written by Claude (Anthropic) in collaboration with Thorsten Becker,
-December 2026, following the kernel computation of the Fortran code
-advect3 by Bernhard Steinberger (kernel.f, input iformat < 0).
+  Written by Claude (Anthropic) in collaboration with Thorsten Becker,
+  December 2026, following the kernel computation of the Fortran code
+  advect3 by Bernhard Steinberger (kernel.f, input iformat < 0).
 
-Selected with -pk. For each density layer i of the model, a unit
-density anomaly (all degrees, m = 0) is placed at that layer, and the
-poloidal problem is solved with hc_polsol in kernel mode, with the
-surface boundary condition of the run (free slip, or no slip without
-plate velocities) and either poloidal solver. Since the problem is
-linear and the response does not depend on m, the responses at the
-surface and the CMB for all layers and degrees define kernels that
-give the geoid and the radial tractions of any density model with the
-same layering.
+  Selected with -pk. For each density layer i of the model, a unit
+  density anomaly (all degrees, m = 0) is placed at that layer, and the
+  poloidal problem is solved with hc_polsol in kernel mode, with the
+  surface boundary condition of the run (free slip, or no slip without
+  plate velocities) and either poloidal solver. Since the problem is
+  linear and the response does not depend on m, the responses at the
+  surface and the CMB for all layers and degrees define kernels that
+  give the geoid and the radial tractions of any density model with the
+  same layering.
 
-Three dimensionless kernels are computed for each layer i and degree
-l = 1 ... lmax of the density model:
+  Three dimensionless kernels are computed for each layer i and degree
+  l = 1 ... lmax of the density model:
 
   geoid:                     K_N(l,i) = N (2l+1) g / (4 pi G R drho dr_i)
   surface radial traction:   K_S(l,i) = s_surface / (drho g dr_i)
   CMB radial traction:       K_C(l,i) = s_cmb / (drho g dr_i)
 
-N [m] is the geoid and s [Pa] the radial traction, as hc writes them
-(geoid.ab, and -rtrac), for a density anomaly drho [kg/m^3] in layer i
-of thickness dr_i [m], the thickness hc assigns to the layer (from the
-midpoints between layers, see hc_assign_density). g is the constant
-gravitational acceleration, G the gravitational constant and R the
-Earth radius used by hc.
+  N [m] is the geoid and s [Pa] the radial traction, as hc writes them
+  (geoid.ab, and -rtrac), for a density anomaly drho [kg/m^3] in layer i
+  of thickness dr_i [m], the thickness hc assigns to the layer (from the
+  midpoints between layers, see hc_assign_density). g is the constant
+  gravitational acceleration, G the gravitational constant and R the
+  Earth radius used by hc.
 
-With these definitions, the geoid and the radial tractions of a
-density model with coefficients drho_lm(i) [kg/m^3] are
+  With these definitions, the geoid and the radial tractions of a
+  density model with coefficients drho_lm(i) [kg/m^3] are
 
   N_lm = 4 pi G R / ((2l+1) g) sum_i K_N(l,i) drho_lm(i) dr_i
   s_lm = g sum_i K(l,i) drho_lm(i) dr_i,  K = K_S or K_C
 
-which is what hc computes directly for the same model and boundary
-conditions (checked in test/run_test.sh). The factor in front of the
-geoid sum is 3/((2l+1) rho_mean) with rho_mean = 3 g / (4 pi G R),
-5.6144 g/cm^3 for the constants of hc; with it, a thin layer at
-radius r whose density anomaly is not compensated by any boundary
-deformation would have K_N = (r/R)^(l+2). The Fortran code uses the
-mean density of the Earth, 5.51435 g/cm^3, so its geoid kernels are
-smaller by the factor 1.0181. K_S is defined as its radial stress
-kernel (input iformat = -3 there). With matched constants, the
-kernels of both codes agreed to the 7 digits the Fortran code writes
-(tests 12/2026).
+  which is what hc computes directly for the same model and boundary
+  conditions (checked in test/run_test.sh). The factor in front of the
+  geoid sum is 3/((2l+1) rho_mean) with rho_mean = 3 g / (4 pi G R),
+  5.6144 g/cm^3 for the constants of hc; with it, a thin layer at
+  radius r whose density anomaly is not compensated by any boundary
+  deformation would have K_N = (r/R)^(l+2). The Fortran code uses the
+  mean density of the Earth, 5.51435 g/cm^3, so its geoid kernels are
+  smaller by the factor 1.0181. K_S is defined as its radial stress
+  kernel (input iformat = -3 there). With matched constants, the
+  kernels of both codes agreed to the 7 digits the Fortran code writes
+  (tests 12/2026).
 
-The degree one geoid is zero by construction in hc (center of mass
-reference frame), so K_N is zero for l = 1.
+  The degree one geoid is zero by construction in hc (center of mass
+  reference frame), so K_N is zero for l = 1.
 
-Before 12/2026, -pk computed the solution for a unit load at one
-fixed density layer (the second) and wrote the geoid at all output
-layers to geoidk.dat.
+  Before 12/2026, -pk computed the solution for a unit load at one
+  fixed density layer (the second) and wrote the geoid at all output
+  layers to geoidk.dat.
 
 */
 
 /*
 
-compute the kernels
+  compute the kernels
 
-kern[HC_NKERNEL * inho * (lmax+1)], lmax of the density model: kernel
-type itype (HC_KERNEL_GEOID, HC_KERNEL_RTRAC_SURF, HC_KERNEL_RTRAC_CMB)
-for density layer i and degree l is at
+  kern[HC_NKERNEL * inho * (lmax+1)], lmax of the density model: kernel
+  type itype (HC_KERNEL_GEOID, HC_KERNEL_RTRAC_SURF, HC_KERNEL_RTRAC_CMB)
+  for density layer i and degree l is at
 
   kern[(itype * inho + i) * (lmax+1) + l]
 
-with l = 0 set to zero
+  with l = 0 set to zero
 
 */
 void hc_compute_kernels(struct hcs *hc, hc_boolean free_slip,
@@ -84,7 +84,7 @@ void hc_compute_kernels(struct hcs *hc, hc_boolean free_slip,
   lmax = hc->dens_anom[0].lmax;
   lmaxp1 = lmax + 1;
   /*
-     room for the poloidal solution at all layers
+    room for the poloidal solution at all layers
   */
   nsh_pol = 6 * hc->nradp2;
   sh_allocate_and_init(&pol_sol,nsh_pol,lmax,hc->sh_type,0,verbose,FALSE);
@@ -102,8 +102,8 @@ void hc_compute_kernels(struct hcs *hc, hc_boolean free_slip,
   }
   for(i=0;i < hc->inho;i++){
     /*
-       unit density anomaly at layer i, m = 0, all l; the level
-       structure is set up in the first call
+      unit density anomaly at layer i, m = 0, all l; the level
+      structure is set up in the first call
     */
     hc_polsol(hc,hc->nrad,hc->r,hc->inho,hc->dfact,(i == 0),
 	      hc->dens_anom,hc->compressible,hc->npb,hc->rpb,hc->fpb,
@@ -133,13 +133,13 @@ void hc_compute_kernels(struct hcs *hc, hc_boolean free_slip,
 }
 /*
 
-factors that convert the solution for a unit density coefficient at
-layer i and degree l into the dimensionless kernels, see the comments
-at the top of this file
+  factors that convert the solution for a unit density coefficient at
+  layer i and degree l into the dimensionless kernels, see the comments
+  at the top of this file
 
-the unit coefficient corresponds to rho_scale g/cm^3, the solution
-is converted to m (geoid) and Pa (radial tractions) as for the
-regular hc output
+  the unit coefficient corresponds to rho_scale g/cm^3, the solution
+  is converted to m (geoid) and Pa (radial tractions) as for the
+  regular hc output
 
 */
 void hc_kernel_factors(struct hcs *hc, int i, int l, HC_PREC *fac)
@@ -158,7 +158,7 @@ void hc_kernel_factors(struct hcs *hc, int i, int l, HC_PREC *fac)
 }
 /*
 
-store one set of kernel values
+  store one set of kernel values
 
 */
 void hc_store_kernel(HC_PREC *kern, int inho, int lmaxp1, int i, int l,
@@ -172,11 +172,11 @@ void hc_store_kernel(HC_PREC *kern, int inho, int lmaxp1, int i, int l,
 }
 /*
 
-write the kernels, one file per type. format:
+  write the kernels, one file per type. format:
 
-first line: number of density layers, lmax
-then for each density layer, from the bottom up:
-depth [km]  layer thickness [km]  K(l=1) K(l=2) ... K(l=lmax)
+  first line: number of density layers, lmax
+  then for each density layer, from the bottom up:
+  depth [km]  layer thickness [km]  K(l=1) K(l=2) ... K(l=lmax)
 
 */
 void hc_print_kernels(struct hcs *hc, HC_PREC *kern, hc_boolean verbose)
@@ -201,7 +201,7 @@ void hc_print_kernels(struct hcs *hc, HC_PREC *kern, hc_boolean verbose)
 }
 /*
 
-write one kernel type, kern[inho * (lmax+1)]
+  write one kernel type, kern[inho * (lmax+1)]
 
 */
 void hc_print_kernel_type(struct hcs *hc, HC_PREC *kern, int lmax, FILE *out)
@@ -222,7 +222,7 @@ void hc_print_kernel_type(struct hcs *hc, HC_PREC *kern, int lmax, FILE *out)
 }
 /*
 
-kernel mode of hc: compute and write the kernels
+  kernel mode of hc: compute and write the kernels
 
 */
 void hc_run_kernels(struct hcs *hc, hc_boolean free_slip, hc_boolean verbose)

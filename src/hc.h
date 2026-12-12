@@ -1,10 +1,10 @@
 /*
-   
-   header file for Hager & O'Connell experimental code
 
-   Thorsten (twb@usc.edu)
+  header file for Hager & O'Connell experimental code
 
-   $Id: hc.h,v 1.12 2006/05/01 17:46:18 becker Exp becker $
+  Thorsten (twb@usc.edu)
+
+  $Id: hc.h,v 1.12 2006/05/01 17:46:18 becker Exp becker $
 
 */
 #ifndef __HC_READ_HEADER_FILE__
@@ -15,7 +15,7 @@
 
 /*
 
-general variable type defines 
+  general variable type defines
 
 */
 #ifndef hc_boolean
@@ -27,12 +27,12 @@ general variable type defines
 #endif
 #if HC_PRECISION != 16
 /*
-   the float (8) and long double (32) variants were removed. the
-   prototypes in hc_auto_proto.h are generated for double, so those
-   variants did not compile, and the long double variant computed the
-   propagators in double anyway (pow, exp, log without tgmath). the
-   stability issue at high degrees is being addressed in the solver
-   instead
+  the float (8) and long double (32) variants were removed. the
+  prototypes in hc_auto_proto.h are generated for double, so those
+  variants did not compile, and the long double variant computed the
+  propagators in double anyway (pow, exp, log without tgmath). the
+  stability issue at high degrees is being addressed in the solver
+  instead
 */
 #error "HC_PRECISION: only double precision (16) is supported"
 #endif
@@ -92,14 +92,14 @@ struct hc_dcmplx{			/* double precision */
 
 /*
 
-PREM
+  PREM
 
 */
 #include "prem.h"
 
 /*
 
-Other Earth model, and modeling constants
+  Other Earth model, and modeling constants
 
 */
 #include "hc_constants.h"
@@ -107,8 +107,8 @@ Other Earth model, and modeling constants
 
 /*
 
-spherical harmonics 
-   
+  spherical harmonics
+
 */
 #include "sh.h"
 
@@ -126,7 +126,7 @@ spherical harmonics
 
 /*
 
-use short format for spherical harmonic models
+  use short format for spherical harmonic models
 
 */
 #define HC_DEFAULT_INTERNAL_FORMAT SH_RICK /* by default, use Rick's
@@ -136,24 +136,24 @@ use short format for spherical harmonic models
 
 /*
 
-for H & C solutions
+  for H & C solutions
 
 */
 struct hc_sm{
   HC_PREC u[6][4];
 };
 /*
-   for polsol and solve
+  for polsol and solve
 */
 struct hc_ps{
   /* scaling factors will only be computed once */
   int ncalled;
   HC_HIGH_PREC rho_scale;
   HC_HIGH_PREC alpha, beta, geoid_factor;
-  hc_boolean rho_init, 
+  hc_boolean rho_init,
     prop_params_init, 	/* parameters for propagator computation */
     abg_init  ,		/* alpha, beta factors */
-    prop_mats_init;	/* will be true only if save_prop_mats is 
+    prop_mats_init;	/* will be true only if save_prop_mats is
 			   requested  */
   int solver_kludge_l;		/* for treating higher orders
 				   differently  */
@@ -162,7 +162,7 @@ struct hc_ps{
   hc_boolean tor_init, pol_init;
 };
 /*
-   poloidal solver methods, see hc_polsol.c and hc_polsol_ms.c
+  poloidal solver methods, see hc_polsol.c and hc_polsol_ms.c
 */
 /* kernel types, see hc_kernel.c */
 #define HC_NKERNEL 3		/* number of kernel types */
@@ -177,7 +177,7 @@ struct hc_ps{
 					  option */
 #define HC_MS_MAX_GROWTH_DEFAULT 1e4 /* max (r2/r1)^(2l+3) per interval */
 /*
-   level structure and work space for the multiple shooting solver
+  level structure and work space for the multiple shooting solver
 */
 struct hc_ms{
   hc_boolean init;
@@ -199,7 +199,7 @@ struct hc_ms{
 };
 /*
 
-plate motions from the torque balance on rigid plates, see hc_plates.c
+  plate motions from the torque balance on rigid plates, see hc_plates.c
 
 */
 #define HC_PLATE_CODE_LEN 8	/* maximum length of plate codes */
@@ -311,17 +311,17 @@ struct hc_plates{
 /*
 
 
-   parameter structure to allow for settings that are specific to the
-   implementation and higher level than the calls to the subroutines
-   
-   
+  parameter structure to allow for settings that are specific to the
+  implementation and higher level than the calls to the subroutines
+
+
 */
 struct hc_parameters{
   hc_boolean compressible;	/* compressibility following Panasyuk
 				   et al. (1996), as implemented by
 				   Steinberger (2000) */
   hc_boolean free_slip;		/* surface mechanical boundary condition */
-  hc_boolean no_slip;		/* 
+  hc_boolean no_slip;		/*
 				   zero surface velocities
 				*/
   hc_boolean platebc;		/* plate velocity BC */
@@ -345,7 +345,7 @@ struct hc_parameters{
   int polsol_method;		/* poloidal solver, see HC_POLSOL_ */
   HC_PREC ms_max_growth;	/* refinement criterion for multiple shooting */
 
-  hc_boolean solver_mode;	
+  hc_boolean solver_mode;
   hc_boolean visc_init_mode;
 
   hc_boolean vscan_rlv; /* restrict the v[4] values to
@@ -361,13 +361,13 @@ struct hc_parameters{
   hc_boolean read_short_dens_sh, read_short_pvel_sh; /* short SH format for density or plate velocity files
 							files? */
   int dd_dens_scale; /* 0: constant scaling
-			1: read the density/velocity scaling from file 
+			1: read the density/velocity scaling from file
 			2: polynomial applies
 		     */
   HC_PREC *rdf,*sdf;
   int ndf;
   struct sh_lms *ref_geoid,*ref_dtopo;
-  
+
   HC_PREC rlayer[HC_VSCAN_NLAYER_MAX-1];		/* for four
 							   layer
 							   approaches
@@ -410,7 +410,7 @@ struct pvels{
 /*
 
 
-general HAGER & O'CONNELL flow code structure
+  general HAGER & O'CONNELL flow code structure
 
 
 */
@@ -421,8 +421,8 @@ struct hcs{
 				   HEALPIX or RICK
 
 				*/
-  int nrad;			/* number of output radial 
-				   layers 
+  int nrad;			/* number of output radial
+				   layers
 
 				   this is determined by the density
 				   model
@@ -430,21 +430,21 @@ struct hcs{
 				*/
   HC_PREC *r;			/* non-dim radii */
   HC_PREC *dvisc;		/* viscosity at the density layers */
-  /* 
+  /*
      viscosity structure
   */
   int nvis;		/* number of viscosity layers */
   HC_PREC *visc;	/* values of normalized viscosities */
   HC_PREC *rvisc; 	/* radii of normalized viscosities */
 
-  /* 
+  /*
      density contribution
   */
   int inho;		/* number of density layers */
   HC_PREC *dfact; 	/* density factors, derived from layer thickness */
   HC_PREC *rden; 	/* radii of density layers [normalized] */
   HC_PREC rho_top_kg;	/* top density in kg/m^3 */
-  struct sh_lms *dens_anom; /* 
+  struct sh_lms *dens_anom; /*
 			       expansions of density
 			       anomalies has to be [inho] (if
 			       those change, that's OK, no
@@ -454,9 +454,9 @@ struct hcs{
   struct sh_lms *dens_anom_orig;
   HC_PREC dens_scale;		/* scale for density file */
 
- 
 
-  hc_boolean compressible; /* 
+
+  hc_boolean compressible; /*
 			      if TRUE, will use PREM
 			      densities, else, average
 			      mantle density
@@ -465,48 +465,48 @@ struct hcs{
   HC_PREC *rpb;	/* radius and F factor for phase
 		   boundaries */
   HC_PREC *fpb;
-  my_boolean free_slip;  /* 
+  my_boolean free_slip;  /*
 			    include plate velocities?
 			    possible, if free_slip is
 			    FALSE
 			 */
 
-  struct pvels pvel; /* 
-			   
+  struct pvels pvel; /*
+
 			   poloidal and toroidal part of plate motions
-			   
+
 			   (typically only one set, meaning two expansions)
-			   
-			*/
+
+		     */
 
   struct hc_ps psp;
   int polsol_method;		/* HC_POLSOL_PROPAGATOR or HC_POLSOL_MS */
   struct hc_ms ms;		/* multiple shooting work space */
   hc_boolean save_solution; /* memory intensive speedup in poloidal
-				solution by saving propagator matrices 
-				this will also keep the toroidal solution 
-				for speedup in case the velocities have not 
-				changed between calls to hc_solve
-			     */
+			       solution by saving propagator matrices
+			       this will also keep the toroidal solution
+			       for speedup in case the velocities have not
+			       changed between calls to hc_solve
+			    */
 
-  /* 
-     SOLUTION RELATED 
+  /*
+     SOLUTION RELATED
   */
   /* poloidal solution */
   struct sh_lms *pol_sol;
-  HC_PREC *rho,*rho_zero;	/* 
-				   density factors 
+  HC_PREC *rho,*rho_zero;	/*
+				   density factors
 				*/
   HC_HIGH_PREC *rprops,*pvisc,*props,*ppots, /* propagator related */
     *den;
-  /* 
-     propagator related factors as well 
+  /*
+     propagator related factors as well
   */
   int nprops,nradp2,nvisp1,inho2;
   hc_boolean *qwrite;
-  struct sh_lms *tor_sol; /* 
-			  toroidal solution
-		       */
+  struct sh_lms *tor_sol; /*
+			     toroidal solution
+			  */
   hc_boolean initialized,const_init,visc_init,dens_init,pvel_init;	/* logic flags */
   hc_boolean orig_danom_saved;
   /* sqrt(l(l+1)) and 1/lfac factors */
@@ -514,8 +514,8 @@ struct hcs{
   int lfac_init;
   /* PREM related */
   struct prem_model prem[1];	/* PREM model constants */
-  hc_boolean prem_init; 
-  /* 
+  hc_boolean prem_init;
+  /*
      constants
   */
   HC_PREC timesc;			/* timescale in [yr] */
@@ -523,10 +523,10 @@ struct hcs{
   HC_PREC g;			/* gravitational constant */
   HC_PREC gacc;			/* gravitational acceleration  [m/s^2]*/
   HC_PREC re;			/* radius of Earth [m] */
-  HC_PREC avg_den_core, avg_den_mantle; /* average densities of 
-					 core and mantle */
+  HC_PREC avg_den_core, avg_den_mantle; /* average densities of
+					   core and mantle */
   HC_PREC secyr;		/* seconds per year */
-  HC_PREC vel_scale;		/* 
+  HC_PREC vel_scale;		/*
 				   velocity scale to change from input
 				   [cm/yr] to internal
 				*/
@@ -542,19 +542,19 @@ struct hcs{
 
 /*
 
-solution modes
+  solution modes
 
 */
-#define HC_VEL 0		/* compute velocities 
+#define HC_VEL 0		/* compute velocities
 				   v_r v_t v_p
 				*/
-#define HC_RTRACTIONS 1		/* compute tractions 
+#define HC_RTRACTIONS 1		/* compute tractions
 				   trr trt trp  */
 #define HC_HTRACTIONS 2		/* compute tractions ttt, ttp, tpp */
 
 /*
 
-init and assignment modes
+  init and assignment modes
 
 */
 #define HC_INIT_E_FROM_FILE 0	/* viscosity */
@@ -569,7 +569,7 @@ init and assignment modes
 
 /*
 
-density scaling modes
+  density scaling modes
 
 */
 
@@ -588,8 +588,8 @@ density scaling modes
 #define HC_SOLVER_MODE_DYNTOPO_INVERT 2
 
 /*
-   
-declarations
+
+  declarations
 
 */
 #ifndef GENERATE_PROTO
@@ -597,8 +597,8 @@ declarations
 #include "hc_auto_proto.h"
 #endif
 /*
-   
-macro defintions
+
+  macro defintions
 
 */
 /* ordering for spherical coordinates */
@@ -617,7 +617,7 @@ macro defintions
 #define HC_POL 1
 #define HC_TOR 2
 /*
-   boolean 
+  boolean
 */
 #ifndef TRUE
 #define TRUE 1
@@ -636,17 +636,17 @@ macro defintions
 #define HC_DIFFERENT(x,y) ((fabs((x)-(y)) > 1e-7)?(1):(0))
 
 /*
-   trigonometry stuff 
+  trigonometry stuff
 */
-#ifndef SQRT_TWO 
+#ifndef SQRT_TWO
 #ifdef M_SQRT2
 #define SQRT_TWO M_SQRT2
 #else
-#define SQRT_TWO  1.41421356237309504880168872420970 
+#define SQRT_TWO  1.41421356237309504880168872420970
 #endif
 #endif
 #ifndef PIOVERONEEIGHTY
-#define PIOVERONEEIGHTY  0.017453292519943295769236907684886 
+#define PIOVERONEEIGHTY  0.017453292519943295769236907684886
 #endif
 #ifndef ONEEIGHTYOVERPI
 #define ONEEIGHTYOVERPI  57.295779513082320876798154814105
@@ -658,12 +658,12 @@ macro defintions
 #define RAD2DEG(x) ((x) * ONEEIGHTYOVERPI)
 #endif
 
-#ifndef HC_FLT_MAX 
+#ifndef HC_FLT_MAX
 #define HC_FLT_MAX 1e20
 #endif
 #ifndef HC_FLT_MIN
 #define HC_FLT_MIN -1e20
-#endif 
+#endif
 
 #ifndef THETA2LAT
 #define THETA2LAT(x) ( (90.0 - RAD2DEG(x)) )
@@ -683,13 +683,13 @@ macro defintions
 /*
 
 
-*/
+ */
 /*
-   convert depth (>0) in km to non-dimensionalizd radius
+  convert depth (>0) in km to non-dimensionalizd radius
 */
 #define HC_ND_RADIUS(x) (1.0-((x)/HC_RE_KM))
 /*
-   the other way around
+  the other way around
 */
 #define HC_Z_DEPTH(x) ((HC_RE_KM * (1.0-(x))))
 

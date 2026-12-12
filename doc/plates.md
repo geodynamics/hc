@@ -7,10 +7,10 @@ and output files, an example, the tests, and the limitations. The short
 version is in the [Plate motions](../README.md#plate-motions) section of
 the README.
 
-The code is in `src/hc_plates.c` (driver, flow solutions, torques,
-expansions, comparison, output), `src/hc_plates_geom.c` (plate
-geometry), `src/hc_plates_solve.c` (singular value decomposition), and
-`src/hc_plates_test.c` (geometry tests). It was written by
+The code is in `src/plates/hc_plates.c` (driver, flow solutions, torques,
+expansions, comparison, output), `src/plates/hc_plates_geom.c` (plate
+geometry), `src/plates/hc_plates_solve.c` (singular value decomposition), and
+`src/plates/hc_plates_test.c` (geometry tests). It was written by
 Claude/Anthropic with T. Becker in 12/2026, following Ricard & Vigny
 (1989), Lithgow-Bertelloni & Richards (1998), and Becker & O'Connell
 (2001), and using the conventions and expansion method of R.
@@ -157,7 +157,7 @@ integrated on the Gauss grid.
 ### 2.4 Solution of the torque balance
 
 The system P w = - T_d is solved by singular value decomposition
-(one-sided Jacobi, `src/hc_plates_solve.c`), discarding singular values
+(one-sided Jacobi, `src/plates/hc_plates_solve.c`), discarding singular values
 smaller than 1e-8 times the largest, which removes the null space of
 the net rotation; the net rotation of the result is then removed with
 the Q_i. The number of singular values used is written to

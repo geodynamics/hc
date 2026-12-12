@@ -263,7 +263,7 @@ for f in gauss reg gauss_vec reg_vec;do
 done
 #
 # Legendre functions and Gauss points of the spherical harmonics
-# routines (sh_legendre_test, see src/sh_legendre_test.c): the Gauss
+# routines (sh_legendre_test, see src/sh/sh_legendre_test.c): the Gauss
 # quadrature of P(l,m)^2 is exact on the grid for lmax, so the
 # normalization must hold to round off for all l, m up to lmax = 1023
 # (before 12/2026, P(m,m) underflowed for large m away from the
@@ -279,7 +279,7 @@ else
 fi
 ((ntest=ntest+1))
 #
-# geometry first (hc_plates_test, see src/hc_plates_test.c): synthetic
+# geometry first (hc_plates_test, see src/plates/hc_plates_test.c): synthetic
 # plate geometries with exactly known answers, and the partition, area
 # and rotation invariance tests for the NUVEL boundaries
 #

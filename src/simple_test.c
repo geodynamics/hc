@@ -10,7 +10,7 @@ extern void vshd2c(int *,double *,double *,double *,double *,int *,
 extern void gauleg(double *,double *,double*,double *,int*);
 
 
-void 
+void
 main ()
 {
   int lmax,nlat,nlon,lmsize,i,j,index;
@@ -31,7 +31,7 @@ main ()
 
   hc_dvecalloc(&z,nlat,"");
   hc_dvecalloc(&w,nlon*nlat,"");
-  
+
   /* gauss points */
   gauleg(&negunity,&unity,z,w,&nlat);
   /* read in data */
@@ -44,7 +44,7 @@ main ()
   }
   /* get coefficients */
   vshd2c(&lmax,z,w,cpol,ctor,&lmax,datax,datay);
-  /* 
+  /*
      output of pol/tor components, flip sign since Gauleq is now
      called -1 to 1
   */
@@ -53,5 +53,3 @@ main ()
     fprintf(stderr,"%i %15.7e %15.7e\t%15.7e %15.7e\t%15.7e %15.7e\n",i,
 	    0.,0.,-cpol[i*2],-cpol[i*2+1],-ctor[i*2],-ctor[i*2+1]);
 }
-
-

@@ -1,9 +1,9 @@
 #include "hc.h"
-/* 
+/*
 
-read the PREM model and print density with depth
+   read the PREM model and print density with depth
 
- */
+*/
 
 int main(int argc,char **argv)
 {

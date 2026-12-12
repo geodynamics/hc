@@ -57,7 +57,7 @@ Thorsten Becker.
 
 | Directory | Content |
 |---|---|
-| `src/` | C sources and headers for `hc` and the related tools |
+| `src/` | C sources and headers of the solver (`hc_*.c`) and its programs; subdirectories `sh/` (spherical harmonics routines and tools), `plates/` (plate motions, `hc -plates`), and `ggrd/` (interface to GMT grids, only built with GMT) |
 | `tools/` | helper scripts (plotting, benchmarks, drivers), see below |
 | `test/` | regression tests, run with `make test` |
 | `doc/` | documentation of parts of the code (`plates.md`: plate motions) |
@@ -638,7 +638,7 @@ Ricard & Vigny (1989), Lithgow-Bertelloni & Richards (1998), and Becker
 & O'Connell (2001), and compares them with observed plate motions. The
 method, the treatment of plate geometries, the fit measures, the tests,
 and the references are described in [doc/plates.md](doc/plates.md). The
-code (`src/hc_plates.c`, `src/hc_plates_geom.c`, `src/hc_plates_solve.c`)
+code (`src/plates/hc_plates.c`, `src/plates/hc_plates_geom.c`, `src/plates/hc_plates_solve.c`)
 was written by Claude/Anthropic with T. Becker in 12/2026, using the
 conventions and the expansion method of R. O'Connell's plate expansion
 routines; it replaces the earlier `hcplates` code, which is in
@@ -862,82 +862,41 @@ Other tools in this distribution:
 
 ## Changes
 
-- 12/2026: spherical harmonics compared with shansyn and SHTOOLS (see
-  [Spherical harmonics tools](#spherical-harmonics-tools)); the
-  Legendre functions (`rick_plmbar1`) are now accurate beyond degree
-  ~600 (extended range recursion as in shansyn), synthesis and
-  analysis without stored Legendre functions need memory proportional
-  to lmax^2; new test program `sh_legendre_test`, tests of `sh_syn`
-  (`test/sh_coeff*.ab`, `test/reference/sh_syn.*.dat`); conventions
-  documented under [File formats](#file-formats).
-- 12/2026: review for completeness and accuracy: grid points in more
-  than one plate (overlapping closed outlines) are an error, like
-  points in no plate; `-plg` help text; documentation of run times
-  with and without optimization, of the limits of closed outline
-  input, and of the torque formula; test for overlapping outlines.
-- 12/2026: Bird's (2003) PB2002 closed plate outlines
-  (`example_data/PB2002_plates.dig`), with sources of the plate and
-  tomography example files in `example_data/README.md`; tests for the
-  outlines (geometry, same Euler vectors as the boundary segments),
-  CR LF line endings, and `-pmin` with outlines (error).
-- 12/2026: plate codes are no longer truncated when read (codes longer
-  than 8 characters are an error, which fixes `-Wstringop-truncation`
-  warnings), and `.dig` headers may have codes of any length; tests for
-  two hemispherical plates (symmetry), `.dig` input with three letter
-  codes, and long codes.
-- 12/2026: further plate motion tests (null space of the interaction
-  matrix, linearity, viscosity scaling, rotation equivariance, input
-  invariance and errors, independent torque integration, grid
-  convergence; helper scripts `test/cmp_euler.awk`,
-  `test/rotate_dens_z.awk`, `test/plate_segments.awk`,
-  `test/plate_torques.awk`); README corrections (build, short format,
-  `vdepth.dat`, shansyn link); geoid example with logarithmic degree
-  axis.
-- 12/2026: example scripts `flow_example.gmt` (forward mantle flow)
-  and `geoid_example.gmt` (geoid of a free slip model), section
-  [Examples](#examples); README introduction updated (forward flow,
-  plate velocity inversion, `hc_visc_scan`), link to the HC input data
-  of SEATREE; `cig_bench.tgz` moved to `example_data/`,
-  `Makefile.craig` removed.
-- 12/2026: plate motions from the torque balance (`-plates`,
-  `src/hc_plates.c`, `src/hc_plates_geom.c`, `src/hc_plates_solve.c`,
-  test program `hc_plates_test`, Claude/Anthropic with T. Becker, with
-  the expansion and the boundary file conventions following R.
-  O'Connell's plate expansion routines), with comparison to observed
-  Euler vectors (`-pobs`, `-pfmin`), plate id and boundary output for
-  checking geometries, example script `plate_motions_example.gmt`, and
-  documentation in `doc/plates.md`; see [Plate motions](#plate-motions).
-  Example data: PB2002 boundaries, NUVEL-1A and NNR-MORVEL56 Euler
-  vectors. `hcplates/` moved to `old/hcplates`.
-- 12/2026: kernel computation (`-pk`, `src/hc_kernel.c`, Claude/Anthropic
-  with T. Becker, following B. Steinberger's Fortran code): geoid and
-  surface and CMB radial traction kernels for all density layers and
-  degrees, see [Kernels](#kernels); this replaces the previous `-pk`
-  output. `hc_polsol` takes the density layer for kernel mode as an
-  argument instead of a fixed layer, and `hc_solve` no longer has a
-  kernel argument. Tests for the kernels, their consistency with the
-  direct solution, and the layer independence with plate velocities at
-  lmax = 127 added to `test/run_test.sh`. The toroidal solution was
-  checked against a 200 digit calculation and needed no changes.
-  Example scripts `plot_kernel_figure.gmt` and `plot_kernel_figure.py`
-  (the latter later removed) for the response kernel figure of Becker &
-  Faccenna, Tectonic Geodynamics.
-- 11/2026: multiple shooting poloidal solver (`src/hc_polsol_ms.c`,
-  Claude/Anthropic with T. Becker) added and made the default
-  (`-solver 1`); the original propagator matrix solver remains
-  available as `-solver 0`. Banded LU routines in `src/hc_matrix.c`.
-  Regression test suite in `test/` (`make test`, `make test_asan`).
-  Sources moved to `src/`, scripts to `tools/` (they locate the hc
-  directory themselves and can be run as `tools/script` from the main
-  directory), data files to `example_data/`, `dscale/`, `geoid/`,
-  `viscosity/`; default input file names now point to
-  `example_data/`. README converted to Markdown. Fixes: heap overflow
-  in the four layer viscosity mode (`hc_visc_scan`), out of bounds
-  read in the `dvisc` assignment, `nprops_max` too small for few
-  density layers, correlation lmax typo, 3 x 3 solver rewritten (no
-  longer Numerical Recipes derived), long double/float precision
-  options removed, `-ascii` output option, `make all_no_gmt` without
-  GMT libraries, references and citations in README and code.
+- 12/2026, version 2.0 (Claude/Anthropic with T. Becker):
+  - plate motions from the torque balance on rigid plates (`hc
+    -plates`, after Becker & O'Connell, 2001, with R. O'Connell's
+    expansion and boundary file conventions), for NUVEL-1 and PB2002
+    (Bird, 2003) boundaries or closed outlines, with comparison to
+    observed Euler vectors (`-pobs`, `-pfmin`), plate id and boundary
+    output, and tests of exactly known properties; see
+    [Plate motions](#plate-motions) and `doc/plates.md`. The earlier
+    `hcplates/` code moved to `old/hcplates`
+  - response kernels of the geoid and of the surface and CMB radial
+    tractions (`-pk`, following B. Steinberger's Fortran code),
+    replacing the previous `-pk` output, see [Kernels](#kernels)
+  - spherical harmonics: Legendre functions accurate beyond degree
+    ~600 (extended range recursion as in shansyn), synthesis and
+    analysis without stored Legendre functions with memory
+    proportional to lmax^2, comparison with shansyn and SHTOOLS, and
+    documented conventions, see
+    [Spherical harmonics tools](#spherical-harmonics-tools)
+  - example scripts for forward flow, the geoid, plate motions, and
+    the kernel figure, see [Examples](#examples); example data with
+    their sources in `example_data/README.md`
+  - code: sources grouped into `src/sh/`, `src/plates/`, and
+    `src/ggrd/`; one statement per line, comments for all routines,
+    long spherical harmonics routines split into helpers, consistent
+    (Emacs) indentation; plate codes are checked rather than truncated
+  - many new tests (`make test`), README revised and corrected
+- 11/2026 (Claude/Anthropic with T. Becker): multiple shooting
+  poloidal solver with banded LU routines (`src/hc_polsol_ms.c`,
+  `src/hc_matrix.c`), the default (`-solver 1`), the propagator matrix
+  solver remains available (`-solver 0`); regression test suite
+  (`make test`, `make test_asan`); repository reorganized (`src/`,
+  `tools/`, `example_data/`, ...), README in Markdown, `make
+  all_no_gmt`; fixes of a heap overflow in `hc_visc_scan`, an out of
+  bounds read in the `dvisc` assignment, a too small `nprops_max`, and
+  the correlation lmax; Numerical Recipes based 3 x 3 solver replaced
 - 2025: version 1.1.2.
 
 ## Copyright
@@ -947,12 +906,12 @@ the HC code is distributed under the GNU General Public License, see
 `COPYING`.
 
 Parts of this software are derived from Numerical Recipes code: the
-Gauss-Legendre quadrature (`rick_gauleg` in `src/rick_sh_c.c`) and the
-FFT routines (`src/rick_fft_c.c`) used by the spherical harmonics
-transforms, and, in the related tools, `src/fitxyee_util.c` and
-`src/correl_nr_util.c`, which are copies of Numerical Recipes
+Gauss-Legendre quadrature (`rick_gauleg` in `src/sh/rick_sh_c.c`) and the
+FFT routines (`src/sh/rick_fft_c.c`) used by the spherical harmonics
+transforms, and, in the related tools, `src/ggrd/fitxyee_util.c` and
+`src/ggrd/correl_nr_util.c`, which are copies of Numerical Recipes
 routines. Copyright for those is with the Numerical Recipes authors.
 (The 3 x 3 solver in `src/hc_matrix.c` used to be adapted from
 Numerical Recipes as well, it is now an independent implementation.)
-`src/ggrd_grdtrack_util.c` contains code derived from GMT, copyright
+`src/ggrd/ggrd_grdtrack_util.c` contains code derived from GMT, copyright
 P. Wessel and W.H.F. Smith.

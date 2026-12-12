@@ -1,6 +1,6 @@
-/* 
+/*
 
-Earth model constants 
+   Earth model constants
 
 
 */
@@ -24,21 +24,21 @@ Earth model constants
 /* average core density */
 #define HC_AVG_DEN_CORE 11.60101
 
-/* 
+/*
 
  */
 #define HC_PVEL_TSTEPS 140	/* number of timesteps for pvel init from file */
 
-/* 
+/*
 
-other modeling constants or initial values
+   other modeling constants or initial values
 
 */
-/* 
+/*
 
-default constant scaling for input density file, e.g. use 0.01 for
-seismic tomography models which are given in terms of % variation from
-PREM
+   default constant scaling for input density file, e.g. use 0.01 for
+   seismic tomography models which are given in terms of % variation from
+   PREM
 
 */
 #define HC_DENSITY_SCALING 0.01
@@ -48,7 +48,7 @@ PREM
 #define HC_D_LOG_V_D_LOG_D 0.2
 
 
-/* length scale factor for velocity I/O, in units of m 
+/* length scale factor for velocity I/O, in units of m
    use 0.01, if input/output is to be in cm/yr
 */
 #define HC_VEL_IO_SCALE 0.01
@@ -56,7 +56,7 @@ PREM
 
 #define HC_LMAX_DEFAULT 31
 
-/* 
+/*
    for viscosity scans
 
 */

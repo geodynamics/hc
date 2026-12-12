@@ -1,7 +1,7 @@
 #include "hc.h"
-/* 
+/*
 
-convert Bernhard's density files
+   convert Bernhard's density files
 
 */
 int main(int argc, char **argv)
@@ -22,10 +22,10 @@ int main(int argc, char **argv)
     z[i] = THETA2LAT(acos(z[i]));
   fprintf(stderr,"%s: reading from %s, assuming lmax %i and %i points in latitude\n",
 	  argv[0],argv[1],lmax,nlat);
-  
+
   if((in = fopen(argv[1],"r"))==NULL){
-      fprintf(stderr,"%s: error, cannot open %s\n",argv[0],argv[1]);
-      exit(-1);
+    fprintf(stderr,"%s: error, cannot open %s\n",argv[0],argv[1]);
+    exit(-1);
   }
   if(fscanf(in,SH_RICK_FLT_FMT,&dx)!=1){fprintf(stderr,"%s: read error dx\n",argv[0]);exit(-1);}
   if(fscanf(in,"%i",&nr)!=1){fprintf(stderr,"%s: read error nr\n",argv[0]);exit(-1);}
@@ -48,4 +48,3 @@ int main(int argc, char **argv)
   free(z);free(w);
   return 0;
 }
-

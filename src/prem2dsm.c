@@ -1,9 +1,9 @@
 #include "hc.h"
-/* 
+/*
 
-read the PREM model in our format and convert to DSM format
+   read the PREM model in our format and convert to DSM format
 
- */
+*/
 
 int main(int argc,char **argv)
 {
@@ -43,7 +43,7 @@ int main(int argc,char **argv)
     printf("%9.1f %9.1f\n",	/* qmu qkappa */
 	   (prem->cqmu[i]> 1e8)?(-1.0):(prem->cqmu[i]),prem->cqkappa[i]);
 
-    
+
     rlast = prem->rb[i]/1000.;
   }
   return 0;

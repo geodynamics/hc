@@ -1,8 +1,8 @@
 #include "hc.h"
-/* 
+/*
 
 
-extract part of a solution of a HC run and convert to spatial
+   extract part of a solution of a HC run and convert to spatial
 
 
 */
@@ -21,7 +21,7 @@ int main(int argc, char **argv)
     *xscalar;
   HC_PREC polar_base[9];
   hc_struc_init(&model);
-  /* 
+  /*
      deal with parameters
   */
   ilayer = 0;
@@ -60,14 +60,14 @@ int main(int argc, char **argv)
   }
   if((mode == 4)||(mode==5)||(mode==6))
     ilayer = -2;
-  /* 
+  /*
      read in velocity/traction solution
   */
   in = hc_fopen(argv[1],"r","hc_extract_spatial",argv[0]);
   shps_read = hc_read_sh_solution(model,&vsol,in,binary_in,verbose);
   fclose(in);
   nvsol = model->nradp2 * shps_read;
-  /* 
+  /*
      deal with selection
   */
   loop = 0;
@@ -84,9 +84,11 @@ int main(int argc, char **argv)
   }
   /* set up layer bounds */
   if(loop){
-    i1=0;i2=model->nradp2-1;
+    i1=0;
+    i2=model->nradp2-1;
   }else{
-    i1=ilayer-1;i2 = i1;
+    i1=ilayer-1;
+    i2 = i1;
   }
   /* detect number of expansions */
   if(mode == 1){
@@ -103,7 +105,7 @@ int main(int argc, char **argv)
 	    argv[0],shps_read,mode,shps);
     exit(-1);
   }
-  /* 
+  /*
      density solution or other scalar
   */
   if(read_dsol){
@@ -111,13 +113,13 @@ int main(int argc, char **argv)
       HC_ERROR("hc_extract_spatial","error, only mode 5 and  can handle scalar input");
     in = hc_fopen(argv[4],"r","hc_extract_spatial",argv[0]);
     shps_read_d = hc_read_sh_solution(model,&dsol,in,binary_in,
-				    verbose);
+				      verbose);
     fclose(in);
     ndsol = model->nradp2 * shps_read_d;
   }
-  /* 
-     
-     room for spatial expansion 
+  /*
+
+     room for spatial expansion
 
   */
   npoints = (vsol+i1*shps_read)->npoints;
@@ -126,7 +128,7 @@ int main(int argc, char **argv)
   /* geographic set up */
   nlat = (vsol+i1*shps_read)->rick.nlat;
   nlon = (vsol+i1*shps_read)->rick.nlon;
-  
+
   ndata =     npoints * shps ;
   ndata_d =   npoints * shps_read_d;
   ndata_all = npoints * (shps + shps_read_d);
@@ -136,8 +138,8 @@ int main(int argc, char **argv)
   }else
     hc_vecalloc(&data, ndata_all,"hc_extract_spatial");
   for(lc=0,ilayer=i1;ilayer <= i2;ilayer++,lc++){
-    /* 
-       output 
+    /*
+       output
     */
 
     zlabel = HC_Z_DEPTH(model->r[ilayer]);
@@ -148,21 +150,25 @@ int main(int argc, char **argv)
 	fprintf(stderr,"%s: printing v_r at layer %i (depth: %g)\n",argv[0],ilayer,
 		(double)zlabel);
 
-      ivec=FALSE;sh_compute_spatial((vsol+ilayer*shps_read),ivec,TRUE,&plm,data,verbose);
+      ivec=FALSE;
+      sh_compute_spatial((vsol+ilayer*shps_read),ivec,TRUE,&plm,data,verbose);
       sh_print_spatial_data_to_stream((vsol+ilayer*shps_read),shps,data,TRUE,zlabel,stdout);
       break;
     case 2:
       /*  */
       if(verbose)
 	fprintf(stderr,"%s: printing v_theta v_phi SHE at layer %i (depth: %g)\n",argv[0],ilayer,(double)zlabel);
-      ivec=TRUE;sh_compute_spatial((vsol+ilayer*shps_read+1),ivec,TRUE,&plm,data,verbose);
+      ivec=TRUE;
+      sh_compute_spatial((vsol+ilayer*shps_read+1),ivec,TRUE,&plm,data,verbose);
       sh_print_spatial_data_to_stream((vsol+ilayer*shps_read+1),shps,data,TRUE,zlabel,stdout);
       break;
     case 3:
       if(verbose)
 	fprintf(stderr,"%s: printing v_r v_theta v_phi SHE at layer %i (depth: %g)\n",argv[0],ilayer,(double)zlabel);
-      ivec=FALSE;sh_compute_spatial((vsol+ilayer*shps_read),  ivec,TRUE,&plm,data,verbose); /* radial */
-      ivec=TRUE; sh_compute_spatial((vsol+ilayer*shps_read+1),ivec,TRUE,&plm,(data+npoints),verbose); /* theta,phi */
+      ivec=FALSE;
+      sh_compute_spatial((vsol+ilayer*shps_read),  ivec,TRUE,&plm,data,verbose); /* radial */
+      ivec=TRUE;
+      sh_compute_spatial((vsol+ilayer*shps_read+1),ivec,TRUE,&plm,(data+npoints),verbose); /* theta,phi */
       sh_print_spatial_data_to_stream((vsol+ilayer*shps_read),shps,data,TRUE,zlabel,stdout);
       break;
     case 4:
@@ -170,12 +176,15 @@ int main(int argc, char **argv)
       break;
     case 5:			/* compute all and store */
     case 6:
-      ivec=FALSE;sh_compute_spatial((vsol+ilayer*shps_read),  ivec,TRUE,&plm,(data+lc*ndata_all),verbose); /* radial */
-      ivec=TRUE; sh_compute_spatial((vsol+ilayer*shps_read+1),ivec,TRUE,&plm,(data+lc*ndata_all+npoints),verbose); /* theta,phi */
+      ivec=FALSE;
+      sh_compute_spatial((vsol+ilayer*shps_read),  ivec,TRUE,&plm,(data+lc*ndata_all),verbose); /* radial */
+      ivec=TRUE;
+      sh_compute_spatial((vsol+ilayer*shps_read+1),ivec,TRUE,&plm,(data+lc*ndata_all+npoints),verbose); /* theta,phi */
       if(read_dsol){
 	if(!shps_read_d)
 	  HC_ERROR("sh_extract_spatial","logic error");
-	ivec=FALSE;sh_compute_spatial((dsol+ilayer*shps_read_d),ivec,TRUE,&plm,(data+lc*ndata_all+npoints*shps),verbose); /* radial */
+	ivec=FALSE;
+	sh_compute_spatial((dsol+ilayer*shps_read_d),ivec,TRUE,&plm,(data+lc*ndata_all+npoints*shps),verbose); /* radial */
       }
       break;
     default:
@@ -191,19 +200,20 @@ int main(int argc, char **argv)
   free(plm);
   /*  */
   if((mode == 5)||(mode==6)){
-    /* 
+    /*
        print the already stored properties
     */
     if(shps != 3)HC_ERROR("hc_extract_spatial","shps has to be 3 for mode 5 and 6");
     /* convert */
-    hc_vecalloc(&xpos,model->nradp2 * ndata,"hc_extract_spatial"); 
+    hc_vecalloc(&xpos,model->nradp2 * ndata,"hc_extract_spatial");
     hc_vecalloc(&xvec,model->nradp2 * ndata,"hc_extract_spatial");
     if(read_dsol)
       hc_vecalloc(&xscalar,model->nradp2 * ndata_d,"hc_extract_spatial");
     for(i=0;i < npoints;i++){	/* loop through all points */
       /* lon lat coordinates */
       sh_get_coordinates((vsol+i1*3),i,&lon,&lat);
-      theta = LAT2THETA(lat);phi = LON2PHI(lon);
+      theta = LAT2THETA(lat);
+      phi = LON2PHI(lon);
       xtmp[0] = xtmp[1] = sin(theta);
       xtmp[0] *= cos(phi);	/* x */
       xtmp[1] *= sin(phi);	/* y */
@@ -225,7 +235,7 @@ int main(int argc, char **argv)
 	lonlatpv2cv_with_base(pvec,polar_base,(xvec+poff));
 	/* assign scalar fata if any */
 	for(j=0;j < shps_read_d;j++)
-	  xscalar[j * model->nradp2 * ndata_d + ilayer * npoints  + i] = 
+	  xscalar[j * model->nradp2 * ndata_d + ilayer * npoints  + i] =
 	    data[ilayer * ndata_all + npoints*(shps+j) + i];
       }
     }
@@ -233,10 +243,11 @@ int main(int argc, char **argv)
     /* print in VTK format */
     hc_print_vtk(stdout,xpos,xvec,npoints,model->nradp2,(mode==6),
 		 shps_read_d,xscalar,nlon,nlat);
-    free(xvec);free(xpos);
+    free(xvec);
+    free(xpos);
     if(shps_read_d)
       free(xscalar);
-    
+
   }else{
     free(data);
   }

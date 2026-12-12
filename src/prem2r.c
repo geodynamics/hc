@@ -1,11 +1,11 @@
 #include "hc.h"
-/* 
+/*
 
-read the PREM model and print density with depth, compute mass,
-gravity and pressure
+   read the PREM model and print density with depth, compute mass,
+   gravity and pressure
 
-this is a super sloppy routine and should not be used for any real
-work
+   this is a super sloppy routine and should not be used for any real
+   work
 
 */
 double fm(double ,double *, struct prem_model *);
@@ -24,7 +24,7 @@ int main(int argc,char **argv)
   prem_read_model(filename,prem,TRUE);
 
   dr=.00001;			/* in km */
-  
+
   drh=dr/2;
 
   rnd = old_r = old_mfac=0;
@@ -32,10 +32,10 @@ int main(int argc,char **argv)
   zp = (double *)malloc(sizeof(double));
   mp = (double *)malloc(sizeof(double));
   gp = (double *)malloc(sizeof(double));
-  
+
   n=0;
-  /* 
-     integrate mass and compute M(r) and g(r) 
+  /*
+     integrate mass and compute M(r) and g(r)
   */
   for(r=dr;r <= HC_RE_KM;r += dr){
     z = HC_RE_KM-r;
@@ -54,12 +54,12 @@ int main(int argc,char **argv)
     old_mfac = mfac;
   }
   zp[n] = z;mp[n] = m;
-  gp[n] = HC_CAPITAL_G * m/(r*r*1e6); 
+  gp[n] = HC_CAPITAL_G * m/(r*r*1e6);
   n++;
 
-  
+
   p = (double *)calloc(n,sizeof(double));
-  /* 
+  /*
      compute pressure from overburden, mid point method
   */
   for(i=n-2;i>=0;i--){
@@ -68,7 +68,7 @@ int main(int argc,char **argv)
     p[i] = p[i+1] + (gp[i]*rho + gp[i+1]*rho2)/2.*(zp[i]-zp[i+1])*1e3;
   }
 
-  
+
   for(i=0;i<n;i++){
     r = HC_RE_KM-zp[i];
     rnd = r/HC_RE_KM;
@@ -77,7 +77,7 @@ int main(int argc,char **argv)
     if(fabs(zp[i]-(int)zp[i]) < 0.01)
       fprintf(stdout,"%11g %11g %12.8e %12.8e %12.8e %12.8e\n",zp[i],r,rho,mp[i],gp[i],p[i]);
   }
-  
+
   free(mp);free(gp);free(p);free(zp);
   return 0;
 }

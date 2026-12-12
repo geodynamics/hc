@@ -1,8 +1,8 @@
-/* 
+/*
 
-propagator generation routines for hc_polsol part of HC code
+   propagator generation routines for hc_polsol part of HC code
 
-$Id: hc_propagator.c,v 1.1 2004/07/01 23:52:23 becker Exp $
+   $Id: hc_propagator.c,v 1.1 2004/07/01 23:52:23 becker Exp $
 
 */
 #include "hc.h"
@@ -47,9 +47,9 @@ void hc_evalpa(int l,HC_HIGH_PREC r1,HC_HIGH_PREC r2,HC_HIGH_PREC visc, HC_HIGH_
   lm1 = l - 1;
   lm2 = l - 2;
 
-  lpp = l * lp3 - 1;		
+  lpp = l * lp3 - 1;
   lmm = l * l - lp3;
-  
+
   lltp1 = l * lp1;
   lltp2 = l * lp2;
 
@@ -76,7 +76,7 @@ void hc_evalpa(int l,HC_HIGH_PREC r1,HC_HIGH_PREC r2,HC_HIGH_PREC visc, HC_HIGH_
   // DO INTEGER MULTIPLIES
 
   // FIRST, SET UP 16 'REFERENCE' ELEMENTS
-  
+
   np[0][2][0] = -lltp1;
   np[0][2][1] = -np[0][2][0];
   np[0][2][2] =  np[0][2][0];
@@ -96,18 +96,18 @@ void hc_evalpa(int l,HC_HIGH_PREC r1,HC_HIGH_PREC r2,HC_HIGH_PREC visc, HC_HIGH_
   np[3][2][1] =  lm1 * lp1;
   np[3][2][2] = -np[3][2][1];
   np[3][2][3] = -np[3][2][0];
- 
+
   //generate other elements
 
   for(i=0;i < 4;i++){
     np[i][0][0] =  np[i][2][0] * lp2;
     np[i][1][0] = -np[i][0][0] * l;
     np[i][3][0] = -np[i][2][0] * l;
-    
+
     np[i][0][1] = (np[i][2][1] * lpp) / lp1;
     np[i][1][1] = -np[i][2][1] * lp1 * lm1;
     np[i][3][1] = -np[i][2][1] * lm2;
-    
+
     np[i][0][2] = -np[i][2][2] * lm1;
     np[i][1][2] =  np[i][0][2] * lp1;
     np[i][3][2] =  np[i][2][2] * lp1;
@@ -115,10 +115,10 @@ void hc_evalpa(int l,HC_HIGH_PREC r1,HC_HIGH_PREC r2,HC_HIGH_PREC visc, HC_HIGH_
     np[i][0][3] =(-np[i][2][3] * lmm) / l;
     np[i][1][3] = -np[i][2][3] * lltp2;
     np[i][3][3] =  np[i][2][3] * lp3;
-    
+
   }
   //put IN COMMON FACTORS
-  
+
   for(os1=i=0;i < 4;i++,os1+=4){
     for(j=0;j<4;j++){
       os2 = os1 + j;
@@ -127,7 +127,7 @@ void hc_evalpa(int l,HC_HIGH_PREC r1,HC_HIGH_PREC r2,HC_HIGH_PREC visc, HC_HIGH_
 	p[os2] += ((HC_HIGH_PREC)(np[i][j][k])) * f[k];
     }
   }
-  
+
   // PUT IN VISCOSITIES
 
   p[0*4+2] /= v2;
@@ -141,11 +141,11 @@ void hc_evalpa(int l,HC_HIGH_PREC r1,HC_HIGH_PREC r2,HC_HIGH_PREC visc, HC_HIGH_
   p[3*4+1] *= v2;
 }
 
-void 
+void
 hc_evppot (l, ratio, ppot)
-int l;
-HC_HIGH_PREC ratio;
-HC_HIGH_PREC *ppot;
+     int l;
+     HC_HIGH_PREC ratio;
+     HC_HIGH_PREC *ppot;
 {
   //    ********************************************
   //    * THIS SUBROUTINE OBTAINS THE POTENTIALS   *
@@ -154,7 +154,7 @@ HC_HIGH_PREC *ppot;
   //    ********************************************
   //
   HC_HIGH_PREC  c,expf1,expf2,x,xp1;
-  
+
   //    PASSED PARAMETERS:  L: DEGREE,
   //       RATIO: R1 / R2 (R2>R1),
   //       PPOT: THE POTENTIALS PROPAGATOR [4]
@@ -164,7 +164,7 @@ HC_HIGH_PREC *ppot;
   //       EXPF2: (1/RATIO)**(L+1), EXP. FACTOR IN PPOT,
   //       X: DEGREE (L),
   //       XP1: X+1.
-  
+
   x = (HC_HIGH_PREC)l;
   c = 1.0 / (2.0 * x + 1.0);
   xp1 = x + 1.0;

@@ -1,11 +1,11 @@
 #include "hc.h"
-/* 
+/*
 
 
-extract part of a spherical harmonics solution of a HC run
+   extract part of a spherical harmonics solution of a HC run
 
 
-$Id: hc_extract_sh_layer.c,v 1.9 2006/01/22 01:11:34 becker Exp becker $
+   $Id: hc_extract_sh_layer.c,v 1.9 2006/01/22 01:11:34 becker Exp becker $
 
 
 */
@@ -19,9 +19,9 @@ int main(int argc, char **argv)
   HC_PREC fac[3] = {1.0,1.0,1.0};
   hc_boolean binary = TRUE, verbose = TRUE, short_format = FALSE;
 
-  
+
   hc_struc_init(&model);
-  /* 
+  /*
      deal with parameters
   */
   ilayer = 0;
@@ -63,14 +63,14 @@ int main(int argc, char **argv)
   }
   if(mode == 4)
     ilayer = -2;
-  /* 
+  /*
      read in solution
   */
   in = hc_fopen(argv[1],"r","hc_extract_sh_layer",argv[0]);
   shps_read = hc_read_sh_solution(model,&sol,in,binary,verbose);
   fclose(in);
   nsol = model->nradp2 * shps_read;
-  /* 
+  /*
      deal with selection
   */
   loop = 0;
@@ -86,14 +86,16 @@ int main(int argc, char **argv)
     exit(-1);
   }
   if(loop){
-    i1=0;i2=model->nradp2-1;
+    i1=0;
+    i2=model->nradp2-1;
     if(short_format)
       printf("%i\n",model->nradp2);
   }else{
-    i1=ilayer-1;i2 = i1;
+    i1=ilayer-1;
+    i2 = i1;
   }
-  /* 
-     detect number of expansions 
+  /*
+     detect number of expansions
   */
   if((mode == 1)||(mode == 5)||(mode == 6))
     shps = 1;
@@ -106,11 +108,11 @@ int main(int argc, char **argv)
     fprintf(stderr,"%s: solution file only had %i expansions, mode %i requests %i\n",
 	    argv[0],shps_read,mode,shps);
     exit(-1);
-    
+
   }
   for(ilayer=i1;ilayer <= i2;ilayer++){
-    /* 
-       output 
+    /*
+       output
     */
     if(mode != 4){
       /* SH header */
@@ -159,7 +161,7 @@ int main(int argc, char **argv)
 		argv[0],ilayer,(double)HC_Z_DEPTH(model->r[ilayer]));
       sh_print_coefficients_to_stream((sol+ilayer*shps_read+2),shps,stdout,fac,FALSE,verbose);
       break;
- 
+
     default:
       fprintf(stderr,"%s: error, mode %i undefined\n",argv[0],mode);
       exit(-1);

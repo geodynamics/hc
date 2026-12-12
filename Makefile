@@ -36,7 +36,9 @@ BDIR = $(prefix)bin$(suffix)
 # VPATH, so the rules below can keep referring to the plain file names
 #
 SDIR = src
-VPATH = $(SDIR)
+# sources are in src/ (solver), src/sh/ (spherical harmonics), src/plates/
+# (plate motions), and src/ggrd/ (GMT grid interface)
+VPATH = $(SDIR):$(SDIR)/sh:$(SDIR)/plates:$(SDIR)/ggrd
 #
 OINCS = hc.h hc_filenames.h sh.h hc_constants.h
 #
@@ -66,7 +68,7 @@ RICK_DEFINES =  -DNO_RICK_FORTRAN
 
 RICK_OBJS = $(ODIR)/rick_sh_c.o $(ODIR)/rick_fft_c.o
 RICK_OBJS_DBG = $(ODIR)/rick_sh_c.dbg.o $(ODIR)/rick_fft_c.dbg.o
-RICK_INC_FLAGS = -I$(SDIR)
+RICK_INC_FLAGS = -I$(SDIR) -I$(SDIR)/sh -I$(SDIR)/plates -I$(SDIR)/ggrd
 RICK_INCS =  sh_rick_ftrn.h  sh_rick.h
 RICK_LIB = $(ODIR)/librick.a $(ODIR)/librick.dbg.a
 
@@ -227,7 +229,7 @@ $(BDIR)/sh_extract_layer: $(LIBS) $(INCS) $(PREM_OBJS) $(ODIR)/sh_extract_layer.
 	-lhc -lrick $(HEAL_LIBS_LINKLINE)  -lm $(LDFLAGS)
 
 $(BDIR)/print_gauss_lat: print_gauss_lat.c $(PREM_OBJS) 
-	$(CC) $(CFLAGS) $(PREM_OBJS) $(SDIR)/print_gauss_lat.c -o $(BDIR)/print_gauss_lat -lm $(INC_FLAGS) \
+	$(CC) $(CFLAGS) $(PREM_OBJS) $(SDIR)/sh/print_gauss_lat.c -o $(BDIR)/print_gauss_lat -lm $(INC_FLAGS) \
 	$(LIB_FLAGS)   -lrick -lhc $(LDFLAGS) -lm
 
 $(BDIR)/convert_bernhard_dens: convert_bernhard_dens.c
@@ -235,7 +237,7 @@ $(BDIR)/convert_bernhard_dens: convert_bernhard_dens.c
 	$(LIB_FLAGS)   -lrick -lhc $(LDFLAGS)
 
 $(BDIR)/rotvec2vel: rotvec2vel.c $(PREM_OBJS) 
-	$(CC) $(CFLAGS) $(SDIR)/rotvec2vel.c $(PREM_OBJS)  -o $(BDIR)/rotvec2vel  -lm $(LDFLAGS)
+	$(CC) $(CFLAGS) $(SDIR)/plates/rotvec2vel.c $(PREM_OBJS)  -o $(BDIR)/rotvec2vel  -lm $(LDFLAGS)
 
 $(BDIR)/prem2dsm: prem2dsm.c $(PREM_OBJS)
 	$(CC) $(PREM_DEFINES) $(SDIR)/prem2dsm.c $(PREM_OBJS) -o $(BDIR)/prem2dsm -lm  $(LDFLAGS)
@@ -269,15 +271,15 @@ $(BDIR)/test_fft: $(LIBS) $(INCS) $(ODIR)/test_fft.o
 		-lhc -lrick $(HEAL_LIBS_LINKLINE) -lm $(LDFLAGS) 
 
 $(BDIR)/ggrd_test: $(LIBS) $(GGRD_LIBS) $(GGRD_INCS) $(INCS) ggrd_test.c
-	$(CC) $(LIB_FLAGS) $(SDIR)/ggrd_test.c -o $(BDIR)/ggrd_test $(GGRD_DEFINES) \
+	$(CC) $(LIB_FLAGS) $(SDIR)/ggrd/ggrd_test.c -o $(BDIR)/ggrd_test $(GGRD_DEFINES) \
 		$(GGRD_LIBS_LINKLINE) -lhc -lrick -lm $(LDFLAGS) 
 
 $(BDIR)/grdinttester: $(GGRD_INCS) $(LIBS) $(GGRD_LIBS) $(INCS) grdinttester.c
-	$(CC) $(LIB_FLAGS) $(SDIR)/grdinttester.c $(GGRD_DEFINES) -o $(BDIR)/grdinttester \
+	$(CC) $(LIB_FLAGS) $(SDIR)/ggrd/grdinttester.c $(GGRD_DEFINES) -o $(BDIR)/grdinttester \
 		$(GGRD_LIBS_LINKLINE) -lhc -lrick -lm $(LDFLAGS) 
 
 $(BDIR)/grdgrd2correlation: $(GGRD_INCS) $(LIBS) $(GGRD_LIBS) $(INCS) grdgrd2correlation.c fitxyee_util.c correl_nr_util.c
-	$(CC) $(LIB_FLAGS) $(SDIR)/grdgrd2correlation.c    $(SDIR)/correl_nr_util.c $(INC_FLAGS) $(SDIR)/fitxyee_util.c $(GGRD_DEFINES) -o $(BDIR)/grdgrd2correlation \
+	$(CC) $(LIB_FLAGS) $(SDIR)/ggrd/grdgrd2correlation.c    $(SDIR)/ggrd/correl_nr_util.c $(INC_FLAGS) $(SDIR)/ggrd/fitxyee_util.c $(GGRD_DEFINES) -o $(BDIR)/grdgrd2correlation \
 		$(GGRD_LIBS_LINKLINE) -lhc -lrick -lm $(LDFLAGS) 
 
 # test of the Legendre functions and Gauss points of the Rick routines
@@ -306,13 +308,16 @@ $(BDIR)/hc_extract_spatial: $(LIBS) $(INCS) $(PREM_OBJS)  $(ODIR)/hc_extract_spa
 # C function prototyper, strip out GMT version dependent things, 
 # those are handled in other header
 #
+# the paths of the sources in src/ and its subdirectories
+proto_paths = $(foreach f,$(1),$(firstword $(wildcard $(SDIR)/$(f) $(SDIR)/*/$(f))))
+
 hc_auto_proto.h: 
-	cd $(SDIR); cproto  $(INC_FLAGS) $(DEFINES) -DGENERATE_PROTO  -f 2 -p $(C_SOURCES)  | \
-		grep -v "void main("  | grep -v "int main(" > hc_auto_proto.h
+	cproto  $(INC_FLAGS) $(DEFINES) -DGENERATE_PROTO  -f 2 -p $(call proto_paths,$(C_SOURCES))  | \
+		grep -v "void main("  | grep -v "int main(" > $(SDIR)/hc_auto_proto.h
 
 hc_ggrd_auto_proto.h: 
-	cd $(SDIR); cproto  $(INC_FLAGS) $(GGRD_DEFINES) $(DEFINES) -DGENERATE_PROTO  -f 2 -p $(GGRD_SRCS)  | \
-		grep -v "void main(" | grep -v "int main("   > hc_ggrd_auto_proto.h
+	cproto  $(INC_FLAGS) $(GGRD_DEFINES) $(DEFINES) -DGENERATE_PROTO  -f 2 -p $(call proto_paths,$(GGRD_SRCS))  | \
+		grep -v "void main(" | grep -v "int main("   > $(SDIR)/ggrd/hc_ggrd_auto_proto.h
 
 
 $(ODIR):
@@ -333,7 +338,7 @@ test_asan: all_no_gmt
 
 
 super_clean:
-	rm -f $(SDIR)/hc_auto_proto.h $(SDIR)/hc_ggrd_auto_proto.h $(ODIR)/*.o  $(ODIR)/*.a $(BDIR)/*
+	rm -f $(SDIR)/hc_auto_proto.h $(SDIR)/ggrd/hc_ggrd_auto_proto.h $(ODIR)/*.o  $(ODIR)/*.a $(BDIR)/*
 #
 # library
 #
@@ -385,41 +390,41 @@ $(ODIR)/hc_init.dbg.o: hc_init.c  $(INCS) $(PREM_INC)
 #
 $(ODIR)/ggrd_velinterpol.o: ggrd_velinterpol.c  $(INCS) $(GGRD_INCS)
 	$(CC) $(CFLAGS) $(INC_FLAGS) $(DEFINES) $(GGRD_DEFINES) \
-	-c $(SDIR)/ggrd_velinterpol.c -o $(ODIR)/ggrd_velinterpol.o
+	-c $(SDIR)/ggrd/ggrd_velinterpol.c -o $(ODIR)/ggrd_velinterpol.o
 $(ODIR)/ggrd_readgrds.o: ggrd_readgrds.c  $(INCS) $(GGRD_INCS)
 	$(CC) $(CFLAGS) $(INC_FLAGS) $(DEFINES) $(GGRD_DEFINES) \
-	-c $(SDIR)/ggrd_readgrds.c -o $(ODIR)/ggrd_readgrds.o
+	-c $(SDIR)/ggrd/ggrd_readgrds.c -o $(ODIR)/ggrd_readgrds.o
 $(ODIR)/ggrd_grdtrack_util.o: ggrd_grdtrack_util.c  $(INCS) $(GGRD_INCS)
 	$(CC) $(CFLAGS) $(INC_FLAGS) $(DEFINES) $(GGRD_DEFINES) \
-	-c $(SDIR)/ggrd_grdtrack_util.c -o $(ODIR)/ggrd_grdtrack_util.o
+	-c $(SDIR)/ggrd/ggrd_grdtrack_util.c -o $(ODIR)/ggrd_grdtrack_util.o
 $(ODIR)/sh_exp_ggrd.o: sh_exp_ggrd.c  $(INCS) $(GGRD_INCS)
 	$(CC) $(CFLAGS) $(INC_FLAGS) $(DEFINES) $(GGRD_DEFINES) \
-	-c $(SDIR)/sh_exp_ggrd.c -o $(ODIR)/sh_exp_ggrd.o
+	-c $(SDIR)/ggrd/sh_exp_ggrd.c -o $(ODIR)/sh_exp_ggrd.o
 $(ODIR)/sh_ana.o: sh_ana.c  $(INCS) $(GGRD_INCS)
 	$(CC) $(CFLAGS) $(INC_FLAGS) $(DEFINES) $(GGRD_DEFINES) \
-	-c $(SDIR)/sh_ana.c -o $(ODIR)/sh_ana.o
+	-c $(SDIR)/sh/sh_ana.c -o $(ODIR)/sh_ana.o
 $(ODIR)/sh_syn.o: sh_syn.c  $(INCS) $(GGRD_INCS)
 	$(CC) $(CFLAGS) $(INC_FLAGS) $(DEFINES) $(GGRD_DEFINES)  \
-	-c $(SDIR)/sh_syn.c -o $(ODIR)/sh_syn.o
+	-c $(SDIR)/sh/sh_syn.c -o $(ODIR)/sh_syn.o
 # debug version
 $(ODIR)/ggrd_velinterpol.dbg.o: ggrd_velinterpol.c  $(INCS) $(GGRD_INCS)
 	$(CC) $(CFLAGS_DEBUG) $(INC_FLAGS) $(DEFINES) $(GGRD_DEFINES) \
-	-c $(SDIR)/ggrd_velinterpol.c -o $(ODIR)/ggrd_velinterpol.dbg.o
+	-c $(SDIR)/ggrd/ggrd_velinterpol.c -o $(ODIR)/ggrd_velinterpol.dbg.o
 $(ODIR)/ggrd_readgrds.dbg.o: ggrd_readgrds.c  $(INCS) $(GGRD_INCS)
 	$(CC) $(CFLAGS_DEBUG) $(INC_FLAGS) $(DEFINES) $(GGRD_DEFINES) \
-	-c $(SDIR)/ggrd_readgrds.c -o $(ODIR)/ggrd_readgrds.dbg.o
+	-c $(SDIR)/ggrd/ggrd_readgrds.c -o $(ODIR)/ggrd_readgrds.dbg.o
 $(ODIR)/ggrd_grdtrack_util.dbg.o: ggrd_grdtrack_util.c  $(INCS) $(GGRD_INCS)
 	$(CC) $(CFLAGS_DEBUG) $(INC_FLAGS) $(DEFINES) $(GGRD_DEFINES) \
-	-c $(SDIR)/ggrd_grdtrack_util.c -o $(ODIR)/ggrd_grdtrack_util.dbg.o
+	-c $(SDIR)/ggrd/ggrd_grdtrack_util.c -o $(ODIR)/ggrd_grdtrack_util.dbg.o
 $(ODIR)/sh_exp_ggrd.dbg.o: sh_exp_ggrd.c  $(INCS) $(GGRD_INCS)
 	$(CC) $(CFLAGS_DEBUG) $(INC_FLAGS) $(DEFINES) $(GGRD_DEFINES) \
-	-c $(SDIR)/sh_exp_ggrd.c -o $(ODIR)/sh_exp_ggrd.dbg.o
+	-c $(SDIR)/ggrd/sh_exp_ggrd.c -o $(ODIR)/sh_exp_ggrd.dbg.o
 $(ODIR)/sh_ana.dbg.o: sh_ana.c  $(INCS) $(GGRD_INCS)
 	$(CC) $(CFLAGS_DEBUG) $(INC_FLAGS) $(DEFINES) $(GGRD_DEFINES) \
-	-c $(SDIR)/sh_ana.c -o $(ODIR)/sh_ana.dbg.o
+	-c $(SDIR)/sh/sh_ana.c -o $(ODIR)/sh_ana.dbg.o
 $(ODIR)/sh_syn.dbg.o: sh_syn.c  $(INCS) $(GGRD_INCS)
 	$(CC) $(CFLAGS_DEBUG) $(INC_FLAGS) $(DEFINES) $(GGRD_DEFINES)  \
-	-c $(SDIR)/sh_syn.c -o $(ODIR)/sh_syn.dbg.o
+	-c $(SDIR)/sh/sh_syn.c -o $(ODIR)/sh_syn.dbg.o
 
 #
 # general rules

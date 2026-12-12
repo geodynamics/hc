@@ -1,20 +1,20 @@
 /*
 
-small linear algebra routines for the surface boundary condition
-solve in hc_polsol
+  small linear algebra routines for the surface boundary condition
+  solve in hc_polsol
 
-the system is at most 3 x 3. the matrix is stored as a[3][3], and n
-(2 or 3) selects the upper left n x n block
+  the system is at most 3 x 3. the matrix is stored as a[3][3], and n
+  (2 or 3) selects the upper left n x n block
 
-hc_ludcmp_3x3 replaces a by its LU decomposition with partial
-(row) pivoting, L has unit diagonal, and indx[] records the row
-permutation. hc_lubksb_3x3 then solves A x = b for a right hand side
-b, which is overwritten with the solution.
+  hc_ludcmp_3x3 replaces a by its LU decomposition with partial
+  (row) pivoting, L has unit diagonal, and indx[] records the row
+  permutation. hc_lubksb_3x3 then solves A x = b for a right hand side
+  b, which is overwritten with the solution.
 
-this is a plain implementation of Gaussian elimination with partial
-pivoting (e.g. Golub & van Loan, Matrix Computations, Alg. 3.4.1),
-it replaced an earlier version that was adapted from Numerical
-Recipes
+  this is a plain implementation of Gaussian elimination with partial
+  pivoting (e.g. Golub & van Loan, Matrix Computations, Alg. 3.4.1),
+  it replaced an earlier version that was adapted from Numerical
+  Recipes
 
 */
 #include "hc.h"
@@ -26,7 +26,7 @@ void hc_ludcmp_3x3(HC_PREC a[3][3],int n,int *indx)
 
   for(k=0;k < n;k++){
     /*
-       find the pivot row for column k
+      find the pivot row for column k
     */
     imax = k;
     big = fabs(a[k][k]);
@@ -50,7 +50,7 @@ void hc_ludcmp_3x3(HC_PREC a[3][3],int n,int *indx)
     }
     indx[k] = imax;
     /*
-       swap rows k and imax
+      swap rows k and imax
     */
     if(imax != k){
       for(j=0;j < n;j++){
@@ -60,8 +60,8 @@ void hc_ludcmp_3x3(HC_PREC a[3][3],int n,int *indx)
       }
     }
     /*
-       eliminate below the pivot, store the multipliers in the lower
-       triangle
+      eliminate below the pivot, store the multipliers in the lower
+      triangle
     */
     for(i=k+1;i < n;i++){
       fac = a[i][k] / a[k][k];
@@ -78,7 +78,7 @@ void hc_lubksb_3x3(HC_PREC a[3][3],int n,int *indx,HC_PREC *b)
   int i,j;
   HC_PREC tmp,sum;
   /*
-     apply the row permutation to b
+    apply the row permutation to b
   */
   for(i=0;i < n;i++){
     if(indx[i] != i){
@@ -88,7 +88,7 @@ void hc_lubksb_3x3(HC_PREC a[3][3],int n,int *indx,HC_PREC *b)
     }
   }
   /*
-     forward substitution, L y = P b, L has unit diagonal
+    forward substitution, L y = P b, L has unit diagonal
   */
   for(i=1;i < n;i++){
     sum = b[i];
@@ -98,7 +98,7 @@ void hc_lubksb_3x3(HC_PREC a[3][3],int n,int *indx,HC_PREC *b)
     b[i] = sum;
   }
   /*
-     back substitution, U x = y
+    back substitution, U x = y
   */
   for(i=n-1;i >= 0;i--){
     sum = b[i];
@@ -111,27 +111,27 @@ void hc_lubksb_3x3(HC_PREC a[3][3],int n,int *indx,HC_PREC *b)
 
 /*
 
-banded LU factorization with partial pivoting and the corresponding
-solve, for the multiple shooting poloidal solver (hc_polsol_ms.c)
+  banded LU factorization with partial pivoting and the corresponding
+  solve, for the multiple shooting poloidal solver (hc_polsol_ms.c)
 
-Claude (Anthropic) with Thorsten Becker, November 2026
+  Claude (Anthropic) with Thorsten Becker, November 2026
 
-the algorithm is the unblocked LAPACK dgbtf2/dgbtrs procedure
-(column by column: pivot search within the kl subdiagonals, row
-interchange over the kl+ku columns the pivot row can touch, scaling
-of the multipliers, rank one update of the trailing band), written
-from the textbook description.
+  the algorithm is the unblocked LAPACK dgbtf2/dgbtrs procedure
+  (column by column: pivot search within the kl subdiagonals, row
+  interchange over the kl+ku columns the pivot row can touch, scaling
+  of the multipliers, rank one update of the trailing band), written
+  from the textbook description.
 
-storage follows the LAPACK general band convention: the matrix A
-(n x n) with kl sub- and ku super-diagonals is kept in ab with
-leading dimension ldab = 2*kl+ku+1, column major, with
+  storage follows the LAPACK general band convention: the matrix A
+  (n x n) with kl sub- and ku super-diagonals is kept in ab with
+  leading dimension ldab = 2*kl+ku+1, column major, with
 
-   A(i,j) at ab[(kl+ku+i-j) + j*ldab]
+  A(i,j) at ab[(kl+ku+i-j) + j*ldab]
 
-the extra kl rows at the top of ab hold the fill-in from pivoting,
-and have to be zero on input (HC_BAND_INDEX gives the storage
-location). ipiv[n] returns the row interchanges. return value is 0
-on success, j+1 if the pivot in column j is zero.
+  the extra kl rows at the top of ab hold the fill-in from pivoting,
+  and have to be zero on input (HC_BAND_INDEX gives the storage
+  location). ipiv[n] returns the row interchanges. return value is 0
+  on success, j+1 if the pivot in column j is zero.
 
 */
 int hc_band_lu_factor(int n,int kl,int ku,HC_PREC *ab,int *ipiv)
@@ -146,7 +146,7 @@ int hc_band_lu_factor(int n,int kl,int ku,HC_PREC *ab,int *ipiv)
       km = n-1-j;
     }
     /*
-       pivot search in column j, rows j...j+km
+      pivot search in column j, rows j...j+km
     */
     jp = j;
     big = fabs(ab[HC_BAND_INDEX(j,j,kl,ku,ldab)]);
@@ -162,7 +162,7 @@ int hc_band_lu_factor(int n,int kl,int ku,HC_PREC *ab,int *ipiv)
       return j+1;
     }
     /*
-       the row interchange affects columns j...j+kl+ku
+      the row interchange affects columns j...j+kl+ku
     */
     cmax = j+kl+ku;
     if(cmax > n-1){
@@ -176,14 +176,14 @@ int hc_band_lu_factor(int n,int kl,int ku,HC_PREC *ab,int *ipiv)
       }
     }
     /*
-       multipliers
+      multipliers
     */
     fac = 1.0/ab[HC_BAND_INDEX(j,j,kl,ku,ldab)];
     for(i=j+1;i <= j+km;i++){
       ab[HC_BAND_INDEX(i,j,kl,ku,ldab)] *= fac;
     }
     /*
-       rank one update of the trailing band
+      rank one update of the trailing band
     */
     for(c=j+1;c <= cmax;c++){
       tmp = ab[HC_BAND_INDEX(j,c,kl,ku,ldab)];
@@ -197,8 +197,8 @@ int hc_band_lu_factor(int n,int kl,int ku,HC_PREC *ab,int *ipiv)
   return 0;
 }
 /*
-   solve A x = b given the factorization from hc_band_lu_factor, b is
-   overwritten with x
+  solve A x = b given the factorization from hc_band_lu_factor, b is
+  overwritten with x
 */
 void hc_band_lu_solve(int n,int kl,int ku,HC_PREC *ab,int *ipiv,HC_PREC *b)
 {
@@ -207,7 +207,7 @@ void hc_band_lu_solve(int n,int kl,int ku,HC_PREC *ab,int *ipiv,HC_PREC *b)
 
   ldab = 2*kl+ku+1;
   /*
-     forward: apply interchanges and L
+    forward: apply interchanges and L
   */
   for(j=0;j < n;j++){
     if(ipiv[j] != j){
@@ -224,7 +224,7 @@ void hc_band_lu_solve(int n,int kl,int ku,HC_PREC *ab,int *ipiv,HC_PREC *b)
     }
   }
   /*
-     backward: U, which has kl+ku super diagonals after pivoting
+    backward: U, which has kl+ku super diagonals after pivoting
   */
   for(j=n-1;j >= 0;j--){
     b[j] /= ab[HC_BAND_INDEX(j,j,kl,ku,ldab)];

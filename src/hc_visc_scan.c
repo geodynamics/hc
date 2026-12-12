@@ -1,5 +1,5 @@
 #include "hc.h"
-/* 
+/*
 
    implementation of Hager & O'Connell (1981) method of solving mantle
    circulation given internal density anomalies, only radially varying
@@ -15,8 +15,8 @@
    the geoid
 
    output viscosities are log10(eta/1e21), top to bottom
-   and three correlations: r_20, r_4-9, r_2-4 
-   
+   and three correlations: r_20, r_4-9, r_2-4
+
 */
 
 /* indices for arrays */
@@ -28,7 +28,7 @@
 
 int main(int argc, char **argv)
 {
-  struct hcs *model;		/* main structure, make sure to initialize with 
+  struct hcs *model;		/* main structure, make sure to initialize with
 				   zeroes */
   struct sh_lms *sol_spectral=NULL, *geoid = NULL;		/* solution expansions */
   struct sh_lms *pvel=NULL;					/* local plate velocity expansion */
@@ -38,26 +38,26 @@ int main(int argc, char **argv)
   hc_boolean vary_umlm = FALSE;
   HC_PREC dv_use,vl[HC_VSCAN_NLAYER_MAX][3],v[HC_VSCAN_NLAYER_MAX];			/*  for viscosity scans */
   strncpy(p->main_program_name,argv[0],HC_CHAR_LENGTH);
-  /* 
-     
-  
+  /*
+
+
      (1)
-  
+
      initialize the model structure, this is needed to initialize some
      of the default values before callign the parameter handling
      routine this call also involves initializing the hc parameter
      structure
-     
+
   */
   hc_struc_init(&model);
-  /* 
-  
+  /*
+
      (2)
      init parameters to default values
 
   */
   hc_init_parameters(p);
-  /* 
+  /*
 
      special options for this computation
 
@@ -65,11 +65,11 @@ int main(int argc, char **argv)
   p->solver_mode = HC_SOLVER_MODE_VISC_SCAN;
   p->visc_init_mode = HC_INIT_E_FOUR_LAYERS;
   p->compute_geoid = 1;		/* compute geoid at surface */
-  /* 
+  /*
      handle command line arguments
   */
   hc_handle_command_line(argc,argv,1,p);
-  
+
   fprintf(stderr,"%s: starting scan using reference %s, dv_ref: %g, nlayer: %i/%i, z_ulm: %g z_asth: %g\n",
 	  argv[0],p->ref_geoid_file,(double)p->vscan_dv,p->vscan_n,
 	  HC_VSCAN_NLAYER_MAX,
@@ -82,7 +82,7 @@ int main(int argc, char **argv)
     vary_umlm = TRUE;
   }
 
-  /* 
+  /*
 
      begin main program part
 
@@ -95,12 +95,12 @@ int main(int argc, char **argv)
   if(p->verbose)
     fprintf(stderr,"%s: starting main program\n",argv[0]);
 #endif
-  /* 
+  /*
 
      (3)
-  
+
      initialize all variables
-     
+
      - choose the internal spherical harmonics convention
      - assign constants
      - assign phase boundaries, if any
@@ -110,10 +110,10 @@ int main(int argc, char **argv)
 
   */
   hc_init_main(model,SH_RICK,p);
-  nsol = (model->nradp2) * 3;	/* 
-				   number of solutions (r,pol,tor) * (nlayer+2) 
+  nsol = (model->nradp2) * 3;	/*
+				   number of solutions (r,pol,tor) * (nlayer+2)
 
-				   total number of layers is nlayer +2, 
+				   total number of layers is nlayer +2,
 
 				   because CMB and surface are added
 				   to intermediate layers which are
@@ -127,16 +127,16 @@ int main(int argc, char **argv)
   else				/* max degree is determined by the
 				   plate velocities  */
     lmax = model->pvel.p[0].lmax;	/*  shouldn't be larger than that*/
-  /* 
-     make sure we have room for the plate velocities 
+  /*
+     make sure we have room for the plate velocities
   */
   sh_allocate_and_init(&pvel,2,lmax,model->sh_type,1,p->verbose,FALSE);
-  
+
   /* init done */
-  /* 
+  /*
      SOLUTION PART
   */
-  /* 
+  /*
      make room for the spectral solution on irregular grid
   */
   sh_allocate_and_init(&sol_spectral,nsol,lmax,model->sh_type,HC_VECTOR,
@@ -145,40 +145,50 @@ int main(int argc, char **argv)
   sh_allocate_and_init(&geoid,1,model->dens_anom[0].lmax,
 		       model->sh_type,HC_SCALAR,p->verbose,FALSE);
 
-    
+
   /* select plate velocity if not free slip */
   if(!p->free_slip)
     hc_select_pvel(p->pvel_time,&model->pvel,pvel,p->verbose);
-  
+
   /* parameter space log bounds */
   dv_use = p->vscan_dv;	/* don't modify */
-  
+
   switch(p->vscan_n){
   case 4:
-    /* 
-       
+    /*
+
        for layer case
 
-     */
+    */
     /* uniform "priors" */
-    vl[0][IVMIN]=  -p->vscan_em;vl[0][IVMAX]=p->vscan_em+1e-5;vl[0][IDV]=dv_use; /*   0..100
-											  layer
-											  log
-											  bounds
-											  and
-											  spacing */
-    vl[1][IVMIN]=  -p->vscan_em;vl[1][IVMAX]=p->vscan_em+1e-5;vl[1][IDV]=dv_use; /* 100..410 */
+    vl[0][IVMIN]=  -p->vscan_em;
+    vl[0][IVMAX]=p->vscan_em+1e-5;
+    vl[0][IDV]=dv_use; /*   0..100
+			    layer
+			    log
+			    bounds
+			    and
+			    spacing */
+    vl[1][IVMIN]=  -p->vscan_em;
+    vl[1][IVMAX]=p->vscan_em+1e-5;
+    vl[1][IDV]=dv_use; /* 100..410 */
     if(p->free_slip){
-      vl[2][IVMIN]=  0;vl[2][IVMAX]=0+1e-5;vl[2][IDV]=dv_use; /* for free
-								      slip, only relative
-								      viscosisites matter
-								      for correlation */
+      vl[2][IVMIN]=  0;
+      vl[2][IVMAX]=0+1e-5;
+      vl[2][IDV]=dv_use; /* for free
+			    slip, only relative
+			    viscosisites matter
+			    for correlation */
       fprintf(stderr,"%s: for free slip, we set upper mantle (layer 2) to unity (only relative viscosities matter)\n",argv[0]);
     }else{
-      vl[2][IVMIN]=  -p->vscan_em;vl[2][IVMAX]=p->vscan_em+1e-5;vl[2][IDV]=dv_use; /* need to actually
-											       loop 410 .660 */
+      vl[2][IVMIN]=  -p->vscan_em;
+      vl[2][IVMAX]=p->vscan_em+1e-5;
+      vl[2][IDV]=dv_use; /* need to actually
+			    loop 410 .660 */
     }
-    vl[3][IVMIN]=  -p->vscan_em;vl[3][IVMAX]=p->vscan_em+1e-5;vl[3][IDV]=dv_use; /* 660 ... 2871 */
+    vl[3][IVMIN]=  -p->vscan_em;
+    vl[3][IVMAX]=p->vscan_em+1e-5;
+    vl[3][IDV]=dv_use; /* 660 ... 2871 */
 
     /* loop */
     for(v[0]=vl[0][IVMIN];v[0] <= vl[0][IVMAX];v[0] += vl[0][IDV])
@@ -189,29 +199,37 @@ int main(int argc, char **argv)
     break;
   case 3:
     dv_use /= 3;		/* refine */
-    /* 
+    /*
 
        three layer case
 
     */
-    vl[0][IVMIN]=  -p->vscan_em;vl[0][IVMAX]=p->vscan_em+1e-5;vl[0][IDV]=dv_use; /*   0..100
-											       layer
-											       log
-											       bounds
-											       and
-											       spacing */
+    vl[0][IVMIN]=  -p->vscan_em;
+    vl[0][IVMAX]=p->vscan_em+1e-5;
+    vl[0][IDV]=dv_use; /*   0..100
+			    layer
+			    log
+			    bounds
+			    and
+			    spacing */
     /* vl[1] will be same as vl[2] */
     if(p->free_slip){
-      vl[2][IVMIN]=  0;vl[2][IVMAX]=0+1e-5;vl[2][IDV]=dv_use; /* for free
-								      slip, only relative
-								      viscosisites matter
-								      for correlation */
+      vl[2][IVMIN]=  0;
+      vl[2][IVMAX]=0+1e-5;
+      vl[2][IDV]=dv_use; /* for free
+			    slip, only relative
+			    viscosisites matter
+			    for correlation */
       fprintf(stderr,"%s: for free slip, we set upper mantle (layer 2) to unity (only relative viscosities matter)\n",argv[0]);
     }else{
-      vl[2][IVMIN]=  -p->vscan_em;vl[2][IVMAX]=p->vscan_em+1e-5;vl[2][IDV]=dv_use; /* need to actually
-											       loop 410 .660 */
+      vl[2][IVMIN]=  -p->vscan_em;
+      vl[2][IVMAX]=p->vscan_em+1e-5;
+      vl[2][IDV]=dv_use; /* need to actually
+			    loop 410 .660 */
     }
-    vl[3][IVMIN]=  -p->vscan_em;vl[3][IVMAX]=p->vscan_em+1e-5;vl[3][IDV]=dv_use; /* 660 ... 2871 */
+    vl[3][IVMIN]=  -p->vscan_em;
+    vl[3][IVMAX]=p->vscan_em+1e-5;
+    vl[3][IDV]=dv_use; /* 660 ... 2871 */
     /* loop */
     for(v[0]=vl[0][IVMIN];v[0] <= vl[0][IVMAX];v[0] += vl[0][IDV])
       for(v[2]=vl[2][IVMIN];v[2] <= vl[2][IVMAX];v[2] += vl[2][IDV]){
@@ -221,29 +239,35 @@ int main(int argc, char **argv)
       }
     break;
   case 2:
-    /* 
+    /*
        two layer case
 
-       vl[0] and vl[1] will be same as vl[2] 
+       vl[0] and vl[1] will be same as vl[2]
 
     */
     dv_use /= 10;		/* finer */
     if(p->free_slip){
-      vl[2][IVMIN]=  0;vl[2][IVMAX]=0+1e-5;vl[2][IDV]=dv_use; /* for
-								      free
-								      slip,
-								      only
-								      relative
-								      viscosisites
-								      matter
-								      for
-								      correlation */
+      vl[2][IVMIN]=  0;
+      vl[2][IVMAX]=0+1e-5;
+      vl[2][IDV]=dv_use; /* for
+			    free
+			    slip,
+			    only
+			    relative
+			    viscosisites
+			    matter
+			    for
+			    correlation */
       fprintf(stderr,"%s: for free slip, we set upper mantle (layer 2) to unity (only relative viscosities matter)\n",argv[0]);
     }else{
-      vl[2][IVMIN]=  -p->vscan_em;vl[2][IVMAX]=p->vscan_em+1e-5;vl[2][IDV]=dv_use; /* need to actually
-											       loop 410 .660 */
+      vl[2][IVMIN]=  -p->vscan_em;
+      vl[2][IVMAX]=p->vscan_em+1e-5;
+      vl[2][IDV]=dv_use; /* need to actually
+			    loop 410 .660 */
     }
-    vl[3][IVMIN]=  -p->vscan_em;vl[3][IVMAX]=p->vscan_em+1e-5;vl[3][IDV]=dv_use; /* 660 ... 2871 */
+    vl[3][IVMIN]=  -p->vscan_em;
+    vl[3][IVMAX]=p->vscan_em+1e-5;
+    vl[3][IDV]=dv_use; /* 660 ... 2871 */
     /* loop */
     for(v[2]=vl[2][IVMIN];v[2] <= vl[2][IVMAX];v[2] += vl[2][IDV]){
       v[0] = v[1] = v[2];
@@ -256,11 +280,11 @@ int main(int argc, char **argv)
     exit(-1);
     break;
   }
-  
+
   /*
-    
+
     free memory
-    
+
   */
   sh_free_expansion(sol_spectral,nsol);
   /* local copies of plate velocities */
@@ -274,10 +298,10 @@ int main(int argc, char **argv)
 }
 
 
-/* 
+/*
    print out a four layer viscosity structure geoid correlation suite,
    or additionally scan through the upper/lower mantle depths
- */
+*/
 void visc_scan_out (v, geoid, sol_spectral, pvel, p, model, solved, vary_umlm)
      HC_PREC *v;
      struct sh_lms *geoid;
@@ -303,7 +327,7 @@ void visc_scan_out (v, geoid, sol_spectral, pvel, p, model, solved, vary_umlm)
       /* overwrite 660 as first non CMB boundary from the bottom */
       p->rlayer[0] = HC_ND_RADIUS(r660);
       /* print viscosities of 0...100, 100...410, 410 ... 660 and
-	 660...2871 layer in log space */ 
+	 660...2871 layer in log space */
       fprintf(stdout,"%14.7e %14.7e %14.7e %14.7e\t",
 	      (double)v[0],(double)v[1],(double)v[2],(double)v[3]);
       hc_calc_geoid_corr_four_layer(v,geoid,sol_spectral,pvel,p,model,solved,corr,&rms);

@@ -1,13 +1,13 @@
 #include "hc.h"
 
-/* 
+/*
 
-miscellaneous functions for allocating arrays, copying arrays, opening
-file streams, the like
+   miscellaneous functions for allocating arrays, copying arrays, opening
+   file streams, the like
 
 
 
-Who messed with all the function declations??!
+   Who messed with all the function declations??!
 
 
 */
@@ -22,33 +22,33 @@ void hc_hvecalloc(HC_HIGH_PREC **x,int n,char *message)
     HC_MEMERROR(message);
 }
 /* double */
-void 
+void
 hc_dvecalloc (x, n, message)
-double **x;
-int n;
-char *message;
+     double **x;
+     int n;
+     char *message;
 {
   *x = (double *)malloc(sizeof(double)*(size_t)n);
   if(! (*x))
     HC_MEMERROR(message);
 }
 /* single prec vector allocation */
-void 
+void
 hc_svecalloc (x, n, message)
-float **x;
-int n;
-char *message;
+     float **x;
+     int n;
+     char *message;
 {
   *x = (float *)malloc(sizeof(float)*(size_t)n);
   if(! (*x))
     HC_MEMERROR(message);
 }
 /* integer vector allocation */
-void 
+void
 hc_ivecalloc (x, n, message)
-int **x;
-int n;
-char *message;
+     int **x;
+     int n;
+     char *message;
 {
   *x = (int *)malloc(sizeof(int)*(size_t)n);
   if(! (*x))
@@ -57,7 +57,7 @@ char *message;
 
 
 /* general floating point vector allocation */
-void 
+void
 hc_vecalloc (x, n, message)
      HC_PREC **x;
      int n;
@@ -68,7 +68,7 @@ hc_vecalloc (x, n, message)
     HC_MEMERROR(message);
 }
 /* single prec complex vector allocation */
-void 
+void
 hc_scmplx_vecalloc (x, n, message)
      struct hc_scmplx **x;
      int n;
@@ -79,7 +79,7 @@ hc_scmplx_vecalloc (x, n, message)
     HC_MEMERROR(message);
 }
 /* single vector reallocation */
-void 
+void
 hc_svecrealloc (x, n, message)
      float **x;
      int n;
@@ -90,18 +90,18 @@ hc_svecrealloc (x, n, message)
     HC_MEMERROR(message);
 }
 /* HC_HIGH_PREC vector reallocation */
-void 
+void
 hc_dvecrealloc (x, n, message)
-HC_HIGH_PREC **x;
-int n;
-char *message;
+     HC_HIGH_PREC **x;
+     int n;
+     char *message;
 {
   *x = (HC_HIGH_PREC *)realloc(*x,sizeof(HC_HIGH_PREC)*(size_t)n);
   if(!(*x))
     HC_MEMERROR(message);
 }
 /* general version */
-void 
+void
 hc_vecrealloc (x, n, message)
      HC_PREC **x;
      int n;
@@ -111,14 +111,14 @@ hc_vecrealloc (x, n, message)
   if(!(*x))
     HC_MEMERROR(message);
 }
-/* 
+/*
    sqrt(sum(squared diff)) between [n] vectors a and b
 */
-float 
+float
 hc_vec_rms_diff (a, b, n)
-HC_PREC *a;
-HC_PREC *b;
-int n;
+     HC_PREC *a;
+     HC_PREC *b;
+     int n;
 {
   int i;
   HC_PREC sum=0.0,tmp;
@@ -128,7 +128,7 @@ int n;
   }
   return sqrt(sum/n);
 }
-float 
+float
 hc_vec_rms (a, n)
      HC_PREC *a;
      int n;
@@ -141,7 +141,7 @@ hc_vec_rms (a, n)
   return sqrt(sum/n);
 }
 /* a[n] = b[n], single precision version */
-void 
+void
 hc_a_equals_b_svector (a, b, n)
      float *a;
      float *b;
@@ -150,19 +150,19 @@ hc_a_equals_b_svector (a, b, n)
   memcpy(a,b,sizeof(float)*n);
 }
 /* general version */
-void 
+void
 hc_a_equals_b_vector (a, b, n)
-HC_PREC *a;
-HC_PREC *b;
-int n;
+     HC_PREC *a;
+     HC_PREC *b;
+     int n;
 {
   memcpy(a,b,sizeof(HC_PREC)*n);
 }
 /* compute the mean of a single precision vector */
-float 
+float
 hc_mean_svec (x, n)
-float *x;
-int n;
+     float *x;
+     int n;
 {
   float sum=0.0;
   int i;
@@ -173,7 +173,7 @@ int n;
   return sum;
 }
 /* compute the mean of a vector */
-HC_PREC 
+HC_PREC
 hc_mean_vec (x, n)
      HC_PREC *x;
      int n;
@@ -205,13 +205,13 @@ void hc_zero_lvector (x, n)
   for(i=0;i<n;i++)
     x[i] = FALSE;
 }
-/* 
+/*
 
-assign floating point formats to a string as used by sscanf 
-of fscanf
+   assign floating point formats to a string as used by sscanf
+   of fscanf
 
-if append is TRUE, will add a format string, else will create 
-anew 
+   if append is TRUE, will add a format string, else will create
+   anew
 
 */
 void hc_get_flt_frmt_string (string, n, append)
@@ -275,11 +275,11 @@ hc_boolean hc_toggle_boolean (variable)
 // check, if we can read a value for the option flag in a chain of command line
 // arguments
 //
-void 
+void
 hc_advance_argument (i, argc, argv)
-int *i;
-int argc;
-char **argv;
+     int *i;
+     int argc;
+     char **argv;
 {
   if(argc <= *i + 1){// no arguments left
     fprintf(stderr,"%s: input parameters: error: option \"%s\" needs a value\n",
@@ -289,14 +289,14 @@ char **argv;
   *i += 1;
 }
 
-/* 
+/*
    compute the correlation between two scalar fields
    mode 0 : full correlation
-        1 : up to 20, and between 4...9
-        2 : up to 20, and between 4...9, and between 2...4
+   1 : up to 20, and between 4...9
+   2 : up to 20, and between 4...9, and between 2...4
 
-	Pearson, linear correlation
- */
+   Pearson, linear correlation
+*/
 void hc_compute_correlation (g1, g2, c, mode, verbose)
      struct sh_lms *g1;
      struct sh_lms *g2;
@@ -311,7 +311,7 @@ void hc_compute_correlation (g1, g2, c, mode, verbose)
   case 0:			/* 1...LMAX */
     if(verbose)
       fprintf(stderr,"hc_compute_correlation: computing 1...%i\n",lmaxg);
-    c[0] = sh_correlation_per_degree(g1,g2,1,lmaxg);    
+    c[0] = sh_correlation_per_degree(g1,g2,1,lmaxg);
     break;
   case 1:			/* 1...20 and 4..9 correlations */
     lmaxg = HC_MIN(20,lmaxg);
@@ -334,13 +334,13 @@ void hc_compute_correlation (g1, g2, c, mode, verbose)
   }
 }
 
-/* 
-   convert polar vector in r,theta,phi format to cartesian 
-   vector x 
+/*
+   convert polar vector in r,theta,phi format to cartesian
+   vector x
 
 */
 
-void 
+void
 lonlatpv2cv (lon, lat, polar_vec, cart_vec)
      HC_PREC lon;
      float lat;
@@ -353,7 +353,7 @@ lonlatpv2cv (lon, lat, polar_vec, cart_vec)
   thetaphipv2cv(theta,phi,polar_vec,cart_vec);
 }
 /* theta, phi version */
-void 
+void
 thetaphipv2cv (theta, phi, polar_vec, cart_vec)
      HC_PREC theta;
      float phi;
@@ -365,7 +365,7 @@ thetaphipv2cv (theta, phi, polar_vec, cart_vec)
   lonlatpv2cv_with_base(polar_vec,polar_base,cart_vec);
 }
 
-void 
+void
 lonlatpv2cv_with_base (polar_vec, polar_base, cart_vec)
      HC_PREC *polar_vec;
      HC_HIGH_PREC *polar_base;
@@ -379,16 +379,18 @@ lonlatpv2cv_with_base (polar_vec, polar_base, cart_vec)
     cart_vec[i] += polar_base[6+i] * polar_vec[2];
   }
 }
-void 
+void
 calc_polar_base_at_theta_phi (theta, phi, polar_base)
-HC_PREC theta;
-HC_PREC phi;
-HC_HIGH_PREC *polar_base;
+     HC_PREC theta;
+     HC_PREC phi;
+     HC_HIGH_PREC *polar_base;
 {
   HC_HIGH_PREC cp,sp,ct,st;
   // base vecs
-  ct=cos((HC_HIGH_PREC)theta);cp=cos((HC_HIGH_PREC)phi);
-  st=sin((HC_HIGH_PREC)theta);sp=sin((HC_HIGH_PREC)phi);
+  ct=cos((HC_HIGH_PREC)theta);
+  cp=cos((HC_HIGH_PREC)phi);
+  st=sin((HC_HIGH_PREC)theta);
+  sp=sin((HC_HIGH_PREC)phi);
   //
   polar_base[0]= st * cp;
   polar_base[1]= st * sp;
@@ -402,22 +404,22 @@ HC_HIGH_PREC *polar_base;
   polar_base[7]=  cp;
   polar_base[8]= 0.0;
 }
-/* 
+/*
 
    given a sorted vector y (y0<y1<...<yn-1) with n elements, return
    the weights f1 for element i1 and weight f2 for element i2 such
    that the interpolation is at y1
 
- */
-void 
+*/
+void
 hc_linear_interpolate (y, n, y1, i1, i2, f1, f2)
-HC_PREC *y;
-int n;
-HC_PREC y1;
-int *i1;
-int *i2;
-HC_PREC *f1;
-HC_PREC *f2;
+     HC_PREC *y;
+     int n;
+     HC_PREC y1;
+     int *i1;
+     int *i2;
+     HC_PREC *f1;
+     HC_PREC *f2;
 {
   int n1;
   n1 = n-1;

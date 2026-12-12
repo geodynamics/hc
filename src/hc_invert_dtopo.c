@@ -1,5 +1,5 @@
 #include "hc.h"
-/* 
+/*
 
    implementation of Hager & O'Connell (1981) method of solving mantle
    circulation given internal density anomalies, only radially varying
@@ -18,7 +18,7 @@
 
 int main(int argc, char **argv)
 {
-  struct hcs *model;		/* main structure, make sure to initialize with 
+  struct hcs *model;		/* main structure, make sure to initialize with
 				   zeroes */
   struct sh_lms *sol_spectral=NULL, *geoid = NULL, *dtopo = NULL;	/* solution expansions */
   struct sh_lms *pvel=NULL;					/* local plate velocity expansion */
@@ -28,7 +28,7 @@ int main(int argc, char **argv)
   hc_struc_init(&model);
   hc_init_parameters(p);
 
-  /* 
+  /*
 
      special options for this computation
 
@@ -40,20 +40,20 @@ int main(int argc, char **argv)
   p->verbose = 1;
 
 
-  /* 
+  /*
      handle other command line arguments
   */
   hc_handle_command_line(argc,argv,3,p);
 
   fprintf(stderr,"%s: using %s for dyn topo and %s for geoid\n",
 	  argv[0],p->ref_dtopo_file,p->ref_geoid_file);
-  /* 
+  /*
 
      begin main program part
 
   */
   hc_init_main(model,SH_RICK,p);
-  nsol = (model->nradp2) * 3;	
+  nsol = (model->nradp2) * 3;
   if(p->free_slip)		/* maximum degree is determined by the
 				   density expansion  */
     lmax = model->dens_anom[0].lmax;
@@ -69,7 +69,7 @@ int main(int argc, char **argv)
   if(!p->free_slip)
     hc_select_pvel(p->pvel_time,&model->pvel,pvel,p->verbose);
 
-  /* 
+  /*
 
 
    */
@@ -98,7 +98,7 @@ int main(int argc, char **argv)
     solved++;
   }
   /*
-     
+
     free memory
 
   */
@@ -112,4 +112,3 @@ int main(int argc, char **argv)
   hc_struc_free(&model);
   return 0;
 }
-
