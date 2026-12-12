@@ -1,4 +1,18 @@
 #include "hc.h"
+/* exponent step of the extended range Legendre recursion, see rick_plmbar1 */
+#define RICK_PLM_EXP 480
+/*
+   synthesis and analysis kernels for the latitudes i0 <= i < i1 of
+   the Gauss grid, with the Legendre functions of latitude i at
+   plm + i*plm_stride (plm_stride = lmsize for all latitudes stored,
+   0 for a buffer holding only the current latitude)
+*/
+static void rick_shc2d_rows(SH_RICK_PREC *, SH_RICK_PREC *, int, SH_RICK_PREC *,
+			    SH_RICK_PREC *, int, SH_RICK_PREC *, SH_RICK_PREC *,
+			    struct rick_module *, int, int, int);
+static void rick_shd2c_rows(SH_RICK_PREC *, SH_RICK_PREC *, int, SH_RICK_PREC *,
+			    SH_RICK_PREC *, int, SH_RICK_PREC *, SH_RICK_PREC *,
+			    struct rick_module *, int, int, int, int);
 
 /* //
 // compute Legendre function (l,m) evaluated on nlat points 
@@ -113,29 +127,29 @@ struct rick_module *rick;
   // input: lmax,ivec
   // local
   SH_RICK_PREC *plm,*dplm;
+  int i;
   if(!rick->initialized){
     fprintf(stderr,"rick_shc2d: error: initialize first\n");
     exit(-1);
   }
-  // compute the Plm first
   if(lmax != rick->nlat-1){
     fprintf(stderr,"rick_shc2d: error: lmax mismatch: nlat: %i lmax: %i\n",
 	    rick->nlat,lmax);
     exit(-1);
   }
-  /* allocate memory */
-  rick_vecalloc(&plm,rick->nlat*rick->lmsize,"rick_shc2d: mem 1");
+  /*
+     Legendre functions for one latitude at a time, so that the memory
+     needed scales with lmax^2 rather than lmax^3 (12/2026)
+  */
+  rick_vecalloc(&plm,rick->lmsize,"rick_shc2d: mem 1");
   if(ivec)
-    rick_vecalloc(&dplm,rick->nlat*rick->lmsize,"rick_shc2d: mem 2");
-  //
-  // compute the Plm first
-  rick_compute_allplm(lmax,ivec,plm,dplm,rick);
-
-  //
-  // call the precomputed subroutine
-  rick_shc2d_pre(cslm,dslm,lmax,plm,dplm,ivec,rdatax,rdatay,rick);
-
-  /* free legendre functions if not needed */
+    rick_vecalloc(&dplm,rick->lmsize,"rick_shc2d: mem 2");
+  else
+    dplm = plm;
+  for(i=0;i < rick->nlat;i++){
+    rick_plmbar1(plm,dplm,ivec,lmax,rick->gauss_z[i],rick);
+    rick_shc2d_rows(cslm,dslm,lmax,plm,dplm,ivec,rdatax,rdatay,rick,i,i+1,0);
+  }
   free(plm);
   if(ivec)
     free(dplm);
@@ -161,23 +175,31 @@ int nphi;
 hc_boolean save_sincos_fac;
 {
   SH_RICK_PREC *plm,*dplm;
+  int i;
   if(!rick->initialized){
-    fprintf(stderr,"rick_shc2d: error: initialize first\n");
+    fprintf(stderr,"rick_shc2d_reg: error: initialize first\n");
     exit(-1);
   }
-  /* allocate memory */
-  rick_vecalloc(&plm,ntheta*rick->lmsize,"rick_shc2d_reg: mem 1");
+  /*
+     Legendre functions for one latitude at a time, so that the memory
+     needed scales with lmax^2 rather than lmax^3 (12/2026); the sin/cos
+     factors of the longitudes are computed once
+  */
+  rick_vecalloc(&plm,rick->lmsize,"rick_shc2d_reg: mem 1");
   if(ivec)
-    rick_vecalloc(&dplm,ntheta*rick->lmsize,"rick_shc2d_reg: mem 2");
-  //
-  // compute the Plm first for all theta values
-  rick_compute_allplm_reg(lmax,ivec,plm,dplm,rick,theta,ntheta);
-  //
-  // call the precomputed subroutine
-  rick_shc2d_pre_reg(cslm,dslm,lmax,plm,dplm,ivec,rdatax,rdatay,rick,theta,ntheta,
-		     phi,nphi,save_sincos_fac);
-
-  /* free legendre functions if not needed */
+    rick_vecalloc(&dplm,rick->lmsize,"rick_shc2d_reg: mem 2");
+  else
+    dplm = plm;
+  if(!save_sincos_fac)
+    rick->sin_cos_saved = FALSE;	/* compute them for these phi */
+  for(i=0;i < ntheta;i++){
+    rick_plmbar1(plm,dplm,ivec,lmax,cos(theta[i]),rick);
+    rick_shc2d_pre_reg(cslm,dslm,lmax,plm,dplm,ivec,(rdatax+i*nphi),
+		       (ivec)?(rdatay+i*nphi):(rdatay),rick,(theta+i),1,
+		       phi,nphi,1);
+  }
+  if(!save_sincos_fac)
+    rick->sin_cos_saved = FALSE; /* do not keep them for other phi */
   free(plm);
   if(ivec)
     free(dplm);
@@ -199,6 +221,24 @@ int ivec;
 SH_RICK_PREC *rdatax;
 SH_RICK_PREC *rdatay;
 struct rick_module *rick;
+{
+  /* all latitudes, with the Legendre functions of all latitudes in plm */
+  rick_shc2d_rows(cslm,dslm,lmax,plm,dplm,ivec,rdatax,rdatay,rick,
+		  0,rick->nlat,rick->lmsize);
+}
+static void rick_shc2d_rows (cslm, dslm, lmax, plm, dplm, ivec, rdatax, rdatay, rick, i0, i1, plm_stride)
+SH_RICK_PREC *cslm;
+SH_RICK_PREC *dslm;
+int lmax;
+SH_RICK_PREC *plm;
+SH_RICK_PREC *dplm;
+int ivec;
+SH_RICK_PREC *rdatax;
+SH_RICK_PREC *rdatay;
+struct rick_module *rick;
+int i0;
+int i1;
+int plm_stride;
 {
   /* //
   // Legendre functions are precomputed
@@ -231,11 +271,11 @@ struct rick_module *rick;
   if(ivec)
     rick_vecalloc(&valuey,nlon2,"rick_shc2d_pre 2");
   
-  for (i=0;i < rick->nlat; i++) {	
+  for (i=i0;i < i1; i++) {
     /*  
 	loop through latitudes 
     */
-    oplm = i * rick->lmsize;        /*  offset for Plm array. (changed indices TWB) */
+    oplm = i * plm_stride;        /*  offset for Plm array. (changed indices TWB) */
     ios1 = i * rick->nlon;        /* offset for data array */
     if(!ivec){          
       /* 
@@ -673,10 +713,7 @@ struct rick_module *rick;
   //
   // local
   SH_RICK_PREC *plm,*dplm;
-  /* allocate memory */
-  rick_vecalloc(&plm,rick->nlat*rick->lmsize,"rick_shd2c: mem 1");
-  rick_vecalloc(&dplm,rick->nlat*rick->lmsize,"rick_shd2c: mem 2");
-  // check
+  int i;
   if(!rick->initialized){
     fprintf(stderr,"rick_shd2c: error: initialize first\n");
     exit(-1);
@@ -686,13 +723,18 @@ struct rick_module *rick;
 	    rick->nlat,lmax);
     exit(-1);
   }
-  
-  // compute the Plm first
-  rick_compute_allplm(lmax,ivec,plm,dplm,rick);
-  //
-  // call the precomputed version
-  rick_shd2c_pre(rdatax,rdatay,lmax,plm,dplm,ivec,cslm,dslm,rick);
-  /* free legendre functions if not needed */
+  /*
+     Legendre functions for one latitude at a time, so that the memory
+     needed scales with lmax^2 rather than lmax^3 (12/2026); the
+     contributions of the latitudes are summed
+  */
+  rick_vecalloc(&plm,rick->lmsize,"rick_shd2c: mem 1");
+  rick_vecalloc(&dplm,rick->lmsize,"rick_shd2c: mem 2");
+  for(i=0;i < rick->nlat;i++){
+    rick_plmbar1(plm,dplm,ivec,lmax,rick->gauss_z[i],rick);
+    rick_shd2c_rows(rdatax,rdatay,lmax,plm,dplm,ivec,cslm,dslm,rick,
+		    i,i+1,0,(i == 0));
+  }
   free(plm);
   free(dplm);
 }
@@ -711,6 +753,25 @@ int ivec;
 SH_RICK_PREC *cslm;
 SH_RICK_PREC *dslm;
 struct rick_module *rick;
+{
+  /* all latitudes, with the Legendre functions of all latitudes in plm */
+  rick_shd2c_rows(rdatax,rdatay,lmax,plm,dplm,ivec,cslm,dslm,rick,
+		  0,rick->nlat,rick->lmsize,1);
+}
+static void rick_shd2c_rows (rdatax, rdatay, lmax, plm, dplm, ivec, cslm, dslm, rick, i0, i1, plm_stride, zero)
+SH_RICK_PREC *rdatax;
+SH_RICK_PREC *rdatay;
+int lmax;
+SH_RICK_PREC *plm;
+SH_RICK_PREC *dplm;
+int ivec;
+SH_RICK_PREC *cslm;
+SH_RICK_PREC *dslm;
+struct rick_module *rick;
+int i0;
+int i1;
+int plm_stride;
+int zero;
 {
   // local
   SH_RICK_PREC *valuex, *valuey;
@@ -742,22 +803,24 @@ struct rick_module *rick;
   //
   // initialize the coefficients
   //
-  for(i=0;i < rick->lmsize2;i++)
-    cslm[i] = 0.0;
+  if(zero)			/* start the sums */
+    for(i=0;i < rick->lmsize2;i++)
+      cslm[i] = 0.0;
   if(ivec){
     if(! rick->vector_sh_fac_init){
       fprintf(stderr,"rick_shd2c_pre: error: vector harmonics factors not initialized\n");
       exit(-1);
     }
-    for(i=0;i < rick->lmsize2;i++)
-      dslm[i] = 0.0;
+    if(zero)
+      for(i=0;i < rick->lmsize2;i++)
+	dslm[i] = 0.0;
   }
-  for(i=0;i < rick->nlat;i++){
+  for(i=i0;i < i1;i++){
     //
     // loop through latitudes
     //
     ios1 = i * rick->nlon;          // offset for data array
-    oplm = i * rick->lmsize;        // offset for Plm array
+    oplm = i * plm_stride;          // offset for Plm array
     //
     if(!ivec){
       //
@@ -1074,6 +1137,19 @@ struct rick_module *rick;
   //     l,m = 511 at least; timing proportional to lmax**2
   //     R.J.O'Connell 7 Sept. 1989; added dp(z) 10 Jan. 1990.
   //
+  //     12/2026: P(m,m) used to be computed as the square root of
+  //     a product of sin(theta)^2 terms, which underflows for large m
+  //     away from the equator, so that results were wrong above
+  //     degree ~600 at mid latitudes (errors of 1e-3 at l = 1023,
+  //     overflow at l = 2047). P(m,m) is now the product of
+  //     sin(theta) sqrt((2k-1)/(2k)) terms, carried with a separate
+  //     power of two exponent (value = s 2^e) while it is small, and
+  //     the recursion in l continues with that exponent until the
+  //     values are representable again, as in the shansyn package
+  //     (https://github.com/thwbecker/shansyn, src/plgndr.c). Checked
+  //     against SHTOOLS up to l = 2047 (Claude/Anthropic with
+  //     T. Becker).
+  //
   //     Added precalculation and storage of square roots 
   //     srt(k) 31 Dec 1992
   //
@@ -1089,9 +1165,10 @@ struct rick_module *rick;
   //  SH_RICK_PREC,intent(inout), dimension (lmsize)  p, dp
   //
   // local
-  SH_RICK_HIGH_PREC plm,pm1,pm2,pmm,sintsq,fnum,fden;
+  SH_RICK_HIGH_PREC plm,pm1,pm2,sintsq;
+  double sint,qmm,s0,s1,s2,big,small;
   //
-  int i,l,m,k,kstart,l2,mstop,lmaxm1;
+  int i,l,m,k,kstart,l2,mstop,lmaxm1,e,eqmm;
   if(!rick->initialized){
     fprintf(stderr,"rick_plmbar1: error: module not initialized, call rick_init first\n");
     exit(-1);
@@ -1213,34 +1290,50 @@ struct rick_module *rick;
     pm1 = plm;
   }
   //       --case for m > 0
-  pmm = 1.0;
+  //
+  //     P(m,m) = sqrt(4m+2) prod_{k=1}^{m} sin(theta) sqrt((2k-1)/(2k)),
+  //     with the product carried as qmm 2^eqmm, and the recursion
+  //     in l as s 2^e, see the header
+  //
   sintsq = (1.0 - z) * (1.0 + z);
-  fnum = -1.0;
-  fden =  0.0;
+  sint = sqrt((double)sintsq);
+  big = ldexp(1.0,RICK_PLM_EXP);
+  small = ldexp(1.0,-RICK_PLM_EXP);
+  qmm = 1.0;
+  eqmm = 0;
   kstart = 0;
   lmaxm1 = lmax - 1;
   for(m = 1;m<=lmax;m++){
     //     --case for P(m,m) 
     kstart += m+1;
-    fnum += 2.0;
-    fden += 2.0;
-    pmm = pmm * sintsq * fnum / fden;
-    pm2 = sqrt((SH_RICK_PREC)(4*m+2)*pmm);
-    p[kstart] = pm2;
+    qmm *= sint * sqrt((double)(2*m-1)/(double)(2*m));
+    if((qmm != 0.0) && (qmm < small)){
+      qmm *= big;
+      eqmm -= RICK_PLM_EXP;
+    }
+    e = eqmm;
+    s0 = sqrt((double)(4*m+2)) * qmm;
+    p[kstart] = (e == 0)?(s0):(ldexp(s0,e));
     if (m != lmax) {
       //     --case for P(m+1,m)
-      pm1 = z * rick->plm_srt[2*m+2]*pm2;
+      s1 = (double)z * (double)rick->plm_srt[2*m+2] * s0;
       k = kstart + m + 1;
-      p[k] = pm1;
+      p[k] = (e == 0)?(s1):(ldexp(s1,e));
       //     --case for P(l,m) with l > m+1
       if (m < lmaxm1) {
 	for(l = m+2;l <= lmax;l++){
 	  k += l;
-	  plm = z * rick->plm_f1[k] * pm1 - 
-	    rick->plm_f2[k] * pm2;
-	  p[k] = plm;
-	  pm2 = pm1;
-	  pm1 = plm;
+	  s2 = (double)z * (double)rick->plm_f1[k] * s1 -
+	    (double)rick->plm_f2[k] * s0;
+	  if((e < 0) && (fabs(s2) > big)){
+	    /* representable again, scale back */
+	    s2 *= small;
+	    s1 *= small;
+	    e += RICK_PLM_EXP;
+	  }
+	  p[k] = (e == 0)?(s2):(ldexp(s2,e));
+	  s0 = s1;
+	  s1 = s2;
 	}
       }
     }

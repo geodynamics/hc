@@ -244,6 +244,41 @@ cd ..
 #     -pmerge for the same merge
 #
 #
+# spherical harmonic synthesis with sh_syn (Legendre functions computed
+# one latitude at a time) on the Gauss grid and on a regular grid, for
+# a scalar and a vector (poloidal/toroidal) expansion of degree 15
+# (test/sh_coeff.ab, test/sh_coeff_vec.ab, random coefficients); the
+# reference output agreed with an independent synthesis based on the
+# SHTOOLS Legendre functions to about 4e-8 (12/2026), the precision of
+# the output
+#
+cd $tmp; rm -f *
+$bindir/sh_syn 1 0 < $here/sh_coeff.ab > sh_syn.gauss.dat 2> /dev/null
+$bindir/sh_syn 1 0 0 350 -90 90 10 < $here/sh_coeff.ab > sh_syn.reg.dat 2> /dev/null
+$bindir/sh_syn 1 1 < $here/sh_coeff_vec.ab > sh_syn.gauss_vec.dat 2> /dev/null
+$bindir/sh_syn 1 1 0 350 -80 80 10 < $here/sh_coeff_vec.ab > sh_syn.reg_vec.dat 2> /dev/null
+cd ..
+for f in gauss reg gauss_vec reg_vec;do
+    check sh_syn_$f sh_syn.$f.dat sh_syn.$f.dat
+done
+#
+# Legendre functions and Gauss points of the spherical harmonics
+# routines (sh_legendre_test, see src/sh_legendre_test.c): the Gauss
+# quadrature of P(l,m)^2 is exact on the grid for lmax, so the
+# normalization must hold to round off for all l, m up to lmax = 1023
+# (before 12/2026, P(m,m) underflowed for large m away from the
+# equator, with normalization errors of several percent at lmax = 1023)
+#
+cd $tmp; rm -f *
+printf "%-28s %-14s " sh_legendre "lmax 1023"
+if $bindir/sh_legendre_test 1023 1e-11 > leg.log 2>&1;then
+    echo "`cut -c11-80 leg.log`"
+else
+    echo FAILED; cat leg.log
+    ((nfail=nfail+1))
+fi
+((ntest=ntest+1))
+#
 # geometry first (hc_plates_test, see src/hc_plates_test.c): synthetic
 # plate geometries with exactly known answers, and the partition, area
 # and rotation invariance tests for the NUVEL boundaries

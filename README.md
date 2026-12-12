@@ -324,6 +324,7 @@ and 0.27 for the isoviscous `example_data/visc.A` (12/2026).
 | `sh_corr`, `sh_power` | correlation and power of spherical harmonic expansions |
 | `rotvec2vel` | plate velocities from rotation vectors (NNR-MORVEL56) |
 | `hc_plates_test` | tests of the plate geometry used by `hc -plates` (`synth`, `file`), and plate codes of points (`locate boundaries < lon lat`) |
+| `sh_legendre_test` | test of the Legendre functions and Gauss points of the spherical harmonics routines: normalization by Gauss quadrature, for a given lmax (default 1023) |
 
 Most of the scripts in `tools/` find the hc directory from their own
 location, so they can be run from the main directory as
@@ -388,7 +389,7 @@ The dynamic topography inversion (`hc_invert_dtopo`) is incomplete.
 
 | Target | What it does |
 |---|---|
-| `make test` | runs the regression tests in `test/` (using `example_data/`) for both the propagator matrix (`-solver 0`) and the multiple shooting (`-solver 1`) solver against reference output computed with the propagator solver at lmax = 31 (the kernel references with the multiple shooting solver), checks that the geoid and radial tractions reconstructed from the kernels (`-pk`) match the direct solution, checks the stability of the multiple shooting solver at lmax = 127, with and without plate velocities, and tests the plate motion computation (`-plates`): the plate geometry with `hc_plates_test` (synthetic geometries, the NUVEL boundaries, the PB2002 closed outlines), the Euler vectors against a reference, the comparison with observed Euler vectors, and properties that hold exactly (null space of the interaction matrix, linearity, viscosity scaling, rotation, symmetry for two hemispherical plates, input invariance), an independent integration of the torques of forward solutions, and grid convergence, see [doc/plates.md](doc/plates.md#9-tests-and-accuracy) |
+| `make test` | runs the regression tests in `test/` (using `example_data/`) for both the propagator matrix (`-solver 0`) and the multiple shooting (`-solver 1`) solver against reference output computed with the propagator solver at lmax = 31 (the kernel references with the multiple shooting solver), checks that the geoid and radial tractions reconstructed from the kernels (`-pk`) match the direct solution, checks the stability of the multiple shooting solver at lmax = 127, with and without plate velocities, checks `sh_syn` (scalar and vector, Gauss and regular grids) and the Legendre functions up to lmax = 1023 (`sh_legendre_test`), and tests the plate motion computation (`-plates`): the plate geometry with `hc_plates_test` (synthetic geometries, the NUVEL boundaries, the PB2002 closed outlines), the Euler vectors against a reference, the comparison with observed Euler vectors, and properties that hold exactly (null space of the interaction matrix, linearity, viscosity scaling, rotation, symmetry for two hemispherical plates, input invariance), an independent integration of the torques of forward solutions, and grid convergence, see [doc/plates.md](doc/plates.md#9-tests-and-accuracy) |
 | `make test_asan` | rebuilds with address/undefined behavior sanitizers and runs the tests with those binaries |
 
 `test/propagator_stability.sh` is a diagnostic that measures the
@@ -399,7 +400,28 @@ round off amplification of a solver with increasing lmax.
 ### Spherical harmonics
 
 All single layer spherical harmonics are in the fully normalized,
-physical convention, e.g. Dahlen & Tromp (1998).
+physical convention, e.g. Dahlen & Tromp (1998): real harmonics,
+orthonormal on the unit sphere, with the Condon-Shortley phase,
+
+    f = sum_l [ A_l0 X_l0 + sqrt(2) sum_{m=1}^{l} X_lm (A_lm cos(m phi) + B_lm sin(m phi)) ]
+    X_lm(theta) = sqrt((2l+1)/(4 pi) (l-m)!/(l+m)!) P_lm(cos(theta))
+
+with P_lm including the factor (-1)^m. Vector fields have poloidal and
+toroidal coefficients with scalar functions Y_P and Y_T formed as
+above, and
+
+    u_theta = [ d_theta Y_P + 1/sin(theta) d_phi Y_T ] / sqrt(l(l+1))
+    u_phi   = [ 1/sin(theta) d_phi Y_P - d_theta Y_T ] / sqrt(l(l+1))
+
+summed over l >= 1, with u_theta pointing south. These are the
+conventions of the shansyn package (Becker, shansyn,
+https://github.com/thwbecker/shansyn), and the coefficients are those
+of SHTOOLS (Wieczorek & Meschede, 2018) for its orthonormalized
+harmonics with the Condon-Shortley phase; `sh_syn` was checked against
+both (see [Spherical harmonics tools](#spherical-harmonics-tools)). The
+short format (B) below is the coefficient format of shansyn (`.ab`
+files), so that single expansions can be exchanged between the two
+packages.
 
 **(A) Regular (long) format**, which allows for both scalar and vector
 harmonics. All spherical harmonics files have a header
@@ -723,10 +745,43 @@ Notes and limitations (details in [doc/plates.md](doc/plates.md)):
 
 Note that `sh_syn` and `sh_ana` are only example implementations of
 the subroutines, with very limited functionality. For a more useful
-spherical harmonics package, see shansyn,
-https://github.com/thwbecker/shansyn (also linked from
-https://twb.ig.utexas.edu/sdata.html). Also note the helper programs
+spherical harmonics package, see shansyn (Becker, shansyn: spherical
+harmonic analysis and synthesis, https://github.com/thwbecker/shansyn,
+also linked from https://twb.ig.utexas.edu/sdata.html), which uses the
+same conventions and coefficient format. Also note the helper programs
 `sh_corr` and `sh_power`.
+
+The spherical harmonics routines of hc are R. O'Connell's (Rick)
+routines: Gauss-Legendre quadrature in latitude, FFTs in longitude, and
+the Legendre functions by recursion, with lmax = 2^n - 1 (e.g. 31, 63,
+127, 255, ..., 1023) for the Gauss grids. Their accuracy was checked
+(12/2026) against an independent synthesis based on the Legendre
+functions of SHTOOLS (Wieczorek & Meschede, 2018), and against the
+shansyn programs `shsyn` and `abconvert`, with random coefficients:
+
+- synthesis on the Gauss grid agreed with SHTOOLS to between 5e-15
+  (lmax = 31) and 6e-13 (lmax = 1023) of the largest value, the
+  analysis of exactly band limited fields on the Gauss grid recovered
+  the coefficients to between 1e-14 and 3e-13 (rms), for scalar and
+  vector fields; at single points, the synthesis agreed with SHTOOLS
+  to about 2e-12 up to lmax = 2047, and with shansyn to 2.5e-12 at
+  lmax = 4095 (beyond the range of SHTOOLS, about 2800)
+- `sh_syn` output (scalar and vector) agreed with SHTOOLS and with
+  `shsyn` to its output precision (8 digits), and `sh_power` and
+  `sh_corr` agreed with the power and correlations computed directly
+  from the coefficients and with `abconvert`
+
+Before 12/2026, the Legendre functions underflowed for large m away
+from the equator, so that results were wrong above degree ~600 at mid
+latitudes (relative errors of 1e-3 at lmax = 1023, no meaningful
+results at lmax = 2047); computations with lmax up to 511, which
+include the usual use of `hc`, were not affected. The fix follows the
+extended range recursion of shansyn.
+Also, the synthesis and analysis without stored Legendre functions (as
+in `sh_syn` and `sh_ana`) now compute them one latitude at a time, so
+that the memory needed scales with lmax^2 rather than lmax^3 (about
+4 GB for lmax = 1023 before). `sh_legendre_test` checks the Legendre
+functions and Gauss weights by quadrature (part of `make test`).
 
 ## SEATREE
 
@@ -751,6 +806,8 @@ holds more input files for HC (see
   Geochem. Geophys. Geosyst., 4(3), 1027, doi:10.1029/2001GC000252
   (data files PB2002_boundaries.dig and PB2002_plates.dig in
   `example_data/`, from http://peterbird.name/oldFTP/PB2002/)
+- Becker, T.W., shansyn: spherical harmonic analysis and synthesis,
+  software, https://github.com/thwbecker/shansyn
 - Dahlen, F.A., and Tromp, J. (1998), Theoretical Global Seismology,
   Princeton University Press
 - Argus, D.F., Gordon, R.G., and DeMets, C. (2011), Geologically current
@@ -787,6 +844,9 @@ holds more input files for HC (see
 - Steinberger, B., and Torsvik, T.H. (2012), A geodynamic model of plumes
   from the margins of Large Low Shear Velocity Provinces,
   Geochem. Geophys. Geosyst., 13, Q01W09, doi:10.1029/2011GC003808
+- Wieczorek, M.A., and Meschede, M. (2018), SHTools: Tools for working
+  with spherical harmonics, Geochem. Geophys. Geosyst., 19, 2574-2592,
+  doi:10.1029/2018GC007529
 
 Other tools in this distribution:
 
@@ -802,6 +862,14 @@ Other tools in this distribution:
 
 ## Changes
 
+- 12/2026: spherical harmonics compared with shansyn and SHTOOLS (see
+  [Spherical harmonics tools](#spherical-harmonics-tools)); the
+  Legendre functions (`rick_plmbar1`) are now accurate beyond degree
+  ~600 (extended range recursion as in shansyn), synthesis and
+  analysis without stored Legendre functions need memory proportional
+  to lmax^2; new test program `sh_legendre_test`, tests of `sh_syn`
+  (`test/sh_coeff*.ab`, `test/reference/sh_syn.*.dat`); conventions
+  documented under [File formats](#file-formats).
 - 12/2026: review for completeness and accuracy: grid points in more
   than one plate (overlapping closed outlines) are an error, like
   points in no plate; `-plg` help text; documentation of run times

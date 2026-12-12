@@ -155,6 +155,7 @@ sh_tools_no_gmt: 	$(BDIR)/sh_corr $(BDIR)/sh_power \
 
 hc_tools: $(BDIR)/hc  $(BDIR)/hc_visc_scan $(BDIR)/hc_invert_dtopo \
 	$(BDIR)/hc_extract_sh_layer  $(BDIR)/hc_extract_spatial $(BDIR)/hc_plates_test \
+	$(BDIR)/sh_legendre_test \
 	$(BDIR)/rotvec2vel $(BDIR)/print_gauss_lat
 
 gmt_tools: $(BDIR)/grdgrd2correlation
@@ -278,6 +279,12 @@ $(BDIR)/grdinttester: $(GGRD_INCS) $(LIBS) $(GGRD_LIBS) $(INCS) grdinttester.c
 $(BDIR)/grdgrd2correlation: $(GGRD_INCS) $(LIBS) $(GGRD_LIBS) $(INCS) grdgrd2correlation.c fitxyee_util.c correl_nr_util.c
 	$(CC) $(LIB_FLAGS) $(SDIR)/grdgrd2correlation.c    $(SDIR)/correl_nr_util.c $(INC_FLAGS) $(SDIR)/fitxyee_util.c $(GGRD_DEFINES) -o $(BDIR)/grdgrd2correlation \
 		$(GGRD_LIBS_LINKLINE) -lhc -lrick -lm $(LDFLAGS) 
+
+# test of the Legendre functions and Gauss points of the Rick routines
+$(BDIR)/sh_legendre_test: $(LIBS) $(INCS) $(PREM_OBJS)  $(ODIR)/sh_legendre_test.o
+	$(CC) $(LIB_FLAGS) $(ODIR)/sh_legendre_test.o  \
+		-o $(BDIR)/sh_legendre_test $(PREM_OBJS) \
+		-lhc -lrick $(HEAL_LIBS_LINKLINE)  -lm $(LDFLAGS)
 
 $(BDIR)/hc_plates_test: $(LIBS) $(INCS) $(PREM_OBJS)  $(ODIR)/hc_plates_test.o
 	$(CC) $(LIB_FLAGS) $(ODIR)/hc_plates_test.o  \
