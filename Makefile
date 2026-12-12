@@ -237,13 +237,13 @@ $(BDIR)/convert_bernhard_dens: convert_bernhard_dens.c
 	$(LIB_FLAGS)   -lrick -lhc $(LDFLAGS)
 
 $(BDIR)/rotvec2vel: rotvec2vel.c $(PREM_OBJS) 
-	$(CC) $(CFLAGS) $(SDIR)/plates/rotvec2vel.c $(PREM_OBJS)  -o $(BDIR)/rotvec2vel  -lm $(LDFLAGS)
+	$(CC) $(CFLAGS) $(INC_FLAGS) $(SDIR)/plates/rotvec2vel.c $(PREM_OBJS)  -o $(BDIR)/rotvec2vel  -lm $(LDFLAGS)
 
 $(BDIR)/prem2dsm: prem2dsm.c $(PREM_OBJS)
-	$(CC) $(PREM_DEFINES) $(SDIR)/prem2dsm.c $(PREM_OBJS) -o $(BDIR)/prem2dsm -lm  $(LDFLAGS)
+	$(CC) $(PREM_DEFINES) $(INC_FLAGS) $(SDIR)/prem2dsm.c $(PREM_OBJS) -o $(BDIR)/prem2dsm -lm  $(LDFLAGS)
 
 $(BDIR)/prem2r: prem2r.c $(PREM_OBJS)
-	$(CC)  $(PREM_DEFINES) $(SDIR)/prem2r.c $(PREM_OBJS) -o $(BDIR)/prem2r -lm $(LDFLAGS)
+	$(CC)  $(PREM_DEFINES) $(INC_FLAGS) $(SDIR)/prem2r.c $(PREM_OBJS) -o $(BDIR)/prem2r -lm $(LDFLAGS)
 
 
 $(BDIR)/hc: $(LIBS) $(INCS) $(ODIR)/hc.o $(PREM_OBJS)
@@ -271,11 +271,11 @@ $(BDIR)/test_fft: $(LIBS) $(INCS) $(ODIR)/test_fft.o
 		-lhc -lrick $(HEAL_LIBS_LINKLINE) -lm $(LDFLAGS) 
 
 $(BDIR)/ggrd_test: $(LIBS) $(GGRD_LIBS) $(GGRD_INCS) $(INCS) ggrd_test.c
-	$(CC) $(LIB_FLAGS) $(SDIR)/ggrd/ggrd_test.c -o $(BDIR)/ggrd_test $(GGRD_DEFINES) \
+	$(CC) $(LIB_FLAGS) $(INC_FLAGS) $(SDIR)/ggrd/ggrd_test.c -o $(BDIR)/ggrd_test $(GGRD_DEFINES) \
 		$(GGRD_LIBS_LINKLINE) -lhc -lrick -lm $(LDFLAGS) 
 
 $(BDIR)/grdinttester: $(GGRD_INCS) $(LIBS) $(GGRD_LIBS) $(INCS) grdinttester.c
-	$(CC) $(LIB_FLAGS) $(SDIR)/ggrd/grdinttester.c $(GGRD_DEFINES) -o $(BDIR)/grdinttester \
+	$(CC) $(LIB_FLAGS) $(INC_FLAGS) $(SDIR)/ggrd/grdinttester.c $(GGRD_DEFINES) -o $(BDIR)/grdinttester \
 		$(GGRD_LIBS_LINKLINE) -lhc -lrick -lm $(LDFLAGS) 
 
 $(BDIR)/grdgrd2correlation: $(GGRD_INCS) $(LIBS) $(GGRD_LIBS) $(INCS) grdgrd2correlation.c fitxyee_util.c correl_nr_util.c
