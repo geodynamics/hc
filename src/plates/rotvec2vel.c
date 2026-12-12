@@ -2,9 +2,10 @@
 #include <math.h>
 #include <string.h>
 #include <stdlib.h>
+#include "hc.h"
 /*
 
-   utility program, here for historical reasons
+  utility program, here for historical reasons
 
 
 */
@@ -19,13 +20,9 @@
 // read from stdin
 //
 
-// some factors
-#define PIOVERONEEIGHTY 0.0174532925199433
-#define PIHALF 1.5707963267949
-#define PI 3.14159265358979
-//#define VELFACTOR  (6371009.0/1.0e6*1.0e2)
-//#define PIOVERONEEIGHTY_TIMES_VELFACTOR (PIOVERONEEIGHTY*VELFACTOR)
-#define PIOVERONEEIGHTY_TIMES_VELFACTOR 11.1195083724191
+/* rotation rate [deg/Myr] times radius to velocity [cm/yr], for a
+   radius of 6371.009 km */
+#define PIOVERONEEIGHTY_TIMES_VELFACTOR (PIOVERONEEIGHTY*6371009.0/1.0e6*1.0e2)
 FILE *rv_myopen(const char *,const char *);
 
 
@@ -243,11 +240,11 @@ main (argc, argv)
     *(points+k)  *=PIOVERONEEIGHTY;
     *(points+k+1)*=PIOVERONEEIGHTY;
     /* fix poles */
-    *(points+k+1)= PIHALF- *(points+k+1);
+    *(points+k+1)= HC_PIHALF- *(points+k+1);
     if(fabs(points[k+1]) < 1e-5)
       points[k+1] = 1e-5;
-    if(fabs(points[k+1] -PIHALF) < 1e-5)
-      points[k+1] = PIHALF - 1e-5;
+    if(fabs(points[k+1] -HC_PIHALF) < 1e-5)
+      points[k+1] = HC_PIHALF - 1e-5;
 
     // change code here fore more efficient assignment
     *(points+k+2)-=1;

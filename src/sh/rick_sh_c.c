@@ -156,7 +156,7 @@ rick_shc2d (cslm, dslm, lmax, ivec, rdatax, rdatay, rick)
 }
 /*
 
-   converts on regular basis with locations cos(theta)[], phi[]  long
+  converts on regular basis with locations cos(theta)[], phi[]  long
 
 */
 void
@@ -240,7 +240,7 @@ static void rick_shc2d_lat_scalar(SH_RICK_PREC *cslm, SH_RICK_PREC *plm, int opl
 
   nlon2 = rick->nlon + 2;
   /*
-     scalar
+    scalar
   */
   for(j=0;j < nlon2;j++)
     valuex[j] = 0.0;               /* init with 0.0es */
@@ -291,7 +291,7 @@ static void rick_shc2d_lat_vector(SH_RICK_PREC *cslm, SH_RICK_PREC *dslm,
 
   nlon2 = rick->nlon + 2;
   /*
-     vector harmonics
+    vector harmonics
   */
   for(j=0;j < nlon2;j++){
     valuex[j] = valuey[j] = 0.0;
@@ -322,7 +322,7 @@ static void rick_shc2d_lat_vector(SH_RICK_PREC *cslm, SH_RICK_PREC *dslm,
     valuex[m2+1] +=   /* sin term */
       cslm[j2+1] * dpdt - dslm[j2]   * dpdp;
     /*
-       u_phi
+      u_phi
     */
     valuey[m2] +=  // cos term
       cslm[j2+1] * dpdp  - dslm[j2]   * dpdt;
@@ -392,7 +392,7 @@ static void rick_shc2d_rows (cslm, dslm, lmax, plm, dplm, ivec, rdatax, rdatay, 
 
   for (i=i0;i < i1; i++) {
     /*
-	loop through latitudes
+      loop through latitudes
     */
     oplm = i * plm_stride;        /*  offset for Plm array. (changed indices TWB) */
     ios1 = i * rick->nlon;        /* offset for data array */
@@ -412,9 +412,9 @@ static void rick_shc2d_rows (cslm, dslm, lmax, plm, dplm, ivec, rdatax, rdatay, 
 
 /*
 
-   regularly spaced version, data are requested on a ntheta by nphi grid,
-   with nphi values in each column, located at phi[], and ntheta values
-   in each row at theta[]
+  regularly spaced version, data are requested on a ntheta by nphi grid,
+  with nphi values in each column, located at phi[], and ntheta values
+  in each row at theta[]
 
 */
 /*
@@ -431,7 +431,7 @@ static void rick_shc2d_reg_scalar(SH_RICK_PREC *cslm, int lmaxp1, SH_RICK_PREC *
 
   /*
 
-     scalar
+    scalar
 
   */
   rick_vecrealloc(&loc_plma,ntheta*rick->lmsize,"rick_shc2d_pre_reg 3");
@@ -480,7 +480,7 @@ static void rick_shc2d_reg_vector(SH_RICK_PREC *cslm, SH_RICK_PREC *dslm, int lm
   int  i,j,k,k2,m,ios2,ios3,l,lm1,idata;
 
   /*
-     vector harmonics
+    vector harmonics
   */
   for (idata=i=ios2=0;i < ntheta; i++,ios2 += rick->lmsize) { /* theta
 								 loop */
@@ -511,9 +511,9 @@ static void rick_shc2d_reg_vector(SH_RICK_PREC *cslm, SH_RICK_PREC *dslm, int lm
 
 	/*
 
-	   add up contributions from all l,m
+	  add up contributions from all l,m
 
-	   u_theta
+	  u_theta
 
 	*/
 	rdatax[idata] +=   /* cos term */
@@ -521,7 +521,7 @@ static void rick_shc2d_reg_vector(SH_RICK_PREC *cslm, SH_RICK_PREC *dslm, int lm
 	rdatax[idata] +=   /* sin term */
 	  (cslm[k2+1] * dpdt - dslm[k2]   * dpdp) * rick->sfac[ios3+m];
 	/*
-	   u_phi
+	  u_phi
 	*/
 	rdatay[idata] +=  // cos term
 	  (cslm[k2+1] * dpdp  - dslm[k2]   * dpdt) * rick->cfac[ios3+m];
@@ -572,7 +572,7 @@ rick_shc2d_pre_reg (cslm, dslm, lmax, plm, dplm, ivec, rdatax, rdatay, rick, the
   }
 
   /*
-     compute sin/cos factors
+    compute sin/cos factors
   */
   if((!save_sincos_fac)||(!rick->sin_cos_saved)){
 
@@ -630,7 +630,7 @@ rick_shc2d_irreg (cslm, dslm, lmax, ivec, rdatax, rdatay, rick, theta, phi, npoi
   if(ivec == 0){
     /*
 
-       scalar
+      scalar
 
     */
     rick_vecrealloc(&plm,rick->lmsize,"rick_shc2d_irreg: mem 1");
@@ -662,7 +662,7 @@ rick_shc2d_irreg (cslm, dslm, lmax, ivec, rdatax, rdatay, rick, theta, phi, npoi
     /* end scalar part */
   } else {
     /*
-       vector harmonics
+      vector harmonics
     */
     rick_vecrealloc(&plm,rick->lmsize,"rick_shc2d_irreg: mem 1");
     rick_vecrealloc(&dplm,rick->lmsize,"rick_shc2d_irreg: mem 2");
@@ -701,9 +701,9 @@ rick_shc2d_irreg (cslm, dslm, lmax, ivec, rdatax, rdatay, rick, theta, phi, npoi
 	}
 	/*
 
-	   add up contributions from all l,m
+	  add up contributions from all l,m
 
-	   u_theta
+	  u_theta
 
 	*/
 	rdatax[i] +=   /* cos term */
@@ -711,7 +711,7 @@ rick_shc2d_irreg (cslm, dslm, lmax, ivec, rdatax, rdatay, rick, theta, phi, npoi
 	rdatax[i] +=   /* sin term */
 	  (cslm[k2+1] * dpdt - dslm[k2]   * dpdp) * sfac;
 	/*
-	   u_phi
+	  u_phi
 	*/
 	rdatay[i] +=  // cos term
 	  (cslm[k2+1] * dpdp  - dslm[k2]   * dpdt) * cfac;
@@ -1082,7 +1082,7 @@ rick_init (lmax, ivec, npoints, nplm, tnplm, rick, regular)
     //
     // for coordinate computations
     //
-    rick->dphi = RICK_TWOPI / (SH_RICK_PREC)(rick->nlon);
+    rick->dphi = HC_TWOPI / (SH_RICK_PREC)(rick->nlon);
     rick->nlonm1 = rick->nlon - 1;
     //
     // size of tighly packed arrays with l,m indices
@@ -1104,7 +1104,7 @@ rick_init (lmax, ivec, npoints, nplm, tnplm, rick, regular)
       rick_vecalloc(&rick->gauss_w,rick->nlat,"rick_init 2");
       rick_vecalloc(&rick->gauss_theta,rick->nlat,"rick_init 3");
       /*
-	 gauss weighting
+	gauss weighting
       */
       rick_gauleg(-1.0,1.0,rick->gauss_z,rick->gauss_w,rick->nlat);
       //
@@ -1156,7 +1156,7 @@ rick_init (lmax, ivec, npoints, nplm, tnplm, rick, regular)
     rick->initialized = TRUE;
     rick->was_called = TRUE;
     /*
-       save initial call lmax and ivec settings
+      save initial call lmax and ivec settings
     */
     rick->old_lmax = lmax;
     rick->old_ivec = ivec;
@@ -1223,7 +1223,7 @@ static void rick_plm_factors(int ivec, int lmax, struct rick_module *rick)
 
   if(!rick->computed_legendre) {
     /*
-       need to initialize the legendre factors
+      need to initialize the legendre factors
     */
     if(rick->nlon != (lmax+1)*2){
       fprintf(stderr,"rick_plmbar1: factor mismatch, lmax: %i vs nlon: %i (needs to be (lmax+1)*2)\n",
@@ -1288,11 +1288,11 @@ static void rick_plm_factors(int ivec, int lmax, struct rick_module *rick)
     rick->old_ivec = ivec;
     rick->computed_legendre = TRUE;
     /*
-       end first call
+      end first call
     */
   }else{
     /*
-       subsequent call
+      subsequent call
     */
     // test if lmax has changed
     if(lmax != rick->old_lmax){
@@ -1453,7 +1453,7 @@ rick_plmbar1 (p, dp, ivec, lmax, z, rick)
   //     Added precalculation and storage of square roots
   //     srt(k) 31 Dec 1992
   //
-  //     this C version by Thorsten Becker, twb@usc.edu
+  //     this C version by Thorsten Becker, thwbecker@post.harvard.edu
   //
   //     - ALL RICK-> ARRAYS AND P[] AS WELL AS DP[] HAVE BEEN
   //       CONVERTED TO BE ADDRESSED C STYLE 0...N-1
@@ -1481,7 +1481,7 @@ rick_plmbar1 (p, dp, ivec, lmax, z, rick)
   rick_plm_factors(ivec,lmax,rick);
   /*
 
-     what follows will be executed for each z
+    what follows will be executed for each z
 
   */
   //     --start calculation of Plm etc.
@@ -1542,7 +1542,7 @@ rick_gauleg (x1, x2, x, w, n)
   xm=0.5*(x2+x1);
   xl=0.5*(x2-x1);
   for(i=0;i < m;i++){
-    z = cos(RICK_PI * (i+.75)/(n+.5));
+    z = cos(HC_PI * (i+.75)/(n+.5));
     z1 = -2.0;
     while(fabs(z-z1) > 5.e-15){
       p1 = 1.0;

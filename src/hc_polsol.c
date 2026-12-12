@@ -1,42 +1,42 @@
 #include "hc.h"
 /*
 
-   compute the solution for the poloidal part of a Hager & O'Connell flow
-   computation.
+  compute the solution for the poloidal part of a Hager & O'Connell flow
+  computation.
 
-   the poloidal part has two contributions: density driven flow and plate motions
+  the poloidal part has two contributions: density driven flow and plate motions
 
-   this routine computes the y_i i=1,...,6 solutions for each layer and
-   incorporates the poloidal part of the plate motions, which are passed
-   as pvel_pol
+  this routine computes the y_i i=1,...,6 solutions for each layer and
+  incorporates the poloidal part of the plate motions, which are passed
+  as pvel_pol
 
-   two solution methods are available, selected by hc->polsol_method:
+  two solution methods are available, selected by hc->polsol_method:
 
-   HC_POLSOL_PROPAGATOR: the original propagator matrix method, which
-   integrates three homogeneous and one inhomogeneous solution from
-   the CMB to the surface and solves a 3 x 3 system for the surface
-   boundary conditions. this becomes inaccurate for l > ~50 in double
-   precision, see hc_polsol_ms.c for why.
+  HC_POLSOL_PROPAGATOR: the original propagator matrix method, which
+  integrates three homogeneous and one inhomogeneous solution from
+  the CMB to the surface and solves a 3 x 3 system for the surface
+  boundary conditions. this becomes inaccurate for l > ~50 in double
+  precision, see hc_polsol_ms.c for why.
 
-   HC_POLSOL_MS (default): multiple shooting, the state vectors at all
-   levels are solved for at once in one banded linear system, see
-   hc_polsol_ms.c. this routine still does all the setup (level
-   structure, density factors, scaling constants), and the per (l,m)
-   loop branches to hc_ms_solve. the output is written to pol_sol in
-   the same way for both methods. (Claude/Anthropic with T. Becker,
-   11/2026)
+  HC_POLSOL_MS (default): multiple shooting, the state vectors at all
+  levels are solved for at once in one banded linear system, see
+  hc_polsol_ms.c. this routine still does all the setup (level
+  structure, density factors, scaling constants), and the per (l,m)
+  loop branches to hc_ms_solve. the output is written to pol_sol in
+  the same way for both methods. (Claude/Anthropic with T. Becker,
+  11/2026)
 
 */
 void hc_polsol(struct hcs *hc, 	/*
-				   general Hager & O'Connell solution
-				   structure, holds constants and such
+				  general Hager & O'Connell solution
+				  structure, holds constants and such
 				*/
 	       /* general output radii  */
 	       int nrad, 		/* number of output radii */
 	       HC_PREC *rad,		/* output radii, normalized by
 					   R */
 	       /*
-		  density contribution
+		 density contribution
 	       */
 	       int inho,		/* number of density layers */
 	       HC_PREC *dfact, 	/* density factors from layer thickness */
@@ -47,49 +47,49 @@ void hc_polsol(struct hcs *hc, 	/*
 							 or the viscosity structure
 						      */
 	       struct sh_lms *dens_anom, /*
-					    expansions of density
-					    anomalies has to be [inho]
+					   expansions of density
+					   anomalies has to be [inho]
 
 					 */
 	       hc_boolean compressible, /*
-					   if TRUE, will use PREM
-					   densities, else, average
-					   mantle density
+					  if TRUE, will use PREM
+					  densities, else, average
+					  mantle density
 					*/
 	       int npb,		/* number of phase boundaries */
 	       HC_PREC *rpb,	/* radius and F factor for phase
 				   boundaries */
 	       HC_PREC *fpb,
 	       hc_boolean free_slip,  /*
-					 include plate velocities?
-					 possible, if free_slip is
-					 FALSE
+					include plate velocities?
+					possible, if free_slip is
+					FALSE
 				      */
 	       struct sh_lms *pvel_pol, /*
 
-					poloidal part of plate motions
-					(only one expansion), only gets accessed
-					if free_slip is false
+poloidal part of plate motions
+(only one expansion), only gets accessed
+if free_slip is false
 
 					*/
 	       struct sh_lms *pol_sol,	  /*
-					     poloidal solution
-					     expansions
-					     [nout * 6]
-					     nout <= nrad
+					    poloidal solution
+					    expansions
+					    [nout * 6]
+					    nout <= nrad
 
-					     SHOULD BE PASSED INITIALIZED AS ZEROES
+					    SHOULD BE PASSED INITIALIZED AS ZEROES
 
 					  */
 	       hc_boolean compute_geoid, /* additionally compute the geoid? */
 	       struct sh_lms *geoid, 	/* geoid solution */
 	       hc_boolean save_prop_mats, /*
-					     memory intensive speedup
-					     by saving all propagator
-					     matrices. this makes
-					     sense if the density
-					     anomalies changes between
-					     call, but nothing else
+					    memory intensive speedup
+					    by saving all propagator
+					    matrices. this makes
+					    sense if the density
+					    anomalies changes between
+					    call, but nothing else
 					  */
 	       hc_boolean verbose, /* output options */
 	       int kernel_layer /* if >= 0: kernel mode, solve
@@ -132,10 +132,9 @@ void hc_polsol(struct hcs *hc, 	/*
   // RJO and Bernhard Steinberger
   //
   //
-  // Thorsten Becker twb@ig.utexas.edu
+  // Thorsten Becker thwbecker@post.harvard.edu
   //
   //
-  // $Id: hc_polsol.c,v 1.12 2006/03/20 05:32:48 becker Exp becker $
   //
   //
   //       ARRAYS:
@@ -221,7 +220,8 @@ void hc_polsol(struct hcs *hc, 	/*
   HC_HIGH_PREC *b,du1,du2,el,rnext,drho,dadd;
   HC_PREC rbound_kludge;
   HC_HIGH_PREC amat[3][3],bvec[3],u[4],poten[2],
-    unew[4],potnew[2],clm[2];
+    unew[4],potnew[2];
+  HC_CPREC clm[2],cvalue[2];	/* coefficients as stored in the expansions */
   /*
     structures which hold u[6][4] type arrays
   */
@@ -231,7 +231,7 @@ void hc_polsol(struct hcs *hc, 	/*
 				   shooting solver */
   hc_boolean use_ms;
   /*
-      define a few offset and size pointers
+    define a few offset and size pointers
   */
 
 #ifdef HC_DEBUG
@@ -279,7 +279,7 @@ void hc_polsol(struct hcs *hc, 	/*
   u3 = (struct hc_sm *)calloc(inho2,sizeof(struct hc_sm));
   if(!u3)
     HC_MEMERROR("hc_polsol: u3");
-  hc_vecalloc(&b,inho2,"hc_polsol");
+  hc_dvecalloc(&b,inho2,"hc_polsol");
   if(save_prop_mats){
     /*
       propagators saved
@@ -619,7 +619,7 @@ void hc_polsol(struct hcs *hc, 	/*
 	    i = 0;i < hc->nprops;i++,
 	    newprp += 16, newpot += 4){
 	/*
-	    obtain and save propagators
+	  obtain and save propagators
 	*/
 	hc_evalpa(l,hc->rprops[i],hc->rprops[i+1],
 		  hc->pvisc[i],(hc->props+newprp));
@@ -653,11 +653,13 @@ void hc_polsol(struct hcs *hc, 	/*
 	    obtain the coefficients from the density field expansions
 
 	  */
-	  for(i=0;i < inho;i++)/*
-				  A or B coeff, use the internal
-				  convention here, as stored before
-			       */
-	    sh_get_coeff((dens_anom+i),l,m,a_or_b,FALSE,(b+i));
+	  for(i=0;i < inho;i++){ /*
+				   A or B coeff, use the internal
+				   convention here, as stored before
+				 */
+	    sh_get_coeff((dens_anom+i),l,m,a_or_b,FALSE,cvalue);
+	    b[i] = cvalue[0];
+	  }
 	  //hc_print_vector(b,inho,stderr);
 	}else{
 	  /*
@@ -775,7 +777,7 @@ void hc_polsol(struct hcs *hc, 	/*
 	    for(i=0,ip1=1;i < hc->nprops;i++,ip1++){
 	      /*
 
-		 I NPROPS LOOP
+		I NPROPS LOOP
 
 	      */
 
@@ -868,7 +870,7 @@ void hc_polsol(struct hcs *hc, 	/*
 		u3[ilayer].u[5][ibv] = poten[1];
 	      }
 	    } /*
-		 end i,ip1 < nrprops loop
+		end i,ip1 < nrprops loop
 	      */
 
 	    //    Propagate gravity across surface. Above surface, normal stress
@@ -941,11 +943,12 @@ void hc_polsol(struct hcs *hc, 	/*
 	      }
 	      //fprintf(stderr,"%i %i %i %i %g\n",l,m,ilayer,i6, u3[ilayer].u[i6][0]);
 	      /*
-		 adding vector components to spherical harmonic solution
+		adding vector components to spherical harmonic solution
 	      */
 	      /* A or B coefficients */
+	      cvalue[0] = u3[ilayer].u[i6][0];
 	      sh_write_coeff((pol_sol+os+i6),l,m,a_or_b,FALSE, /* use internal convention */
-			     &u3[ilayer].u[i6][0]);
+			     cvalue);
 	    }
 	  } /* end layer loop */
 	} /* end of propagator matrix solver branch */

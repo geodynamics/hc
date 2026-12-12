@@ -23,13 +23,13 @@ static HC_PREC _tmp_maxarg1,_tmp_maxarg2;
 #define NR_FMAX(a,b) (_tmp_maxarg1=(a),_tmp_maxarg2=(b),(_tmp_maxarg1) > (_tmp_maxarg2) ? \
 		      (_tmp_maxarg1) : (_tmp_maxarg2))
 /*
-   data structure
+  data structure
 */
 struct nr_dp{
   HC_PREC x,y,sigx,sigy;
 };
 /*
-   fit structure
+  fit structure
 */
 struct nr_fits{
   int nn;

@@ -4,7 +4,6 @@
 // based on Rick O'Connell's subroutines, which are modified
 // Numerical Recipes
 //
-// $Id: rick_fft_c.c,v 1.2 2006/01/22 02:46:15 becker Exp $
 //
 
 void rick_cs2ab(SH_RICK_PREC *rdata,int n)
@@ -79,7 +78,7 @@ rick_realft_nr (rdata, n, isign)
   int i,n2p3,ilim,i1,i2,i3,i4,n2;
   static int negunity = -1,unity = 1;
 
-  theta = RICK_PI/(SH_RICK_HIGH_PREC)(n);
+  theta = HC_PI/(SH_RICK_HIGH_PREC)(n);
 
   wr = 1.0;
   wi = 0.0;
@@ -135,8 +134,8 @@ rick_realft_nr (rdata, n, isign)
 
 /*
 
-   CALL THIS ROUTINE 1...N FASHION, IE. WITH (RDATA-1) FROM REGULAR
-   C
+  CALL THIS ROUTINE 1...N FASHION, IE. WITH (RDATA-1) FROM REGULAR
+  C
 
 
 */

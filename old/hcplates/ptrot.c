@@ -8,7 +8,7 @@
    (ie coeffs for a unit rotation on each plate - needed for hcplate routine).
    
    For Lithgow-Bertelloni's & Richards Plates extensions to Hager & O'Connell experimental code
-   O'Neill (coneill@els.qm.edu.au) & Becker (twb@usc.edu).
+   O'Neill (coneill@els.qm.edu.au) & Becker (thwbecker@post.harvard.edu).
 
    This has routines to: set initial defaults
 			handle the command line args (ie. just the input file name)

@@ -2,7 +2,7 @@
 /*
 
 
-   extract part of a solution of a HC run and convert to spatial
+  extract part of a solution of a HC run and convert to spatial
 
 
 */
@@ -19,10 +19,10 @@ int main(int argc, char **argv)
   hc_boolean binary_in = TRUE, verbose = FALSE,read_dsol=FALSE;
   HC_PREC *data,*plm=NULL,*xpos,*xvec,lon,lat,theta,phi,xtmp[3],pvec[3],
     *xscalar;
-  HC_PREC polar_base[9];
+  HC_HIGH_PREC polar_base[9];
   hc_struc_init(&model);
   /*
-     deal with parameters
+    deal with parameters
   */
   ilayer = 0;
   mode = 1;
@@ -61,14 +61,14 @@ int main(int argc, char **argv)
   if((mode == 4)||(mode==5)||(mode==6))
     ilayer = -2;
   /*
-     read in velocity/traction solution
+    read in velocity/traction solution
   */
   in = hc_fopen(argv[1],"r","hc_extract_spatial",argv[0]);
   shps_read = hc_read_sh_solution(model,&vsol,in,binary_in,verbose);
   fclose(in);
   nvsol = model->nradp2 * shps_read;
   /*
-     deal with selection
+    deal with selection
   */
   loop = 0;
   if(ilayer == -1)
@@ -106,7 +106,7 @@ int main(int argc, char **argv)
     exit(-1);
   }
   /*
-     density solution or other scalar
+    density solution or other scalar
   */
   if(read_dsol){
     if((mode != 5)&&(mode != 6))
@@ -119,7 +119,7 @@ int main(int argc, char **argv)
   }
   /*
 
-     room for spatial expansion
+    room for spatial expansion
 
   */
   npoints = (vsol+i1*shps_read)->npoints;
@@ -139,7 +139,7 @@ int main(int argc, char **argv)
     hc_vecalloc(&data, ndata_all,"hc_extract_spatial");
   for(lc=0,ilayer=i1;ilayer <= i2;ilayer++,lc++){
     /*
-       output
+      output
     */
 
     zlabel = HC_Z_DEPTH(model->r[ilayer]);
@@ -201,7 +201,7 @@ int main(int argc, char **argv)
   /*  */
   if((mode == 5)||(mode==6)){
     /*
-       print the already stored properties
+      print the already stored properties
     */
     if(shps != 3)HC_ERROR("hc_extract_spatial","shps has to be 3 for mode 5 and 6");
     /* convert */

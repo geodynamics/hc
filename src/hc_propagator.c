@@ -1,8 +1,7 @@
 /*
 
-   propagator generation routines for hc_polsol part of HC code
+  propagator generation routines for hc_polsol part of HC code
 
-   $Id: hc_propagator.c,v 1.1 2004/07/01 23:52:23 becker Exp $
 
 */
 #include "hc.h"

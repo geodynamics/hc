@@ -1,18 +1,18 @@
 #include "hc.h"
 /*
 
-   implementation of Hager & O'Connell (1981) method of solving mantle
-   circulation given internal density anomalies, only radially varying
-   viscosity, and either free-slip or plate velocity boundary
-   condition at surface. based on Hager & O'Connell (1981), Hager &
-   Clayton (1989), and Steinberger (2000, PEPI), see README.md for
-   the references. the original code is due to
-   Brad Hager, Rick O'Connell, and was largely modified by Bernhard
-   Steinberger. this version by Thorsten Becker (twb@ig.utexas.edu) for
-   additional comments, see hc.c
+  implementation of Hager & O'Connell (1981) method of solving mantle
+  circulation given internal density anomalies, only radially varying
+  viscosity, and either free-slip or plate velocity boundary
+  condition at surface. based on Hager & O'Connell (1981), Hager &
+  Clayton (1989), and Steinberger (2000, PEPI), see README.md for
+  the references. the original code is due to
+  Brad Hager, Rick O'Connell, and was largely modified by Bernhard
+  Steinberger. this version by Thorsten Becker (thwbecker@post.harvard.edu) for
+  additional comments, see hc.c
 
-   invert for compositional anomalies given geoid anomalies [m] and
-   residual topography wrt. to air. [m]
+  invert for compositional anomalies given geoid anomalies [m] and
+  residual topography wrt. to air. [m]
 
 */
 
@@ -30,7 +30,7 @@ int main(int argc, char **argv)
 
   /*
 
-     special options for this computation
+    special options for this computation
 
   */
   p->solver_mode = HC_SOLVER_MODE_DYNTOPO_INVERT;
@@ -41,7 +41,7 @@ int main(int argc, char **argv)
 
 
   /*
-     handle other command line arguments
+    handle other command line arguments
   */
   hc_handle_command_line(argc,argv,3,p);
 
@@ -49,7 +49,7 @@ int main(int argc, char **argv)
 	  argv[0],p->ref_dtopo_file,p->ref_geoid_file);
   /*
 
-     begin main program part
+    begin main program part
 
   */
   hc_init_main(model,SH_RICK,p);

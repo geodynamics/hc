@@ -1,7 +1,7 @@
 #include "hc.h"
 /*
 
-   print Gauss latitudes
+  print Gauss latitudes
 
 */
 int main(int argc, char **argv)

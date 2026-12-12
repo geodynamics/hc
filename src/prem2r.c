@@ -1,11 +1,11 @@
 #include "hc.h"
 /*
 
-   read the PREM model and print density with depth, compute mass,
-   gravity and pressure
+  read the PREM model and print density with depth, compute mass,
+  gravity and pressure
 
-   this is a super sloppy routine and should not be used for any real
-   work
+  this is a super sloppy routine and should not be used for any real
+  work
 
 */
 double fm(double ,double *, struct prem_model *);
@@ -16,10 +16,10 @@ int main(int argc,char **argv)
   double rho,rho2,r,z,rnd,dr,drh,m,old_r,mfac,old_mfac,*zp,*gp,*mp,*p;
   struct prem_model prem[1];
   char filename[HC_CHAR_LENGTH];
-  if(argc>1)
-    strncpy(filename,argv[1],HC_CHAR_LENGTH);
+  if(argc>1)			/* file name, always terminated */
+    snprintf(filename,HC_CHAR_LENGTH,"%s",argv[1]);
   else
-    strncpy(filename,PREM_MODEL_FILE,HC_CHAR_LENGTH);
+    snprintf(filename,HC_CHAR_LENGTH,"%s",PREM_MODEL_FILE);
 
   prem_read_model(filename,prem,TRUE);
 
@@ -35,7 +35,7 @@ int main(int argc,char **argv)
 
   n=0;
   /*
-     integrate mass and compute M(r) and g(r)
+    integrate mass and compute M(r) and g(r)
   */
   for(r=dr;r <= HC_RE_KM;r += dr){
     z = HC_RE_KM-r;
@@ -60,7 +60,7 @@ int main(int argc,char **argv)
 
   p = (double *)calloc(n,sizeof(double));
   /*
-     compute pressure from overburden, mid point method
+    compute pressure from overburden, mid point method
   */
   for(i=n-2;i>=0;i--){
     prem_get_rho(&rho, (HC_RE_KM - zp[i]  )/HC_RE_KM,prem);
@@ -85,7 +85,7 @@ int main(int argc,char **argv)
 double fm(double rnd,double *rho, struct prem_model *prem)
 {
   /* 4pi/3 r^2 \rho(r)  */
-  const double fac = 4*M_PI*HC_RE_KM*HC_RE_KM*1e9;
+  const double fac = 4*HC_PI*HC_RE_KM*HC_RE_KM*1e9;
 
   prem_get_rho(rho,rnd, prem);
   return fac*rnd*rnd*(*rho);

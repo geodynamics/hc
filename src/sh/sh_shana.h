@@ -1,6 +1,6 @@
 /*
 
-   header file for shana approach to spherical harmonics
+  header file for shana approach to spherical harmonics
 
 */
 

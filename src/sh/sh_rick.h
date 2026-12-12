@@ -1,8 +1,8 @@
 /*
 
-   factor by which to multiply Rick's internal AB coefficients to
-   physical convention, real spherical haronics coefficients as in Dahlen
-   and Tromp
+  factor by which to multiply Rick's internal AB coefficients to
+  physical convention, real spherical haronics coefficients as in Dahlen
+  and Tromp
 
 
 */
@@ -12,23 +12,13 @@
 #include <stdlib.h>
 #include <math.h>
 
-#ifndef RICK_TWOPI
-#define RICK_TWOPI 6.283185307179586476925286766559005768394
-#endif
-
-#ifdef M_PI
-#define RICK_PI M_PI
-#else
-#define RICK_PI 3.1415926535897932384626433832795
-#endif
-
-#define SH_RICK_TWO_SQRT_PI 3.5449077018110320545963349666823 /* sqrt(4 pi) */
+/* pi and the other mathematical constants are defined in hc.h */
 
 //
 // how to convert from rick's spherical harmonic convention to dahlen and tromp?
 // C_DT(l,m) = SH_RICK_FACTOR(l, m) * C_RICK(l,m)
 //
-#define SH_RICK_FACTOR(l, m) (pow(-1.0,(SH_RICK_PREC)(m))*SH_RICK_TWO_SQRT_PI)
+#define SH_RICK_FACTOR(l, m) (pow(-1.0,(SH_RICK_PREC)(m))*HC_TWO_SQRT_PI)
 
 //
 
@@ -105,8 +95,8 @@ struct rick_module{
 /*
 
 
-   C declarations for F90 functions from Rick's
-   spherical harmonics routines
+  C declarations for F90 functions from Rick's
+  spherical harmonics routines
 
 
 */
@@ -129,7 +119,7 @@ struct rick_module{
 
 /*
 
-   f90 versions
+  f90 versions
 
 */
 

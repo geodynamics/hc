@@ -1,11 +1,12 @@
 /*
 
 
-   read in two grid files and compute the correlation of
-   points within a certain radius around each location
+  read in two grid files and compute the correlation of
+  points within a certain radius around each location
 
 
 */
+#include "hc.h"
 #include "ggrd_grdtrack_util.h"
 
 int main(int argc, char **argv)
@@ -43,12 +44,12 @@ int main(int argc, char **argv)
 
   /*
 
-     compute total correlation and best-fit slopes
+    compute total correlation and best-fit slopes
 
   */
   dy = 2;
   for(n=0,y1 = 90-dy/2+1e-7,y = -90+dy/2;y <= y1;y += dy){
-    dx = dy/cos(y/GGRD_PIF);	/* adjust for sphericity */
+    dx = dy/cos(y/ONEEIGHTYOVERPI);	/* adjust for sphericity */
     for(x=0,x1=360-dx+1e-7;x<=x1;x+=dx,n++){
       ggrd_grdtrack_interpolate_xy((double)x,(double)y,g1,(z1+n),FALSE);
       ggrd_grdtrack_interpolate_xy((double)x,(double)y,g2,(z2+n),FALSE);

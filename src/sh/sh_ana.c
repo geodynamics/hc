@@ -4,51 +4,50 @@
 #endif
 /*
 
-   read in data in lon lat z format, spaced as required by the particular
-   type of spherical harmonic expansion desired and performs a spherical
-   harmonics analysis. input spatial data is read from stdin, output
-   coefficients in Dahlen and Tromp normalization to stdout
+  read in data in lon lat z format, spaced as required by the particular
+  type of spherical harmonic expansion desired and performs a spherical
+  harmonics analysis. input spatial data is read from stdin, output
+  coefficients in Dahlen and Tromp normalization to stdout
 
-   Thorsten Becker (twb@ig.utexas.edu)
-
-
-   usage:
-
-   cat data.lonlatz | sh_ana l_max ivec type short_format
-
-   l_max: max order of expansion. if negative, will print out the spatial
-   locations needed on input
-
-   ivec:  0: expand scalar field
-   1: expand vector field
-   file: if filename other than 0, 1, or vec_t.grd will read from Netcdf/GMT grid file
-   vec_t.grd: will read theta and phi components of vector field from vec_t.grd and vec_p.grd
-   (UNLESS NO_GMT is defined)
-
-   type:  0: Rick's spherical harmonics
-   1: Healpix (defunct)
-
-   short_format: header format
-
-   0: long output for hc
-   1: short output, only lmax
+  Thorsten Becker (thwbecker@post.harvard.edu)
 
 
-   where data.lonlatz has the data at the required locations as put out by sh_ana -lmax
+  usage:
+
+  cat data.lonlatz | sh_ana l_max ivec type short_format
+
+  l_max: max order of expansion. if negative, will print out the spatial
+  locations needed on input
+
+  ivec:  0: expand scalar field
+  1: expand vector field
+  file: if filename other than 0, 1, or vec_t.grd will read from Netcdf/GMT grid file
+  vec_t.grd: will read theta and phi components of vector field from vec_t.grd and vec_p.grd
+  (UNLESS NO_GMT is defined)
+
+  type:  0: Rick's spherical harmonics
+  1: Healpix (defunct)
+
+  short_format: header format
+
+  0: long output for hc
+  1: short output, only lmax
 
 
-   for scalars, the input format is
-
-   lon[deg] lat[deg] scalar
-
-   for vectors
-
-   lon[deg] lat[deg] v_theta v_phi
-
-   where theta and phi are the vector components in South and East direction, respectively.
+  where data.lonlatz has the data at the required locations as put out by sh_ana -lmax
 
 
-   $Id: sh_ana.c,v 1.6 2006/01/22 01:11:34 becker Exp $
+  for scalars, the input format is
+
+  lon[deg] lat[deg] scalar
+
+  for vectors
+
+  lon[deg] lat[deg] v_theta v_phi
+
+  where theta and phi are the vector components in South and East direction, respectively.
+
+
 
 */
 
@@ -67,7 +66,7 @@ int main(int argc, char **argv)
   char cdummy;
 
   /*
-     command line parameters
+    command line parameters
   */
   if(argc > 1){
     if((strcmp(argv[1],"-h")==0)||(strcmp(argv[1],"--help")==0)||(strcmp(argv[1],"-help")==0))
@@ -159,7 +158,7 @@ int main(int argc, char **argv)
 
   }
   /*
-     select numbers of expansions, scalar or pol/tor for vector field
+    select numbers of expansions, scalar or pol/tor for vector field
   */
   shps = (ivec)?(2):(1);
   /* intialize expansion first */
@@ -168,12 +167,12 @@ int main(int argc, char **argv)
   hc_vecalloc(&data,shps * exp->npoints,"sh_ana");
   if(print_spatial_base){
     /*
-       print out spatial basis
+      print out spatial basis
     */
     sh_compute_spatial_basis(exp,stdout,use_3d,zlabel,&flt_dummy,0,verbose);
   }else{
     /*
-       perform spherical harmonic analysis
+      perform spherical harmonic analysis
     */
     if(read_grd){
 #ifdef NO_GMT
@@ -187,7 +186,7 @@ int main(int argc, char **argv)
       sh_read_spatial_data_from_stream(exp,stdin,use_3d,shps,data,&zlabel);
     }
     /*
-       perform spherical harmonic expansion
+      perform spherical harmonic expansion
     */
     sh_compute_spectral(data,ivec,FALSE,&dummy,
 			exp,verbose);

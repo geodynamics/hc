@@ -166,13 +166,13 @@ shana_shc2d_pre (cslm, dslm, lmax, plm, dplm, ivec, rdatax, rdatay, shana)
 
   for (i=0;i < shana->nlat; i++) {
     /*
-	loop through latitudes
+      loop through latitudes
     */
     oplm = i * shana->lmsize;        /*  offset for Plm array. (changed indices TWB) */
     ios1 = i * shana->nlon;        /* offset for data array */
     if(!ivec){
       /*
-	 scalar
+	scalar
       */
       for(j=0;j < nlon2;j++)
 	valuex[j] = 0.0;               /* init with 0.0es */
@@ -207,7 +207,7 @@ shana_shc2d_pre (cslm, dslm, lmax, plm, dplm, ivec, rdatax, rdatay, shana)
       /* end scalar part */
     } else {
       /*
-	 vector harmonics
+	vector harmonics
       */
       for(j=0;j < nlon2;j++){
 	valuex[j] = valuey[j] = 0.0;
@@ -238,7 +238,7 @@ shana_shc2d_pre (cslm, dslm, lmax, plm, dplm, ivec, rdatax, rdatay, shana)
 	valuex[m2+1] +=   /* sin term */
 	  cslm[j2+1] * dpdt - dslm[j2]   * dpdp;
 	/*
-	   u_phi
+	  u_phi
 	*/
 	valuey[m2] +=  // cos term
 	  cslm[j2+1] * dpdp  - dslm[j2]   * dpdt;
@@ -587,7 +587,7 @@ shana_init (lmax, ivec, npoints, nplm, tnplm, shana)
     shana_vecalloc(&shana->gauss_w,shana->nlat,"shana_init 2");
     shana_vecalloc(&shana->gauss_theta,shana->nlat,"shana_init 3");
     /*
-       gauss weighting
+      gauss weighting
     */
     shana_gauleg(-1.0,1.0,shana->gauss_z,shana->gauss_w,shana->nlat);
     //
@@ -630,7 +630,7 @@ shana_init (lmax, ivec, npoints, nplm, tnplm, shana)
     shana->initialized = TRUE;
     shana->was_called = TRUE;
     /*
-       save initial call lmax and ivec settings
+      save initial call lmax and ivec settings
     */
     shana->old_lmax = lmax;
     shana->old_ivec = ivec;
@@ -701,7 +701,7 @@ shana_plmbar1 (p, dp, ivec, lmax, z, shana)
   }
   if(!shana->computed_legendre) {
     /*
-       need to initialize the legendre factors
+      need to initialize the legendre factors
     */
     if(shana->nlon != (lmax+1)*2){
       fprintf(stderr,"shana_plmbar1: factor mismatch, lmax: %i vs nlon: %i (needs to be (lmax+1)*2)\n",
@@ -765,11 +765,11 @@ shana_plmbar1 (p, dp, ivec, lmax, z, shana)
     shana->old_ivec = ivec;
     shana->computed_legendre = TRUE;
     /*
-       end first call
+      end first call
     */
   }else{
     /*
-       subsequent call
+      subsequent call
     */
     // test if lmax has changed
     if(lmax != shana->old_lmax){
@@ -784,7 +784,7 @@ shana_plmbar1 (p, dp, ivec, lmax, z, shana)
   }
   /*
 
-     what follows will be executed for each z
+    what follows will be executed for each z
 
   */
   //     --start calculation of Plm etc.

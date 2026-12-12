@@ -45,8 +45,8 @@ main ()
   /* get coefficients */
   vshd2c(&lmax,z,w,cpol,ctor,&lmax,datax,datay);
   /*
-     output of pol/tor components, flip sign since Gauleq is now
-     called -1 to 1
+    output of pol/tor components, flip sign since Gauleq is now
+    called -1 to 1
   */
   fprintf(stderr,"%i\n",lmax);
   for(i=0;i<lmsize*2;i++)

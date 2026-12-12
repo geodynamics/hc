@@ -1,6 +1,6 @@
 /*
 
-   Earth model constants
+  Earth model constants
 
 
 */
@@ -31,14 +31,14 @@
 
 /*
 
-   other modeling constants or initial values
+  other modeling constants or initial values
 
 */
 /*
 
-   default constant scaling for input density file, e.g. use 0.01 for
-   seismic tomography models which are given in terms of % variation from
-   PREM
+  default constant scaling for input density file, e.g. use 0.01 for
+  seismic tomography models which are given in terms of % variation from
+  PREM
 
 */
 #define HC_DENSITY_SCALING 0.01
@@ -57,7 +57,7 @@
 #define HC_LMAX_DEFAULT 31
 
 /*
-   for viscosity scans
+  for viscosity scans
 
 */
 

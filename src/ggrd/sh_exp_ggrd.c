@@ -1,13 +1,12 @@
 /*
 
 
-   lower level routines to handle spherical harmonics expansions that
-   require ggrd compatibility
+  lower level routines to handle spherical harmonics expansions that
+  require ggrd compatibility
 
-   the higher level routines that operate on single (or triple)
-   sets of expansions are in sh_model.c
+  the higher level routines that operate on single (or triple)
+  sets of expansions are in sh_model.c
 
-   $Id: sh_exp.c,v 1.15 2006/03/20 05:32:48 becker Exp becker $
 
 */
 #include "hc.h"
@@ -24,7 +23,7 @@ void sh_read_spatial_data_from_grd(struct sh_lms *exp, struct ggrd_gt *ggrd,
   double dvalue;
   for(j=0;j < exp->npoints;j++){
     /*
-       get expected coordinates to check if the input is OK
+      get expected coordinates to check if the input is OK
     */
     switch(exp->type){
 #ifdef HC_USE_HEALPIX
@@ -66,14 +65,14 @@ void sh_read_spatial_data_from_grd(struct sh_lms *exp, struct ggrd_gt *ggrd,
       break;
     }	/* end type branch */
     /*
-       read coordinates
+      read coordinates
     */
     if(use_3d){
       fprintf(stderr,"sh_read_spatial_data_from_grd: error: 3D not implemented for grd yet\n");
       exit(-1);
     }
     /*
-       interpolate from grd
+      interpolate from grd
     */
     for(k=0;k < shps;k++){
       if(!ggrd_grdtrack_interpolate_tp((double)xp[HC_THETA],(double)xp[HC_PHI],(ggrd+k),

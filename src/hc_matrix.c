@@ -19,10 +19,10 @@
 */
 #include "hc.h"
 
-void hc_ludcmp_3x3(HC_PREC a[3][3],int n,int *indx)
+void hc_ludcmp_3x3(HC_HIGH_PREC a[3][3],int n,int *indx)
 {
   int i,j,k,imax;
-  HC_PREC big,tmp,fac;
+  HC_HIGH_PREC big,tmp,fac;
 
   for(k=0;k < n;k++){
     /*
@@ -73,10 +73,10 @@ void hc_ludcmp_3x3(HC_PREC a[3][3],int n,int *indx)
   }
 }
 
-void hc_lubksb_3x3(HC_PREC a[3][3],int n,int *indx,HC_PREC *b)
+void hc_lubksb_3x3(HC_HIGH_PREC a[3][3],int n,int *indx,HC_HIGH_PREC *b)
 {
   int i,j;
-  HC_PREC tmp,sum;
+  HC_HIGH_PREC tmp,sum;
   /*
     apply the row permutation to b
   */
@@ -134,10 +134,10 @@ void hc_lubksb_3x3(HC_PREC a[3][3],int n,int *indx,HC_PREC *b)
   on success, j+1 if the pivot in column j is zero.
 
 */
-int hc_band_lu_factor(int n,int kl,int ku,HC_PREC *ab,int *ipiv)
+int hc_band_lu_factor(int n,int kl,int ku,HC_HIGH_PREC *ab,int *ipiv)
 {
   int j,i,c,km,jp,cmax,ldab;
-  HC_PREC big,tmp,fac;
+  HC_HIGH_PREC big,tmp,fac;
 
   ldab = 2*kl+ku+1;
   for(j=0;j < n;j++){
@@ -200,10 +200,10 @@ int hc_band_lu_factor(int n,int kl,int ku,HC_PREC *ab,int *ipiv)
   solve A x = b given the factorization from hc_band_lu_factor, b is
   overwritten with x
 */
-void hc_band_lu_solve(int n,int kl,int ku,HC_PREC *ab,int *ipiv,HC_PREC *b)
+void hc_band_lu_solve(int n,int kl,int ku,HC_HIGH_PREC *ab,int *ipiv,HC_HIGH_PREC *b)
 {
   int j,i,km,imin,ldab;
-  HC_PREC tmp;
+  HC_HIGH_PREC tmp;
 
   ldab = 2*kl+ku+1;
   /*

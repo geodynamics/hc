@@ -9,9 +9,8 @@
 // will incorporate the poloidal part of the plate velocities
 //
 //
-// Thorsten Becker, twb@ig.utexas.edu
+// Thorsten Becker, thwbecker@post.harvard.edu
 //
-// $Id: hc_torsol.c,v 1.8 2006/01/22 01:11:34 becker Exp becker $
 //
 //     ****************************************************************
 //     * THIS IS THE MAIN PROGRAM FOR THE COMPONENT OF FLOW WITHOUT   *
@@ -62,6 +61,7 @@ void hc_torsol(struct hcs *hc,
   //     ****************************************************************
   //
   HC_HIGH_PREC coef,*vecnor,hold,rlast,rnext,tloc[2],*tvec1,*tvec2;
+  HC_CPREC *lfac;		/* scaling factors as stored in the expansions */
   HC_HIGH_PREC exp_fac[2],p[2][2],diflog,el,elp2,elm1,efdiff;
   int l,jvisp1,jvis,i,j,nvisp1,lmaxp1,os;
   hc_boolean qvis;
@@ -85,18 +85,18 @@ void hc_torsol(struct hcs *hc,
   //        TVEC_LOC1,TVEC_LOC2: VECTOR COMPONENTS.
   //
   /*
-     set up some pointers (without those the TVECSOL macro won't
-     work!)
+    set up some pointers (without those the TVECSOL macro won't
+    work!)
   */
   nvisp1 = nvis + 1;		/* length of rv and visc */
   //nradp2 = nrad + 2;		/* radius array */
   lmaxp1 = lmax+1;		/* length of 0:lmax array */
 
   /*
-     add one item at end of rv and visc arrays
+    add one item at end of rv and visc arrays
   */
-  hc_dvecrealloc(rv,nvisp1,"hc_torsol: rv");
-  hc_dvecrealloc(visc,nvisp1,"hc_torsol: visc");
+  hc_vecrealloc(rv,nvisp1,"hc_torsol: rv");
+  hc_vecrealloc(visc,nvisp1,"hc_torsol: visc");
   /* local reference to viscosity and radii of viscosity */
 #define HC_TVISC(i) (*(*visc+(i)))
 #define HC_TVR(i) (*(*rv+(i)))
@@ -112,7 +112,7 @@ void hc_torsol(struct hcs *hc,
     exit(-1);
   }
   /*
-     test size of expansions
+    test size of expansions
   */
   j = hc->nradp2 * 2;
   for(i=0;i < j;i++){
@@ -130,7 +130,7 @@ void hc_torsol(struct hcs *hc,
 	    pvel_tor->lmax,pvel_tor->type);
   /*
 
-     make room for toroidal scaling vectors f(l) and initialize as zeroes
+    make room for toroidal scaling vectors f(l) and initialize as zeroes
 
   */
   /* solution factors as f(l,r) */
@@ -144,7 +144,7 @@ void hc_torsol(struct hcs *hc,
   //
   for(l=1;l < lmaxp1;l++){
     /*
-       loop through all l > 0
+      loop through all l > 0
     */
     el = (HC_PREC)l;
     //
@@ -161,7 +161,7 @@ void hc_torsol(struct hcs *hc,
 
     rlast = r[0];		/* radius of core */
     /*
-       initialize
+      initialize
     */
 
     tloc[0] = 1.0; /* there seems to be no best ordering for
@@ -173,7 +173,7 @@ void hc_torsol(struct hcs *hc,
     //     start radius loop
     //
     /*
-       lowest level
+      lowest level
     */
     os = l;
     tvec1[os] = tloc[0];
@@ -242,23 +242,29 @@ void hc_torsol(struct hcs *hc,
   free(vecnor);
   /*
 
-     the toroidal solution corresponds to the toroidal part of the plate
-     motions scaled by the toroidal solution vectors which are functions
-     of l and depth
+    the toroidal solution corresponds to the toroidal part of the plate
+    motions scaled by the toroidal solution vectors which are functions
+    of l and depth
 
   */
+  hc_vecalloc(&lfac,lmaxp1,"hc_torsol: lfac");
   for(os=i=j=0;i < hc->nradp2;i++,os+=lmaxp1,j+=2){
     /*
-       assign toroidal plate motion fields to solution expansion
+      assign toroidal plate motion fields to solution expansion
     */
     sh_aexp_equals_bexp_coeff((tor_sol+j+0),pvel_tor);
     sh_aexp_equals_bexp_coeff((tor_sol+j+1),pvel_tor);
     /*
-       scale with the toroidal solution at this depth
+      scale with the toroidal solution at this depth
     */
-    sh_scale_expansion_l_factor((tor_sol+j+0),(tvec1+os));
-    sh_scale_expansion_l_factor((tor_sol+j+1),(tvec2+os));
+    for(l=0;l < lmaxp1;l++)
+      lfac[l] = tvec1[os+l];
+    sh_scale_expansion_l_factor((tor_sol+j+0),lfac);
+    for(l=0;l < lmaxp1;l++)
+      lfac[l] = tvec2[os+l];
+    sh_scale_expansion_l_factor((tor_sol+j+1),lfac);
   }
+  free(lfac);
   if(verbose)
     fprintf(stderr,"hc_torsol: done\n");
 }

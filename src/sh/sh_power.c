@@ -2,33 +2,32 @@
 
 /*
 
-   read in a spherical harmonic expansion in  Dahlen and Tromp normalization
-   and computer power per degree and unit area
+  read in a spherical harmonic expansion in  Dahlen and Tromp normalization
+  and computer power per degree and unit area
 
-   Thorsten Becker (twb@ig.utexas.edu)
-
-
-   usage: cat ab.sh_ana | sh_power [short_format, 0]
-
-   if short format is 0, will expect
-
-   type lmax shps ilayer nset zlabel ivec
-   A-00 B-00
-   A-10 B-10
-   ...
-
-   format. if short format is set, will expect
-
-   lmax
-   A-00 B-00
-   A-10 B-10
-   ...
-
-   format
+  Thorsten Becker (thwbecker@post.harvard.edu)
 
 
+  usage: cat ab.sh_ana | sh_power [short_format, 0]
 
-   $Id: sh_power.c,v 1.5 2004/12/20 05:18:12 becker Exp $
+  if short format is 0, will expect
+
+  type lmax shps ilayer nset zlabel ivec
+  A-00 B-00
+  A-10 B-10
+  ...
+
+  format. if short format is set, will expect
+
+  lmax
+  A-00 B-00
+  A-10 B-10
+  ...
+
+  format
+
+
+
 
 */
 
@@ -78,7 +77,7 @@ int main(int argc, char **argv)
     fprintf(stderr,"%s: computing power per degree and unit area for lmax %i ivec: %i at z: %g\n",
 	    argv[0],lmax,ivec,(double)zlabel);
     /*
-       input and init
+      input and init
     */
     sh_allocate_and_init(&exp,shps,lmax, type,ivec,verbose,FALSE);
     sh_read_coefficients_from_stream(exp,shps,-1,stdin,binary,fac,verbose);

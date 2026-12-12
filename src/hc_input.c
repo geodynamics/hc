@@ -2,12 +2,11 @@
 
 /*
 
-   routines dealing with input, pass sol initialized as NULL
+  routines dealing with input, pass sol initialized as NULL
 
-   returns shps, the number of expansions. should be 3 for velocities and
-   tractions, and 1 for density anomalies
+  returns shps, the number of expansions. should be 3 for velocities and
+  tractions, and 1 for density anomalies
 
-   $Id: hc_input.c,v 1.8 2004/12/20 05:18:12 becker Exp $
 
 */
 int hc_read_sh_solution(struct hcs *hc,
@@ -18,8 +17,8 @@ int hc_read_sh_solution(struct hcs *hc,
   HC_PREC zlabel,unity[3]={1.,1.,1.};
   /*
 
-     read all layes as spherical harmonics assuming real Dahlen & Tromp
-     (physical) normalization
+    read all layes as spherical harmonics assuming real Dahlen & Tromp
+    (physical) normalization
 
   */
   n = os = 0;
@@ -48,7 +47,7 @@ int hc_read_sh_solution(struct hcs *hc,
     /* assign depth */
     hc->r[ilayer] = HC_ND_RADIUS(zlabel);
     /*
-       read coefficients
+      read coefficients
     */
     sh_read_coefficients_from_stream((*sol+os),shps,-1,in,
 				     binary,unity,verbose);

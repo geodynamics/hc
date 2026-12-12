@@ -1,7 +1,7 @@
 /*
 
-   header files for modified GMT grd interpolation routines dealing
-   with grd interpolation
+  header files for modified GMT grd interpolation routines dealing
+  with grd interpolation
 
 */
 
@@ -31,7 +31,7 @@ void GMT_grdio_init (void);
 
 /*
 
-   wrappers
+  wrappers
 
 */
 int ggrd_grdtrack_init_general(ggrd_boolean ,char *, char *,char *,
@@ -64,7 +64,7 @@ void ggrd_init_vstruc(struct ggrd_master *);
 
 /*
 
-   moderately external
+  moderately external
 
 */
 void ggrd_init_master(struct ggrd_master *);
@@ -127,7 +127,7 @@ void my_GMT_bcr_init (struct GRD_HEADER *, int *,
 #endif
 /*
 
-   local
+  local
 
 */
 

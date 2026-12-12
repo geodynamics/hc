@@ -1,36 +1,35 @@
 /*
 
 
-   routines to handle models with several spherical harmonics expansions
+  routines to handle models with several spherical harmonics expansions
 
-   the lower level routines that operate on single (or triple)
-   sets of expansions are in sh_exp.c
+  the lower level routines that operate on single (or triple)
+  sets of expansions are in sh_exp.c
 
-   $Id: sh_model.c,v 1.11 2006/01/22 01:11:34 becker Exp $
 
 */
 #include "hc.h"
 /*
 
-   initialize a model structure that may hold several spherical harmonics
-   expansions
+  initialize a model structure that may hold several spherical harmonics
+  expansions
 
-   input:
+  input:
 
-   model structure (holds all the expansions)
+  model structure (holds all the expansions)
 
-   input:
+  input:
 
-   lmax: max order of expansions
-   type: type of expansion (SH_RICK, SH_HEALPIX,...)
-   nset: number of spherical harmonic sets
-   ivec: 0: scalar expansion, one SH expansion per set
-   1: u-r u-theta u-phi vector field, three expansions per set
+  lmax: max order of expansions
+  type: type of expansion (SH_RICK, SH_HEALPIX,...)
+  nset: number of spherical harmonic sets
+  ivec: 0: scalar expansion, one SH expansion per set
+  1: u-r u-theta u-phi vector field, three expansions per set
 
 
-   for SH_HEALPIX:
-   nside: order of skymap
-   order: sorting order of skymap
+  for SH_HEALPIX:
+  nside: order of skymap
+  order: sorting order of skymap
 
 
 */
@@ -67,7 +66,7 @@ sh_init_model (model, lmax, type, nset, ivec, nside, order, verbose)
   else
     model->shps = 1;
   /*
-     initialize expansions
+    initialize expansions
   */
   model->nexp = model->shps * model->nset;
   model->exp = (struct sh_lms *)
@@ -101,19 +100,19 @@ sh_init_model (model, lmax, type, nset, ivec, nside, order, verbose)
     if(model->exp[i].tn_plm != model->exp[0].tn_plm)
       HC_ERROR("init_sh_model","tnplm mismatch");
   /*
-     layer indicator attributes
+    layer indicator attributes
   */
   model->z = (HC_PREC *)calloc(model->nset,sizeof(HC_PREC));
   if(!model->z)
     HC_MEMERROR("sh_init_model: z");
   /*
-     data pointer, initialize as NULL
+    data pointer, initialize as NULL
   */
   model->data = NULL;
   model->initialized = TRUE;
 }
 /*
-   free a model structure
+  free a model structure
 */
 void
 sh_free_model (model)
@@ -126,40 +125,40 @@ sh_free_model (model)
 }
 /*
 
-   write the coefficients of a spherical harmonic expansion to out stream
+  write the coefficients of a spherical harmonic expansion to out stream
 
-   output will be real spherical harmonics coefficients as in Dahlen and
-   Tromp p. 859
+  output will be real spherical harmonics coefficients as in Dahlen and
+  Tromp p. 859
 
-   for vec = 0, then output is in format
+  for vec = 0, then output is in format
 
-   lmax i z_i nset 1 type_parameters
+  lmax i z_i nset 1 type_parameters
 
-   A00 B00
-   A10 B10
-   A11 B11
-   A20 ...
+  A00 B00
+  A10 B10
+  A11 B11
+  A20 ...
 
-   and so on, for each layer i (1..nset) of nset sets.
-   if ntype=3, the coefficients will be
+  and so on, for each layer i (1..nset) of nset sets.
+  if ntype=3, the coefficients will be
 
-   lmax i z_i nset 3 type_parameters
+  lmax i z_i nset 3 type_parameters
 
-   A00_s B00_s   A00_p B00_p    A00_t B00_t
-   A10_s B10_s   A10_p B10_p    A10_t B10_t
-   ....
+  A00_s B00_s   A00_p B00_p    A00_t B00_t
+  A10_s B10_s   A10_p B10_p    A10_t B10_t
+  ....
 
-   where s, p, and t are the scalar (radial), poloidal, and toroidal expansions,
-   respectively
+  where s, p, and t are the scalar (radial), poloidal, and toroidal expansions,
+  respectively
 
-   type_parameters is:
+  type_parameters is:
 
-   type parameters
+  type parameters
 
-   where type can be SH_HEALPIX (0) or SH_RICK(1) and then the parameters
-   depend on the type of expansion
+  where type can be SH_HEALPIX (0) or SH_RICK(1) and then the parameters
+  depend on the type of expansion
 
-   z_i is the label for this set
+  z_i is the label for this set
 
 */
 void
@@ -190,16 +189,16 @@ sh_print_model_coefficients (model, out, binary, verbose)
 }
 /*
 
-   write the coordinates of the spatial basis of a model including
-   possibly several spherical harmonics expansion. if nset==1, the format is
+  write the coordinates of the spatial basis of a model including
+  possibly several spherical harmonics expansion. if nset==1, the format is
 
-   lon lat
+  lon lat
 
-   if nset != 1, the format is
+  if nset != 1, the format is
 
-   lon lat z
+  lon lat z
 
-   if z has been read in, else it's zero
+  if z has been read in, else it's zero
 
 
 */
@@ -251,19 +250,19 @@ sh_read_model_spatial_data (model, data, in, verbose)
 {
   int i,j;
   /*
-     make room for the spatial data
+    make room for the spatial data
   */
   fprintf(stderr,"sh_read_model_spatial_data: reading %i sets, expecting %s locations and %s data\n",
 	  model->nset,(model->nset == 1)?("lon lat"):("lon lat z"),
 	  (model->ivec==1)?("u_r u_theta u_phi"):("scalar"));
   /*
-     allocate space for all the data points
+    allocate space for all the data points
   */
   hc_vecrealloc(data, model->tnpoints,
 		"sh_read_model_spatial_data");
   /*
-     check all sets, number of points have to be the same for each
-     expansion
+    check all sets, number of points have to be the same for each
+    expansion
   */
   for(i=0;i<model->nset;i++)
     for(j=((i==0)?(1):(0));j<model->shps;j++){
@@ -287,8 +286,8 @@ sh_read_model_spatial_data (model, data, in, verbose)
 }
 
 /*
-   compute the spherical harmonic expansion of a model with
-   several sets. this calls the spherical harmonics routines
+  compute the spherical harmonic expansion of a model with
+  several sets. this calls the spherical harmonics routines
 
 */
 void
@@ -310,8 +309,8 @@ sh_compute_model_spectral (model, data, verbose)
   for(i=0;i < model->nset;i++){	/* loop through sets */
     if(model->ivec == 1){
       /*
-	 first call for theta, phi components
-	 to assign poloidal and toroidal part
+	first call for theta, phi components
+	to assign poloidal and toroidal part
       */
       sh_compute_spectral((data+model->exp[i*model->shps+0].npoints),
 			  unity,model->save_plm,&model->plm,
@@ -331,8 +330,8 @@ sh_compute_model_spectral (model, data, verbose)
 }
 /*
 
-   expand the coefficients of a model into the spatial space
-   pass data initialized at least at NULL
+  expand the coefficients of a model into the spatial space
+  pass data initialized at least at NULL
 
 */
 void
@@ -344,13 +343,13 @@ sh_compute_model_spatial (model, data, verbose)
   int i;
   const int unity = 1, zero = 0;
   /*
-     resize data
+    resize data
   */
   if(verbose)
     fprintf(stderr,"sh_compute_model_spatial: computing %i spatial points, type %i\n",
 	    model->tnpoints,model->exp[0].type);
   /*
-     make room for data
+    make room for data
   */
   hc_vecrealloc(data,model->tnpoints,"sh_compute_model_spatial");
   if(((model->ivec)&&(model->shps != 3))||
@@ -362,8 +361,8 @@ sh_compute_model_spatial (model, data, verbose)
   for(i=0;i < model->nset;i++){
     if(model->ivec == 1){
       /*
-	 first call for theta, phi components from poloidal and
-	 toroidal expansions
+	first call for theta, phi components from poloidal and
+	toroidal expansions
       */
       sh_compute_spatial((model->exp+i*model->shps+1),
 			 unity,model->save_plm,&model->plm,
@@ -383,7 +382,7 @@ sh_compute_model_spatial (model, data, verbose)
 }
 /*
 
-   print a whole model of spatial data with different levels
+  print a whole model of spatial data with different levels
 
 */
 void

@@ -2,12 +2,12 @@
 
 /*
 
-   miscellaneous functions for allocating arrays, copying arrays, opening
-   file streams, the like
+  miscellaneous functions for allocating arrays, copying arrays, opening
+  file streams, the like
 
 
 
-   Who messed with all the function declations??!
+  Who messed with all the function declations??!
 
 
 */
@@ -112,7 +112,7 @@ hc_vecrealloc (x, n, message)
     HC_MEMERROR(message);
 }
 /*
-   sqrt(sum(squared diff)) between [n] vectors a and b
+  sqrt(sum(squared diff)) between [n] vectors a and b
 */
 float
 hc_vec_rms_diff (a, b, n)
@@ -149,14 +149,14 @@ hc_a_equals_b_svector (a, b, n)
 {
   memcpy(a,b,sizeof(float)*n);
 }
-/* general version */
+/* version for HC_HIGH_PREC vectors (as in the propagator solver) */
 void
 hc_a_equals_b_vector (a, b, n)
-     HC_PREC *a;
-     HC_PREC *b;
+     HC_HIGH_PREC *a;
+     HC_HIGH_PREC *b;
      int n;
 {
-  memcpy(a,b,sizeof(HC_PREC)*n);
+  memcpy(a,b,sizeof(HC_HIGH_PREC)*n);
 }
 /* compute the mean of a single precision vector */
 float
@@ -207,11 +207,11 @@ void hc_zero_lvector (x, n)
 }
 /*
 
-   assign floating point formats to a string as used by sscanf
-   of fscanf
+  assign floating point formats to a string as used by sscanf
+  of fscanf
 
-   if append is TRUE, will add a format string, else will create
-   anew
+  if append is TRUE, will add a format string, else will create
+  anew
 
 */
 void hc_get_flt_frmt_string (string, n, append)
@@ -290,12 +290,12 @@ hc_advance_argument (i, argc, argv)
 }
 
 /*
-   compute the correlation between two scalar fields
-   mode 0 : full correlation
-   1 : up to 20, and between 4...9
-   2 : up to 20, and between 4...9, and between 2...4
+  compute the correlation between two scalar fields
+  mode 0 : full correlation
+  1 : up to 20, and between 4...9
+  2 : up to 20, and between 4...9, and between 2...4
 
-   Pearson, linear correlation
+  Pearson, linear correlation
 */
 void hc_compute_correlation (g1, g2, c, mode, verbose)
      struct sh_lms *g1;
@@ -335,8 +335,8 @@ void hc_compute_correlation (g1, g2, c, mode, verbose)
 }
 
 /*
-   convert polar vector in r,theta,phi format to cartesian
-   vector x
+  convert polar vector in r,theta,phi format to cartesian
+  vector x
 
 */
 
@@ -406,9 +406,9 @@ calc_polar_base_at_theta_phi (theta, phi, polar_base)
 }
 /*
 
-   given a sorted vector y (y0<y1<...<yn-1) with n elements, return
-   the weights f1 for element i1 and weight f2 for element i2 such
-   that the interpolation is at y1
+  given a sorted vector y (y0<y1<...<yn-1) with n elements, return
+  the weights f1 for element i1 and weight f2 for element i2 such
+  that the interpolation is at y1
 
 */
 void

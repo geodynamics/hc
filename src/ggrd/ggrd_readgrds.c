@@ -36,7 +36,6 @@
   is in cm/yr NOT deg
 
 
-  $Id: ggrd_readgrds.c,v 1.5 2006/01/22 01:11:34 becker Exp becker $
 
   input_mode determines if we read GMT grd files or our own double prec binary
   format
@@ -67,15 +66,15 @@ void ggrd_init_vstruc(struct ggrd_master *ggrd)
 }
 
 /*
-   read velocities, those are more restricted with regard to the geographic region
-   (-R0/359/-89.5/89.5 scheme for -I1/1)
+  read velocities, those are more restricted with regard to the geographic region
+  (-R0/359/-89.5/89.5 scheme for -I1/1)
 
 
-   if v->use_age is set:
+  if v->use_age is set:
 
-   initialize seafloor ages specified at the beginning of each plate
-   tectonic stage. this needs nr_stages+1 files, and later ages will
-   be linearly interpolated
+  initialize seafloor ages specified at the beginning of each plate
+  tectonic stage. this needs nr_stages+1 files, and later ages will
+  be linearly interpolated
 
 
 */
@@ -136,15 +135,15 @@ int ggrd_read_vel_grids(struct ggrd_master *ggrd, /* ggrd master structure
     // read time intervals for velocities from file
     sprintf(tfilename,"%s%s",prefix,GGRD_THFILE);
     /*
-       if ggrd->v.history is set, will look for different time intervals
+      if ggrd->v.history is set, will look for different time intervals
     */
     ggrd_init_thist_from_file(&ggrd->time_hist,tfilename,ggrd->v.history,verbose);
     if(ggrd->age_control){
       /*
 
-	 initialize seafloor ages specified at the beginning of each
-	 plate tectonic stage. this needs nr_stages+1 files, and
-	 later ages will be linearly interpolated
+	initialize seafloor ages specified at the beginning of each
+	plate tectonic stage. this needs nr_stages+1 files, and
+	later ages will be linearly interpolated
 
       */
 
@@ -166,7 +165,7 @@ int ggrd_read_vel_grids(struct ggrd_master *ggrd, /* ggrd master structure
 	return -5;
       }
       /*
-	 read in the age grids
+	read in the age grids
       */
       for(ivt=0;ivt < ggrd->nage;ivt++){
 	ggrd->ages[ivt].bandlim = ggrd->age_bandlim;
@@ -270,10 +269,10 @@ int ggrd_read_vel_grids(struct ggrd_master *ggrd, /* ggrd master structure
 	  }
 	  if(!init){
 	    /*
-	       obtain grid dimensions and check if they are the way we
-	       like it, ie.  lon lat such that
+	      obtain grid dimensions and check if they are the way we
+	      like it, ie.  lon lat such that
 
-	       0 <= phi <= 2pi-dphi and 0+dtheta/2<=theta<=Pi-dtheta/2 */
+	      0 <= phi <= 2pi-dphi and 0+dtheta/2<=theta<=Pi-dtheta/2 */
 	    pixelreg=(header->node_offset ? TRUE : FALSE);
 	    minphi=  LON2PHI(header->x_min+(pixelreg?header->x_inc/2.0:0.0));
 	    omaxphi= LON2PHI(header->x_max-(pixelreg?header->x_inc/2.0:0.0));
@@ -283,9 +282,9 @@ int ggrd_read_vel_grids(struct ggrd_master *ggrd, /* ggrd master structure
 	    ggrd->v.dtheta=DEG2RAD( header->y_inc);
 	    if(HC_DIFFERENT(minphi,0.0) ||
 	       HC_DIFFERENT(mintheta,ggrd->v.dtheta*0.5) ||
-	       HC_DIFFERENT(maxtheta,GGRD_PI - ggrd->v.dtheta*0.5) ||
-	       (HC_DIFFERENT(omaxphi,GGRD_TWOPI) &&
-		HC_DIFFERENT(omaxphi,GGRD_TWOPI - ggrd->v.dphi))){
+	       HC_DIFFERENT(maxtheta,HC_PI - ggrd->v.dtheta*0.5) ||
+	       (HC_DIFFERENT(omaxphi,HC_TWOPI) &&
+		HC_DIFFERENT(omaxphi,HC_TWOPI - ggrd->v.dphi))){
 	      fprintf(stderr,"ggrd_read_vel_grids: expecting 0/360(or %g)/%g/%g range, problem with %s\n",
 		      360-RAD2DEG(ggrd->v.dphi),-90+RAD2DEG(ggrd->v.dtheta*0.5),
 		      90-RAD2DEG(ggrd->v.dtheta*0.5),sname);
@@ -301,7 +300,7 @@ int ggrd_read_vel_grids(struct ggrd_master *ggrd, /* ggrd master structure
 	    }
 	    //
 	    // check if we should throw away double entries at 0 and 360
-	    if(!HC_DIFFERENT(omaxphi,GGRD_TWOPI)){
+	    if(!HC_DIFFERENT(omaxphi,HC_TWOPI)){
 	      ggrd->v.n[HC_PHI] = header->nx - 1;
 	      wraparound = TRUE;
 	    }else{
@@ -309,13 +308,13 @@ int ggrd_read_vel_grids(struct ggrd_master *ggrd, /* ggrd master structure
 	      wraparound = FALSE;
 	    }
 	    ggrd->v.n[HC_THETA] = header->ny;
-	    if(HC_DIFFERENT(ggrd->v.dtheta,GGRD_PI /
+	    if(HC_DIFFERENT(ggrd->v.dtheta,HC_PI /
 			    ((GGRD_CPREC)(ggrd->v.n[HC_THETA])))||
-	       HC_DIFFERENT(ggrd->v.dphi,GGRD_TWOPI/
+	       HC_DIFFERENT(ggrd->v.dphi,HC_TWOPI/
 			    ((GGRD_CPREC)(ggrd->v.n[HC_PHI])))){
 	      fprintf(stderr,"ggrd_read_vel_grids: spacing error: ndx/dx phi: %g/%g theta: %g/%g\n",
-		      GGRD_TWOPI/ggrd->v.n[HC_PHI],ggrd->v.dphi,
-		      GGRD_PI/ggrd->v.n[HC_THETA],ggrd->v.dtheta);
+		      HC_TWOPI/ggrd->v.n[HC_PHI],ggrd->v.dphi,
+		      HC_PI/ggrd->v.n[HC_THETA],ggrd->v.dtheta);
 	      return(-3);
 	    }
 	    //
@@ -481,7 +480,7 @@ int ggrd_read_vel_grids(struct ggrd_master *ggrd, /* ggrd master structure
 
 /*
 
-   deal with some of the GMT vs. other array issues and handle NaNs
+  deal with some of the GMT vs. other array issues and handle NaNs
 
 */
 void ggrd_resort_and_check(GGRD_CPREC *a,float *fb,double *db,
@@ -555,8 +554,8 @@ void ggrd_resort_and_check(GGRD_CPREC *a,float *fb,double *db,
 }
 /*
 
-   read in depth levels from file and assign to r vector
-   and create sorting index
+  read in depth levels from file and assign to r vector
+  and create sorting index
 
 */
 void ggrd_read_depth_levels(struct ggrd_master *ggrd,

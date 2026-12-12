@@ -1,7 +1,7 @@
 #include "hc.h"
 /*
 
-   read the PREM model in our format and convert to DSM format
+  read the PREM model in our format and convert to DSM format
 
 */
 

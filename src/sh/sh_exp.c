@@ -1,20 +1,20 @@
 /*
 
 
-   lower level routines to handle spherical harmonics expansions
+  lower level routines to handle spherical harmonics expansions
 
-   the higher level routines that operate on single (or triple)
-   sets of expansions are in sh_model.c
+  the higher level routines that operate on single (or triple)
+  sets of expansions are in sh_model.c
 
 
-   who messed with this?
+  who messed with this?
 
 
 */
 #include "hc.h"
 /*
 
-   allocates and initializes spherical harmonics structure
+  allocates and initializes spherical harmonics structure
 
 */
 void
@@ -39,16 +39,16 @@ sh_allocate_and_init (exp, n, lmax, type, ivec, verbose, regular)
 
 /*
 
-   compute the parameters needed for a single expansion of order lmax and
-   allocate initial array for spectral coefficients. the type of array
-   depends on the type of expansion.
+  compute the parameters needed for a single expansion of order lmax and
+  allocate initial array for spectral coefficients. the type of array
+  depends on the type of expansion.
 
-   if you want vector harmonics at any point during a computation, set
-   ivec to unity initially
+  if you want vector harmonics at any point during a computation, set
+  ivec to unity initially
 
-   coefficients are initialized as zero
+  coefficients are initialized as zero
 
-   if regular is set, will not use Gauss points
+  if regular is set, will not use Gauss points
 
 */
 void
@@ -61,14 +61,14 @@ sh_init_expansion (exp, lmax, type, ivec, verbose, regular)
      hc_boolean regular;
 {
   /*
-     initialize logic flags
+    initialize logic flags
   */
   exp->spectral_init = FALSE;
   /* type of expansion, e.g. SH_HEALPIX or SH_RICK, this will be checked later */
   exp->type = type;
 #ifdef HC_DEBUG
   /*
-     l and m bounds
+    l and m bounds
   */
   if(lmax < 1){
     fprintf(stderr,"sh_init_expansion: error: lmax out of bounds: %i\n",
@@ -80,13 +80,13 @@ sh_init_expansion (exp, lmax, type, ivec, verbose, regular)
   /* same as above, plus one */
   exp->lmaxp1 = exp->lmax+1;
   /*
-     size of one set of coefficients (l,m) if stored by wasting space
-     (assuming we are using complex numbers)
+    size of one set of coefficients (l,m) if stored by wasting space
+    (assuming we are using complex numbers)
   */
   exp->lmbig = exp->lmaxp1 * exp->lmaxp1;
   /*
-     size of coefficients when stored compactly like
-     (l+1)*l/2 + m, times two for A and B
+    size of coefficients when stored compactly like
+    (l+1)*l/2 + m, times two for A and B
   */
   exp->lmsmall2 = (exp->lmaxp1)*(exp->lmaxp1+1); /* for A and B */
 
@@ -97,8 +97,8 @@ sh_init_expansion (exp, lmax, type, ivec, verbose, regular)
 
   /*
 
-     allocate the spectral (coefficients) storage and initialize possibly
-     other arrays
+    allocate the spectral (coefficients) storage and initialize possibly
+    other arrays
 
   */
   switch(exp->type){
@@ -109,15 +109,15 @@ sh_init_expansion (exp, lmax, type, ivec, verbose, regular)
       HC_ERROR("regular init not implemented for healpix");
     /*
 
-       get single precision complex array which holds A and B
+      get single precision complex array which holds A and B
 
     */
     exp->n_lm = exp->lmbig;
     hc_scmplx_vecalloc(&exp->alm_c,exp->n_lm,"init_expansion");
     sh_clear_alm(exp);
     /*
-       init the Healpix parameters and determine the number of points
-       in the spatial domain
+      init the Healpix parameters and determine the number of points
+      in the spatial domain
     */
     heal_init_parameters(&exp->heal,(lmax/2)+2,SH_HEALPIX_RING,
 			 ivec,exp->lmax,&exp->npoints,
@@ -134,17 +134,17 @@ sh_init_expansion (exp, lmax, type, ivec, verbose, regular)
       exp->rick.vector_sh_fac_init =
       exp->rick.sin_cos_saved = FALSE;
     /*
-       make room for the coefficients A and B in compact storage
+      make room for the coefficients A and B in compact storage
     */
     exp->n_lm = exp->lmsmall2;
     /*
-       use single precision vector
+      use single precision vector
     */
     rick_vecalloc(&exp->alm,exp->n_lm,"sh_init_expansion");
     sh_clear_alm(exp);		/* set to zero */
     /*
 
-       init the parameters for Rick subroutines
+      init the parameters for Rick subroutines
 
     */
 #ifdef NO_RICK_FORTRAN
@@ -161,11 +161,11 @@ sh_init_expansion (exp, lmax, type, ivec, verbose, regular)
   case SH_SPHEREPACK_EVEN:
     HC_ERROR("init_expansion","Spherepack not implemented");
     /*
-       make room for coefficients
+      make room for coefficients
     */
 
     /*
-       initialize
+      initialize
     */
 
     break;
@@ -176,7 +176,7 @@ sh_init_expansion (exp, lmax, type, ivec, verbose, regular)
   }
 }
 /*
-   free an expansion structure with n elements
+  free an expansion structure with n elements
 */
 void
 sh_free_expansion (exp, n)
@@ -210,7 +210,7 @@ sh_free_expansion (exp, n)
   }
 }
 /*
-   zero out all coefficients
+  zero out all coefficients
 */
 void
 sh_clear_alm (exp)
@@ -242,9 +242,9 @@ sh_clear_alm (exp)
 }
 /*
 
-   compute | \Psi | ^2 = \sum (2l+1) \sigma^2
+  compute | \Psi | ^2 = \sum (2l+1) \sigma^2
 
-   kindof RMS^2
+  kindof RMS^2
 
 */
 HC_CPREC
@@ -281,9 +281,9 @@ HC_CPREC sh_total_rms (exp)
 
 /*
 
-   compute the power (sigma^2) per degree and unit area
+  compute the power (sigma^2) per degree and unit area
 
-   power[lmaxp1]
+  power[lmaxp1]
 
 */
 void
@@ -402,20 +402,20 @@ sh_single_par_and_exp_to_stream (exp, out, binary, verbose)
 
 /*
 
-   print one line with all parameters needed to identify a spherical
-   harmonics expansion for a scalar (shps == 1), poloidal/toroidal (shps
-   == 2), or a vector field (shps == 3)
+  print one line with all parameters needed to identify a spherical
+  harmonics expansion for a scalar (shps == 1), poloidal/toroidal (shps
+  == 2), or a vector field (shps == 3)
 
-   exp[shps]
+  exp[shps]
 
-   ilayer: the layer index (0...nset-1) for nset layers
+  ilayer: the layer index (0...nset-1) for nset layers
 
-   zlabel: label for layer ilayer
+  zlabel: label for layer ilayer
 
 
-   if short_format is selected, will only print
+  if short_format is selected, will only print
 
-   lmax
+  lmax
 
 */
 void
@@ -433,9 +433,9 @@ sh_print_parameters_to_stream (exp, shps, ilayer, nset, zlabel, out,
 {
   HC_PREC fz;
   /*
-     print
+    print
 
-     lmax i z[i] nset shps expansion_type
+    lmax i z[i] nset shps expansion_type
 
   */
   if(binary){
@@ -459,7 +459,7 @@ sh_print_parameters_to_stream (exp, shps, ilayer, nset, zlabel, out,
 	      exp[0].lmax);
   }
   /*
-     additional parameters?
+    additional parameters?
   */
   switch(exp[0].type){
   case SH_RICK:
@@ -482,28 +482,28 @@ sh_print_parameters_to_stream (exp, shps, ilayer, nset, zlabel, out,
 }
 /*
 
-   read parameters needed to initialize an expansion
-   can be used to read several layers of a model
-   will return TRUE, if success
+  read parameters needed to initialize an expansion
+  can be used to read several layers of a model
+  will return TRUE, if success
 
-   default (long format) input is
+  default (long format) input is
 
-   type lmax shps ilayer nset zlabel ivec
+  type lmax shps ilayer nset zlabel ivec
 
 
-   short format is just
+  short format is just
 
-   lmax
+  lmax
 
-   explanations:
+  explanations:
 
-   type: type of spherical harmonics expansion
-   lmax: max degree
-   shps: 1 or 3 for different sets of expansions, scalar or scalar + vector
-   ilayer: 0..nset
-   nset: number of sets
-   zlabel: float label of this set
-   ivec: scalar/vector flag. 0 for shps==1, 1 else
+  type: type of spherical harmonics expansion
+  lmax: max degree
+  shps: 1 or 3 for different sets of expansions, scalar or scalar + vector
+  ilayer: 0..nset
+  nset: number of sets
+  zlabel: float label of this set
+  ivec: scalar/vector flag. 0 for shps==1, 1 else
 
 
 
@@ -527,9 +527,9 @@ sh_read_parameters_from_stream (type, lmax, shps, ilayer, nset, zlabel,
   HC_PREC fz;
   double dtmp;
   /*
-     read
+    read
 
-     lmax i+1 z[i] nset shps expansion_type
+    lmax i+1 z[i] nset shps expansion_type
 
   */
   if(binary){
@@ -575,7 +575,7 @@ sh_read_parameters_from_stream (type, lmax, shps, ilayer, nset, zlabel,
   else
     *ivec = 1;
   /*
-     additional parameters?
+    additional parameters?
   */
   switch(*type){
   case SH_RICK:
@@ -599,42 +599,42 @@ sh_read_parameters_from_stream (type, lmax, shps, ilayer, nset, zlabel,
 }
 
 /*
-   write the coefficients of a spherical harmonic expansion to out stream
+  write the coefficients of a spherical harmonic expansion to out stream
 
-   output will be real spherical harmonics coefficients as in Dahlen and
-   Tromp p. 859
+  output will be real spherical harmonics coefficients as in Dahlen and
+  Tromp p. 859
 
-   for shps = 1
+  for shps = 1
 
-   A00 B00
-   A10 B10
-   A11 B11
-   A20 ...
+  A00 B00
+  A10 B10
+  A11 B11
+  A20 ...
 
-   for shps = 2
+  for shps = 2
 
-   A00_p B00_p    A00_t B00_t
-   A10_p B10_p    A10_t B10_t
-   ....
-
-
-   for shps = 3
-
-   A00_s B00_s   A00_p B00_p    A00_t B00_t
-   A10_s B10_s   A10_p B10_p    A10_t B10_t
-   ....
-
-   where s, p, and t are the scalar (radial), poloidal, and toroidal expansions,
-   respectively
+  A00_p B00_p    A00_t B00_t
+  A10_p B10_p    A10_t B10_t
+  ....
 
 
-   pass shps as unity, if scalar, as 2 if pol/tor part of field, and
-   as 3 if u_r pol tor components with three expansions for velocity
-   field
+  for shps = 3
 
-   basically, all values of shps can be passed, as long as exp[shps]
+  A00_s B00_s   A00_p B00_p    A00_t B00_t
+  A10_s B10_s   A10_p B10_p    A10_t B10_t
+  ....
 
-   fac[3] scales the coefficients
+  where s, p, and t are the scalar (radial), poloidal, and toroidal expansions,
+  respectively
+
+
+  pass shps as unity, if scalar, as 2 if pol/tor part of field, and
+  as 3 if u_r pol tor components with three expansions for velocity
+  field
+
+  basically, all values of shps can be passed, as long as exp[shps]
+
+  fac[3] scales the coefficients
 
 */
 void
@@ -650,7 +650,7 @@ sh_print_coefficients_to_stream (exp, shps, out, fac, binary, verbose)
   HC_PREC value[2];
   HC_PREC fvalue[2];
   /*
-     test  other expansions this set
+    test  other expansions this set
   */
   for(j=0;j < shps;j++){ /* check the lmax */
     if(exp[j].lmax != exp[0].lmax){
@@ -669,8 +669,8 @@ sh_print_coefficients_to_stream (exp, shps, out, fac, binary, verbose)
       for(m=0;m <= l;m++)
 	for(j=0;j < shps;j++){
 	  /*
-	     output is in physical convention, convert from whatever
-	     we are using internally
+	    output is in physical convention, convert from whatever
+	    we are using internally
 	  */
 	  sh_get_coeff((exp+j),l,m,2,TRUE,value);
 	  fvalue[0] = value[0]*fac[j];
@@ -696,16 +696,16 @@ sh_print_coefficients_to_stream (exp, shps, out, fac, binary, verbose)
 }
 /*
 
-   read in spherical harmonic coefficients in real, physics convention of
-   Dahlen and Tromp p. 859, and convert to whatever internal format may
-   be used
+  read in spherical harmonic coefficients in real, physics convention of
+  Dahlen and Tromp p. 859, and convert to whatever internal format may
+  be used
 
-   shps: number of spherical harmonics sets
+  shps: number of spherical harmonics sets
 
-   scale coefficients with factor fac[shps]
+  scale coefficients with factor fac[shps]
 
-   lmax: -1: use lmax from expansion
-   else: read up to lmax
+  lmax: -1: use lmax from expansion
+  else: read up to lmax
 
 
 */
@@ -727,7 +727,7 @@ sh_read_coefficients_from_stream (exp, shps, lmax, in, binary, fac, verbose)
   else
     lmax_loc = lmax;
   /*
-     test other expansions of this set
+    test other expansions of this set
   */
   for(j=1;j < shps;j++){ /* check the lmax */
     if(exp[j].lmax != exp[0].lmax){
@@ -809,21 +809,21 @@ sh_print_nonzero_coeff (exp, out)
 
 /*
 
-   given an initializez expansion structure, read the corresponding spatial data in
+  given an initializez expansion structure, read the corresponding spatial data in
 
-   lon lat data
+  lon lat data
 
-   format from FILE *in
+  format from FILE *in
 
-   the output is in the data array, which has to be passed
+  the output is in the data array, which has to be passed
 
-   data[shps * exp->npoints]
+  data[shps * exp->npoints]
 
-   if use_3d is set, will read in
+  if use_3d is set, will read in
 
-   lon lat z data
+  lon lat z data
 
-   instead
+  instead
 
 */
 void
@@ -839,7 +839,7 @@ sh_read_spatial_data_from_stream (exp, in, use_3d, shps, data, z)
 }
 /*
 
-   generic function
+  generic function
 
 */
 void
@@ -855,11 +855,11 @@ sh_read_spatial_data (exp, in, use_3d, shps, data, z)
   HC_PREC lon,lat,xp[3];
   int j,k;
   /*
-     read in data for each layer
+    read in data for each layer
   */
   for(j=0;j < exp->npoints;j++){
     /*
-       get expected coordinates to check if the input is OK
+      get expected coordinates to check if the input is OK
     */
     switch(exp->type){
 #ifdef HC_USE_HEALPIX
@@ -901,11 +901,11 @@ sh_read_spatial_data (exp, in, use_3d, shps, data, z)
       break;
     }	/* end type branch */
     /*
-       read coordinates
+      read coordinates
     */
     if(!use_3d){
       /*
-	 read in lon lat
+	read in lon lat
       */
       if(fscanf(in,HC_TWO_FLT_FORMAT,&lon,&lat) != 2){
 	fprintf(stderr,"sh_read_spatial_data: error: lon lat format: pixel %i: read error\n",
@@ -914,7 +914,7 @@ sh_read_spatial_data (exp, in, use_3d, shps, data, z)
       }
     }else{
       /*
-	 read in lon lat z[i]
+	read in lon lat z[i]
       */
       if(fscanf(in,HC_THREE_FLT_FORMAT,&lon,&lat,z) != 3){
 	fprintf(stderr,"sh_read_spatial_data: error: lon lat z format: pixel %i: read error\n",
@@ -923,7 +923,7 @@ sh_read_spatial_data (exp, in, use_3d, shps, data, z)
       }
     }
     /*
-       read data
+      read data
     */
     for(k=0;k < shps;k++){
       if(fscanf(in,HC_FLT_FORMAT,(data+k*exp[0].npoints+j))!=1){
@@ -933,12 +933,12 @@ sh_read_spatial_data (exp, in, use_3d, shps, data, z)
       }
     }
     /*
-       adjust longitude range
+      adjust longitude range
     */
     if(lon < 0)
       lon += 360.0;
     /*
-       check if location is OK (we don't know about z defaults)
+      check if location is OK (we don't know about z defaults)
     */
     if(((fabs(PHI2LON(xp[HC_PHI])-lon) > 1e-3)&&(fabs(fabs(PHI2LON(xp[HC_PHI])-lon)-360) > 1e-3))||
        (fabs(THETA2LAT(xp[HC_THETA])-lat) > 1e-3)){
@@ -954,24 +954,24 @@ sh_read_spatial_data (exp, in, use_3d, shps, data, z)
 
 /*
 
-   print the spatial basis coordinates of a single spherical
-   harmonics expansion
+  print the spatial basis coordinates of a single spherical
+  harmonics expansion
 
-   for show_z_label is FALSE, the format is
+  for show_z_label is FALSE, the format is
 
-   lon lat
+  lon lat
 
-   for all the npoints of an expansion
+  for all the npoints of an expansion
 
-   for show_z_label is TRUE, the format is
+  for show_z_label is TRUE, the format is
 
-   lon lat z
+  lon lat z
 
-   as passed
+  as passed
 
-   if out_mode == 0, will write to file *out,
+  if out_mode == 0, will write to file *out,
 
-   else will use x[] and store the values
+  else will use x[] and store the values
 
 */
 void
@@ -991,7 +991,7 @@ sh_compute_spatial_basis (exp, out, use_3d, z, x, out_mode, verbose)
   inc = (use_3d)?(3):(2);
   for(j=os=0;j < exp->npoints;j++,os+=inc){
     /*
-       get coordinates
+      get coordinates
     */
     switch(exp->type){
 #ifdef HC_USE_HEALPIX
@@ -1059,35 +1059,35 @@ sh_compute_spatial_basis (exp, out, use_3d, z, x, out_mode, verbose)
 /*
 
 
-   compute the coefficients of a spherical harmonic expansion
+  compute the coefficients of a spherical harmonic expansion
 
-   depending on the implementation, this will save the Plm Legendre
-   factors
+  depending on the implementation, this will save the Plm Legendre
+  factors
 
-   input:  data[exp->npoints * (1 + ivec)]
-   if ivec == 0, will expand a scalar
-   if ivec == 1, will expand the theta, phi part of a vector
+  input:  data[exp->npoints * (1 + ivec)]
+  if ivec == 0, will expand a scalar
+  if ivec == 1, will expand the theta, phi part of a vector
 
-   ivec: switch for scalar/vector expansion
+  ivec: switch for scalar/vector expansion
 
-   IF IVEC IS EVER TO BE SET TO UNITY AND THE PLM FUNCTIONS
-   ARE SAVED, CALL WITH IVEC == 1 THE FIRST TIME TO INITIALIZE
-   VECTOR PLM FACTORS
+  IF IVEC IS EVER TO BE SET TO UNITY AND THE PLM FUNCTIONS
+  ARE SAVED, CALL WITH IVEC == 1 THE FIRST TIME TO INITIALIZE
+  VECTOR PLM FACTORS
 
-   save_plm: if TRUE, will save the Legendre factors
+  save_plm: if TRUE, will save the Legendre factors
 
-   input/output:
+  input/output:
 
-   plm: Legendre factors, has to be a pointer that is
-   initialized, e.g. as NULL
+  plm: Legendre factors, has to be a pointer that is
+  initialized, e.g. as NULL
 
-   exp: spherical harmonics expansion(s),
-   has parameters like
-   lmax, and will hold the ALM arrays
+  exp: spherical harmonics expansion(s),
+  has parameters like
+  lmax, and will hold the ALM arrays
 
 
-   THIS IS ONE EXPANSION FOR IVEC == 0 AND TWO FOR
-   IVEC = 1
+  THIS IS ONE EXPANSION FOR IVEC == 0 AND TWO FOR
+  IVEC = 1
 
 */
 void
@@ -1101,8 +1101,8 @@ sh_compute_spectral (data, ivec, save_plm, plm, exp, verbose)
 {
   if(save_plm){
     /*
-       this routine will only compute the plm once and performs
-       some sanity checks
+      this routine will only compute the plm once and performs
+      some sanity checks
     */
     sh_compute_plm((exp+0),ivec,plm,verbose);
   }
@@ -1115,7 +1115,7 @@ sh_compute_spectral (data, ivec, save_plm, plm, exp, verbose)
       HC_ERROR("sh_compute_spectral","healpix: ivec==1 not implemented yet");
     }else{
       /*
-	 scalar part
+	scalar part
       */
       if(save_plm){
 	/* using precomputed Plm */
@@ -1135,10 +1135,10 @@ sh_compute_spectral (data, ivec, save_plm, plm, exp, verbose)
 #endif
   case SH_RICK:
     /*
-       compute either scalar expansion of data[n] array
-       poloidal and toroidal fields of data[2*n].
+      compute either scalar expansion of data[n] array
+      poloidal and toroidal fields of data[2*n].
 
-       if ivec == 0, exp[1].alm will not be referenced
+      if ivec == 0, exp[1].alm will not be referenced
     */
 #ifdef NO_RICK_FORTRAN
     if(save_plm)
@@ -1176,20 +1176,20 @@ sh_compute_spectral (data, ivec, save_plm, plm, exp, verbose)
 /*
 
 
-   compute the spatial correspondence of a spherical harmonic expansion
-   depending on the implementation, this will save the Plm Legendre
-   factors
+  compute the spatial correspondence of a spherical harmonic expansion
+  depending on the implementation, this will save the Plm Legendre
+  factors
 
-   spatial output will be in data in the ordering required by the spherical
-   haronics method
+  spatial output will be in data in the ordering required by the spherical
+  haronics method
 
-   input: exp (with parameters and alm) [1+ivec]
+  input: exp (with parameters and alm) [1+ivec]
 
-   ivec: use vectors or not
+  ivec: use vectors or not
 
-   input/output: data
+  input/output: data
 
-   the DATA array has to be exp->npoints * (1 + ivec) = exp->tnpoints
+  the DATA array has to be exp->npoints * (1 + ivec) = exp->tnpoints
 
 */
 void
@@ -1207,12 +1207,12 @@ sh_compute_spatial (exp, ivec, save_plm, plm, data, verbose)
     exit(-1);
   }
   /*
-     make sure that the Legendre factors are computed
+    make sure that the Legendre factors are computed
   */
   if(save_plm){
     /*
-       this routine will only compute the plm once and performs
-       some sanity checks
+      this routine will only compute the plm once and performs
+      some sanity checks
     */
     sh_compute_plm(exp,ivec,plm,verbose);
   }
@@ -1223,7 +1223,7 @@ sh_compute_spatial (exp, ivec, save_plm, plm, data, verbose)
       HC_ERROR("sh_compute_spatial","healpix: ivec==1 not implemented yet");
     }else{
       /*
-	 scalar
+	scalar
       */
       if(save_plm){/* using precomputed Plm */
 	heal_alm2map_sc_pre(&exp[0].heal.nside,&exp[0].lmax,
@@ -1269,10 +1269,10 @@ sh_compute_spatial (exp, ivec, save_plm, plm, data, verbose)
 
 /*
 
-   compute a spatial expansion on an regular grid given in theta and
-   phi arrays of npoints length
+  compute a spatial expansion on an regular grid given in theta and
+  phi arrays of npoints length
 
-   cos(theta) and phi are cos(colatitude) and longitude in radians
+  cos(theta) and phi are cos(colatitude) and longitude in radians
 
 */
 void
@@ -1297,12 +1297,12 @@ sh_compute_spatial_reg (exp, ivec, save_plm, plm, theta, ntheta, phi, nphi, data
     exit(-1);
   }
   /*
-     make sure that the Legendre factors are computed
+    make sure that the Legendre factors are computed
   */
   if(save_plm){
     /*
-       this routine will only compute the plm once and performs
-       some sanity checks
+      this routine will only compute the plm once and performs
+      some sanity checks
     */
     sh_compute_plm_reg(exp,ivec,plm,verbose,theta,ntheta);
   }
@@ -1339,10 +1339,10 @@ sh_compute_spatial_reg (exp, ivec, save_plm, plm, theta, ntheta, phi, nphi, data
   }
 }
 /*
-   spatial values of the expansion exp (scalar), or of exp[0] and
-   exp[1] (poloidal and toroidal, if ivec is set), at the npoints
-   locations theta[], phi[] [rad]; for a vector field, data holds all
-   theta components followed by all phi components
+  spatial values of the expansion exp (scalar), or of exp[0] and
+  exp[1] (poloidal and toroidal, if ivec is set), at the npoints
+  locations theta[], phi[] [rad]; for a vector field, data holds all
+  theta components followed by all phi components
 */
 void
 sh_compute_spatial_irreg (exp, ivec, theta, phi, npoints, data, verbose)
@@ -1387,8 +1387,8 @@ sh_compute_spatial_irreg (exp, ivec, theta, phi, npoints, data, verbose)
 
 /*
 
-   print an error message and exit if a spherical harmonics type is not
-   defined
+  print an error message and exit if a spherical harmonics type is not
+  defined
 
 */
 void
@@ -1402,7 +1402,7 @@ sh_exp_type_error (subroutine, exp)
 }
 /*
 
-   print the Plm factors
+  print the Plm factors
 
 */
 void
@@ -1446,16 +1446,16 @@ sh_print_plm (plm, n_plm, ivec, type, out)
 }
 /*
 
-   print the spatial equivalent of a spherical harmonic expansion with
-   npoints spatial points in the format
+  print the spatial equivalent of a spherical harmonic expansion with
+  npoints spatial points in the format
 
-   coordinates data
+  coordinates data
 
-   for
-   use_3d: coordinates = lon lat z
-   else  : coordinates = lon lat
+  for
+  use_3d: coordinates = lon lat z
+  else  : coordinates = lon lat
 
-   shps is the number of scalars that are passed in the data[shps * npoints] array
+  shps is the number of scalars that are passed in the data[shps * npoints] array
 
 */
 void
@@ -1471,7 +1471,7 @@ sh_print_spatial_data_to_stream (exp, shps, data, use_3d, z, out)
   HC_PREC lon,lat;
   for(j=0;j < exp[0].npoints;j++){
     /*
-       get coordinates
+      get coordinates
     */
     sh_get_coordinates(exp,j,&lon,&lat);
     /* print coordinates */
@@ -1541,7 +1541,7 @@ sh_get_coordinates (exp, i, lon, lat)
 
 /*
 
-   regular grid version
+  regular grid version
 
 */
 void
@@ -1561,7 +1561,7 @@ sh_print_reg_spatial_data_to_stream (exp, shps, data, use_3d, z, theta, ntheta, 
   HC_PREC lon,lat;
   npoints = nphi * ntheta;
   /*
-     get coordinates
+    get coordinates
   */
   switch(exp->type){
 #ifdef HC_USE_HEALPIX
@@ -1603,7 +1603,7 @@ sh_print_reg_spatial_data_to_stream (exp, shps, data, use_3d, z, theta, ntheta, 
 }
 /*
 
-   irregular, arbitrary version
+  irregular, arbitrary version
 
 */
 void
@@ -1621,7 +1621,7 @@ sh_print_irreg_spatial_data_to_stream (exp, shps, data, use_3d, z, theta, phi, n
   int i,k;
   HC_PREC lon,lat;
   /*
-     get coordinates
+    get coordinates
   */
   switch(exp->type){
 #ifdef HC_USE_HEALPIX
@@ -1659,16 +1659,16 @@ sh_print_irreg_spatial_data_to_stream (exp, shps, data, use_3d, z, theta, phi, n
 }
 /*
 
-   compute the associated Legendre functions for all (l,m) at
-   all latidutinal lcoations once and only once
+  compute the associated Legendre functions for all (l,m) at
+  all latidutinal lcoations once and only once
 
-   input:
-   exp: holds the expansion parameters
-   ivec_global: if 1, will construct vector arrays, else only for scalar
+  input:
+  exp: holds the expansion parameters
+  ivec_global: if 1, will construct vector arrays, else only for scalar
 
-   output:
+  output:
 
-   plm: will be re-allocated, has to be passed at least as NULL
+  plm: will be re-allocated, has to be passed at least as NULL
 
 */
 void
@@ -1686,11 +1686,11 @@ sh_compute_plm (exp, ivec, plm, verbose)
       exit(-1);
     }
     /*
-       allocate
+      allocate
     */
     rick_vecalloc(plm,exp->tn_plm,"sh_compute_plm");
     /*
-       compute the Legendre polynomials
+      compute the Legendre polynomials
     */
     switch(exp->type){
 #ifdef HC_USE_HEALPIX
@@ -1729,9 +1729,9 @@ sh_compute_plm (exp, ivec, plm, verbose)
     exp->old_tnplm = exp->tn_plm;
   }else{
     /*
-       simple checks
+      simple checks
 
-       first lmax
+      first lmax
     */
     if(exp->old_lmax != exp->lmax){
       fprintf(stderr,"sh_compute_plm: error: lmax initially %i, now %i\n",
@@ -1755,16 +1755,16 @@ sh_compute_plm (exp, ivec, plm, verbose)
 
 /*
 
-   compute the associated Legendre functions for all (l,m) at all
-   latidutinal lcoations once and only once for all regularly placed latitudes in theta
+  compute the associated Legendre functions for all (l,m) at all
+  latidutinal lcoations once and only once for all regularly placed latitudes in theta
 
-   input:
-   exp: holds the expansion parameters
-   ivec_global: if 1, will construct vector arrays, else only for scalar
+  input:
+  exp: holds the expansion parameters
+  ivec_global: if 1, will construct vector arrays, else only for scalar
 
-   output:
+  output:
 
-   plm: will be re-allocated, has to be passed at least as NULL
+  plm: will be re-allocated, has to be passed at least as NULL
 
 */
 void
@@ -1787,12 +1787,12 @@ sh_compute_plm_reg (exp, ivec, plm, verbose, theta, npoints)
       exit(-1);
     }
     /*
-       allocate
+      allocate
     */
     exp->old_tnplm_irr =  exp->tn_plm_irr;
     rick_vecrealloc(plm,exp->old_tnplm_irr,"sh_compute_plm_reg");
     /*
-       compute the Legendre polynomials
+      compute the Legendre polynomials
     */
     switch(exp->type){
 #ifdef HC_USE_HEALPIX
@@ -1825,9 +1825,9 @@ sh_compute_plm_reg (exp, ivec, plm, verbose, theta, npoints)
     exp->old_ivec_irr = ivec;
   }else{
     /*
-       simple checks
+      simple checks
 
-       first lmax
+      first lmax
     */
     if(exp->old_lmax_irr != exp->lmax){
       fprintf(stderr,"sh_compute_plm_reg: error: lmax initially %i, now %i\n",
@@ -1845,15 +1845,15 @@ sh_compute_plm_reg (exp, ivec, plm, verbose, theta, npoints)
 }
 /*
 
-   returns the l,m A (use_b=0) or B (use_b=1) or A and B (use_b=2)
-   coefficient(s) of an expansion. if phys_normalization is set,
-   will change the normalization so that the output is in the
-   real spherical harmonics as in Dahlen and Tromp.
+  returns the l,m A (use_b=0) or B (use_b=1) or A and B (use_b=2)
+  coefficient(s) of an expansion. if phys_normalization is set,
+  will change the normalization so that the output is in the
+  real spherical harmonics as in Dahlen and Tromp.
 
-   else, will leave in the original convention, what ever it is
-   stored in
+  else, will leave in the original convention, what ever it is
+  stored in
 
-   for m==0, B will be returned as zero
+  for m==0, B will be returned as zero
 
 */
 void  sh_get_coeff (exp, l, m, use_b, phys_norm, value)
@@ -1892,8 +1892,8 @@ void  sh_get_coeff (exp, l, m, use_b, phys_norm, value)
 
   case SH_HEALPIX:
     /*
-       healpix is stored in complex number format, convert to real
-       expansion coefficients
+      healpix is stored in complex number format, convert to real
+      expansion coefficients
     */
     if(phys_norm){		/* convert */
       s1=(m==0)?(1.0):(sqrt2);
@@ -1954,13 +1954,13 @@ void  sh_get_coeff (exp, l, m, use_b, phys_norm, value)
 }
 /*
 
-    write value "value" to the expansion,. if phys_norm is set, will
-    convert from real spherical harmonics as in Dahlen and Tromp to
-    different internal convention
+  write value "value" to the expansion,. if phys_norm is set, will
+  convert from real spherical harmonics as in Dahlen and Tromp to
+  different internal convention
 
-    if use_b = 0: write A coefficient from value[0]
-    if use_b = 1: write B coefficient from value[0]
-    if use_b = 2: write A and B coefficient from value[0] and value[1]
+  if use_b = 0: write A coefficient from value[0]
+  if use_b = 1: write B coefficient from value[0]
+  if use_b = 2: write A and B coefficient from value[0] and value[1]
 
 
 */
@@ -2005,8 +2005,8 @@ void sh_write_coeff (exp, l, m, use_b, phys_norm, value)
 
   case SH_HEALPIX:
     /*
-       healpix is stored in complex number format, convert to real
-       expansion coefficients
+      healpix is stored in complex number format, convert to real
+      expansion coefficients
     */
     index = heal_index(&exp->heal,l,m);
     if(phys_norm){		/* convert */
@@ -2062,12 +2062,12 @@ void sh_write_coeff (exp, l, m, use_b, phys_norm, value)
 }
 
 /*
-    add value to the coefficients of the expansion, as sh_write_coeff
-    writes them: if phys_norm is set, value is given in the convention of
-    Dahlen and Tromp and converted to the internal convention
-    if use_b = 0: add value[0] to the A coefficient
-    if use_b = 1: add value[0] to the B coefficient
-    if use_b = 2: add value[0] and value[1] to the A and B coefficients
+  add value to the coefficients of the expansion, as sh_write_coeff
+  writes them: if phys_norm is set, value is given in the convention of
+  Dahlen and Tromp and converted to the internal convention
+  if use_b = 0: add value[0] to the A coefficient
+  if use_b = 1: add value[0] to the B coefficient
+  if use_b = 2: add value[0] and value[1] to the A and B coefficients
 */
 void
 sh_add_coeff (exp, l, m, use_b, phys_norm, value)
@@ -2092,8 +2092,8 @@ sh_add_coeff (exp, l, m, use_b, phys_norm, value)
 #ifdef HC_USE_HEALPIX
   case SH_HEALPIX:
     /*
-       healpix is stored in complex number format, convert to real
-       expansion coefficients
+      healpix is stored in complex number format, convert to real
+      expansion coefficients
     */
     index = heal_index(&exp->heal,l,m);
     if(phys_norm){		/* convert */
@@ -2149,9 +2149,9 @@ sh_add_coeff (exp, l, m, use_b, phys_norm, value)
 }
 
 /*
-   copy a whole expansion structure
-   a --> b, i.e.
-   b = a
+  copy a whole expansion structure
+  a --> b, i.e.
+  b = a
 
 
 */
@@ -2187,9 +2187,9 @@ sh_copy_lms (a, b)
 
 }
 /*
-   copy the coefficients of one expansion to another
+  copy the coefficients of one expansion to another
 
-   a = b
+  a = b
 
 */
 void
@@ -2204,8 +2204,8 @@ sh_aexp_equals_bexp_coeff (a, b)
     exit(-1);
   }
   /*
-     make sure lmax(b) <= lmax(a). if lmax(b) < lmax(a), the rest
-     of the coefficients in a will be set to zero
+    make sure lmax(b) <= lmax(a). if lmax(b) < lmax(a), the rest
+    of the coefficients in a will be set to zero
 
   */
   if(a->lmax < b->lmax){
@@ -2256,7 +2256,7 @@ sh_c_is_a_plus_b_coeff (c, a, b)
     exit(-1);
   }
   /*
-     make sure lmax(b) = lmax(a) = lmax(c)
+    make sure lmax(b) = lmax(a) = lmax(c)
 
   */
   if((a->lmax != b->lmax)||(b->lmax != c->lmax)){
@@ -2290,8 +2290,8 @@ sh_c_is_a_plus_b_coeff (c, a, b)
 }
 /*
 
-   given a spherical harmonic expansion, scale it with factor fac[0...lmax]
-   which only depends on l
+  given a spherical harmonic expansion, scale it with factor fac[0...lmax]
+  which only depends on l
 
 
 */
@@ -2337,7 +2337,7 @@ sh_scale_expansion_l_factor (exp, lfac)
 
 
 /*
-   scale all coefficients
+  scale all coefficients
 */
 void
 sh_scale_expansion (exp, fac)

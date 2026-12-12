@@ -1,21 +1,20 @@
 #include "hc.h"
 /*
-   general routines dealing with the Hager & O'Connell implementation
+  general routines dealing with the Hager & O'Connell implementation
 
 
-   $Id: hc_init.c,v 1.14 2006/03/21 08:07:18 becker Exp becker $
 
 */
 
 /*
 
-   initialize the basic operational modes
+  initialize the basic operational modes
 */
 void hc_init_parameters(struct hc_parameters *p)
 {
   /*
 
-     operational modes and parameters
+    operational modes and parameters
 
   */
   p->compressible = FALSE;		/* compressibility following Panasyuk
@@ -80,7 +79,7 @@ void hc_init_parameters(struct hc_parameters *p)
 
   p->remove_nr = FALSE;		/* by default, leave NR in for plate motion models */
   /*
-     depth dependent scaling of density files?
+    depth dependent scaling of density files?
   */
   p->dd_dens_scale = HC_DD_CONSTANT; /* can be HC_DD_CONSTANT, HC_DD_READ_FROM_FILE,  HC_DD_POLYNOMIAL  */
   p->ndf = 0;
@@ -91,7 +90,7 @@ void hc_init_parameters(struct hc_parameters *p)
   p->pvel_time = -1;
 
   /*
-     viscosity scan stuff
+    viscosity scan stuff
   */
   p->vscan_n  = 2; /* between 2 and HC_VSCAN_NLAYER_MAX */
   p->vscan_dv =  HC_VSCAN_DV0;
@@ -99,7 +98,7 @@ void hc_init_parameters(struct hc_parameters *p)
   p->vscan_rlv = FALSE;
   /*
 
-     filenames
+    filenames
 
   */
   strncpy(p->visc_filename,HC_VISC_FILE,HC_CHAR_LENGTH);
@@ -111,7 +110,7 @@ void hc_init_parameters(struct hc_parameters *p)
 
 /*
 
-   first, call this routine with a blank **hc
+  first, call this routine with a blank **hc
 
 */
 void
@@ -127,7 +126,7 @@ hc_struc_init (hc)
     (*hc)->dens_init = (*hc)->pvel_init = (*hc)->orig_danom_saved = FALSE;
   hc_init_polsol_struct(&((*hc)->psp));
   /*
-     assign NULL pointers to allow reallocating
+    assign NULL pointers to allow reallocating
   */
   (*hc)->r = (*hc)->visc = (*hc)->rvisc =
     (*hc)->dfact = (*hc)->rden = (*hc)->dvisc = NULL;
@@ -155,15 +154,15 @@ hc_init_polsol_struct (psp)
 }
 /*
 
-   initialize all variables, after initializing the parameters
+  initialize all variables, after initializing the parameters
 
 
-   INPUT: sh_type: type of expansion storage/spherical haronics scheme to use
+  INPUT: sh_type: type of expansion storage/spherical haronics scheme to use
 
-   INPUT: hc_parameters: holds all the settings
+  INPUT: hc_parameters: holds all the settings
 
 
-   OUTPUT: hc structure, gets modified
+  OUTPUT: hc structure, gets modified
 */
 void hc_init_main (hc, sh_type, p)
      struct hcs *hc;
@@ -179,16 +178,16 @@ void hc_init_main (hc, sh_type, p)
     hc->free_slip = TRUE;
   }
   /*
-     set the default expansion type, input expansions will be
-     converted
+    set the default expansion type, input expansions will be
+    converted
   */
   hc->sh_type = sh_type;
   /*
-     start by reading in physical constants and PREM model
+    start by reading in physical constants and PREM model
   */
   hc_init_constants(hc,p->dens_anom_scale,p->prem_model_filename,p->verbose);
   /*
-     initialize viscosity structure from file
+    initialize viscosity structure from file
   */
   hc_assign_viscosity(hc,p->visc_init_mode,p->elayer,p);
 
@@ -308,7 +307,7 @@ void hc_init_main (hc, sh_type, p)
   }
 
   /*
-     phase boundaries, if any
+    phase boundaries, if any
   */
   hc_init_phase_boundaries(hc,0,p->verbose);
   /*  */
@@ -320,8 +319,8 @@ void hc_init_main (hc, sh_type, p)
 }
 /*
 
-   some of those numbers might be a bit funny, but leave them like
-   this for now for backward compatibility.
+  some of those numbers might be a bit funny, but leave them like
+  this for now for backward compatibility.
 
 */
 void
@@ -344,11 +343,11 @@ hc_init_constants (hc, dens_anom_scale, prem_filename, verbose)
 	hc->prem_init = TRUE;
       }
   /*
-     density scale
+    density scale
   */
   hc->dens_scale = dens_anom_scale;
   /*
-     constants
+    constants
   */
   hc->timesc = HC_TIMESCALE_YR;		/* timescale [yr], like 1e6 yrs */
   hc->visnor = HC_VISNOR;		/* normalizing viscosity [Pas]*/
@@ -357,11 +356,13 @@ hc_init_constants (hc, dens_anom_scale, prem_filename, verbose)
 
   /*
 
-      radius of Earth in [m]
+    radius of Earth in [m]
 
   */
   hc->re = hc->prem->r0;
-  if(fabs(hc->re - (HC_RE_KM * 1e3)) > 1e-7){
+  /* tolerance 1e-7 m, or a few times the resolution of single precision */
+  if(fabs(hc->re - (HC_RE_KM * 1e3)) >
+     ((4.0*HC_EPS_PREC*HC_RE_KM*1e3 > 1e-7)?(4.0*HC_EPS_PREC*HC_RE_KM*1e3):(1e-7))){
     fprintf(stderr,"%.7e %.7e\n",(double)(HC_RE_KM * 1e3),(double)hc->re);
     HC_ERROR("hc_init_constants","Earth radius mismatch");
   }
@@ -369,13 +370,13 @@ hc_init_constants (hc, dens_anom_scale, prem_filename, verbose)
   hc->secyr = HC_SECYR;	/* seconds/year  */
 
   /*
-     those are in g/cm^3
+    those are in g/cm^3
   */
   hc->avg_den_mantle =  HC_AVG_DEN_MANTLE;
   hc->avg_den_core = HC_AVG_DEN_CORE;
 
   /*
-     take the CMB radius from the Earth model
+    take the CMB radius from the Earth model
   */
   hc->r_cmb = hc->prem->r[1];
   if(fabs(hc->r_cmb - 0.55) > 0.02)
@@ -383,19 +384,19 @@ hc_init_constants (hc, dens_anom_scale, prem_filename, verbose)
 
   /*
 
-     derived quantities
+    derived quantities
 
   */
   /*
 
-     velocity scale if input is in [cm/yr], works out to be ~0.11
+    velocity scale if input is in [cm/yr], works out to be ~0.11
 
   */
   hc->vel_scale = hc->re*PIOVERONEEIGHTY/hc->timesc/HC_VEL_IO_SCALE;
   /*
 
-     stress scaling, will later be divided by non-dim radius, to go
-     to MPa
+    stress scaling, will later be divided by non-dim radius, to go
+    to MPa
 
   */
   hc->stress_scale = (PIOVERONEEIGHTY * hc->visnor / hc->secyr)/
@@ -407,9 +408,9 @@ hc_init_constants (hc, dens_anom_scale, prem_filename, verbose)
 
 /*
 
-   handle command line  parameters
+  handle command line  parameters
 
-   visc_filename[] needs to be [HC_CHAR_LENGTH]
+  visc_filename[] needs to be [HC_CHAR_LENGTH]
 
 */
 void
@@ -452,6 +453,7 @@ hc_handle_command_line (argc, argv, start_from_i, p)
       fprintf(stderr,"Based on code by Brad Hager, Richard O'Connell, and Bernhard Steinberger.\n");
       fprintf(stderr,"This version by Thorsten Becker, with contributions by Craig O'Neill.\n");
       fprintf(stderr,"Copyright (c) 2004-2026 Thorsten Becker, GPL, see README.md\n");
+      fprintf(stderr,"Compiled with %s precision.\n",(HC_PRECISION==8)?("single"):("double"));
       switch(p->solver_mode){
       case HC_SOLVER_MODE_VISC_SCAN:
 	fprintf(stderr,"usage example:\n\n");
@@ -818,17 +820,17 @@ hc_handle_command_line (argc, argv, start_from_i, p)
 }
 /*
 
-   assign viscosity structure
+  assign viscosity structure
 
-   mode == 0
+  mode == 0
 
-   read in a viscosity structure with layers of constant viscosity in
-   format
+  read in a viscosity structure with layers of constant viscosity in
+  format
 
-   r visc
+  r visc
 
-   where r is non-dim radius and visc non-dim viscosity, r has to be
-   ascending
+  where r is non-dim radius and visc non-dim viscosity, r has to be
+  ascending
 
 */
 void
@@ -959,28 +961,28 @@ hc_assign_viscosity (hc, mode, elayer, p)
 }
 /*
 
-   assign/initialize the density anomalies and density factors
+  assign/initialize the density anomalies and density factors
 
-   if mode==0: expects spherical harmonics of density anomalies [%] with
-   respect to the 1-D reference model (PREM) given in SH
-   format on decreasing depth levels in [km]
-
-
-   spherical harmonics are real, fully normalized as in
-   Dahlen & Tromp p. 859
+  if mode==0: expects spherical harmonics of density anomalies [%] with
+  respect to the 1-D reference model (PREM) given in SH
+  format on decreasing depth levels in [km]
 
 
-   this routine assigns the inho density radii, and the total (nrad=inho)+2
-   radii
+  spherical harmonics are real, fully normalized as in
+  Dahlen & Tromp p. 859
 
-   furthermore, the dfact factors are assigned as well
 
-   set  density_in_binary to TRUE, if expansion given in binary
+  this routine assigns the inho density radii, and the total (nrad=inho)+2
+  radii
 
-   nominal_lmax: -1: the max order of the density expansion will either
-   determine the lmax of the solution (free-slip, or vel_bc_zero) or
-   will have to be the same as the plate expansion lmax (!free_slip && !vel_bc_zero)
-   else: will zero out all entries > nominal_lmax
+  furthermore, the dfact factors are assigned as well
+
+  set  density_in_binary to TRUE, if expansion given in binary
+
+  nominal_lmax: -1: the max order of the density expansion will either
+  determine the lmax of the solution (free-slip, or vel_bc_zero) or
+  will have to be the same as the plate expansion lmax (!free_slip && !vel_bc_zero)
+  else: will zero out all entries > nominal_lmax
 
 */
 void  hc_assign_density (hc, p, mode, filename,
@@ -1092,7 +1094,7 @@ void  hc_assign_density (hc, p, mode, filename,
 	}
 
 	/*
-	   do tests
+	  do tests
 	*/
 	if((shps != 1)||(ivec))
 	  HC_ERROR("hc_assign_density","vector field read in but only scalar expansion expected");
@@ -1102,13 +1104,13 @@ void  hc_assign_density (hc, p, mode, filename,
 	if(!hc->rden)
 	  HC_MEMERROR("hc_assign_density: rden");
 	/*
-	   assign depth, this assumes that we are reading in depths [km]
+	  assign depth, this assumes that we are reading in depths [km]
 	*/
 	hc->rden[hc->inho] = HC_ND_RADIUS((HC_PREC)zlabel);
 	if(p->scale_dens_anom_with_prem){
 	  /*
 
-	     get reference density at this level
+	    get reference density at this level
 
 	  */
 
@@ -1125,7 +1127,7 @@ void  hc_assign_density (hc, p, mode, filename,
 	  rho0 =  (double)hc->avg_den_mantle;
 	}
 	/*
-	   density anomaly
+	  density anomaly
 	*/
 	/* scaling factor without depth dependence */
 	dens_scale[0] = HC_DENSITY_SCALING  * (HC_PREC)rho0;
@@ -1137,7 +1139,7 @@ void  hc_assign_density (hc, p, mode, filename,
 	}
 	if(hc->inho){
 	  /*
-	     check by comparison with previous expansion
+	    check by comparison with previous expansion
 	  */
 	  if(nominal_lmax == -1)
 	    if(lmax != hc->dens_anom[0].lmax)
@@ -1150,22 +1152,22 @@ void  hc_assign_density (hc, p, mode, filename,
 	  }
 	}
 	/*
-	   make room for new expansion
+	  make room for new expansion
 	*/
 	hc_get_blank_expansions(&hc->dens_anom,hc->inho+1,hc->inho,
 				"hc_assign_density");
 	/*
-	   initialize expansion on irregular grid
+	  initialize expansion on irregular grid
 	*/
 	sh_init_expansion((hc->dens_anom+hc->inho),
 			  (nominal_lmax > lmax) ? (nominal_lmax):(lmax),
 			  hc->sh_type,0,p->verbose,FALSE);
 	/*
 
-	   read parameters and scale (put possible depth dependence of
-	   scaling here)
+	  read parameters and scale (put possible depth dependence of
+	  scaling here)
 
-	   will assume input is in physical convention
+	  will assume input is in physical convention
 
 	*/
 	sh_read_coefficients_from_stream((hc->dens_anom+hc->inho),1,lmax,in,density_in_binary,
@@ -1201,7 +1203,7 @@ void  hc_assign_density (hc, p, mode, filename,
   }
   /*
 
-     scale with possibly depth dependent factor
+    scale with possibly depth dependent factor
 
   */
   for(i=0;i < hc->inho;i++){
@@ -1283,7 +1285,7 @@ void  hc_assign_density (hc, p, mode, filename,
     /*
       density layer thickness factors
     */
-    hc_dvecrealloc(&hc->dfact,hc->nrad,"hc_assign_density");
+    hc_vecrealloc(&hc->dfact,hc->nrad,"hc_assign_density");
     for(i=0;i<hc->nrad;i++){
       hc->dfact[i] = 1.0/hc->rden[i] *(dbot[i] - dtop[i]);
 
@@ -1302,7 +1304,7 @@ void  hc_assign_density (hc, p, mode, filename,
 }
 /*
 
-   find depth dependent scaling
+  find depth dependent scaling
 
 */
 HC_PREC
@@ -1328,12 +1330,12 @@ hc_find_dens_scale (r, s0, depth_dependent, rd, sd, n)
 
 /*
 
-   assign phase boundary jumps
-   input:
+  assign phase boundary jumps
+  input:
 
-   npb: number of phase boundaries
+  npb: number of phase boundaries
 
-   ....
+  ....
 
 
 
@@ -1356,13 +1358,13 @@ hc_init_phase_boundaries (hc, npb, verbose)
 
 /*
 
-   read in plate velocities,
+  read in plate velocities,
 
-   vel_bc_zero: if true, will set all surface velocities to zero
+  vel_bc_zero: if true, will set all surface velocities to zero
 
-   lmax will only be referenced if all velocities are supposed to be set to zero
+  lmax will only be referenced if all velocities are supposed to be set to zero
 
-   we expect velocities to be in cm/yr, convert to m/yr
+  we expect velocities to be in cm/yr, convert to m/yr
 
 */
 
@@ -1453,7 +1455,7 @@ void hc_assign_plate_velocities (hc, mode, filename, vel_bc_zero, lmax, pvel_in_
 
 /*
 
-   read in single plate velocity (i.e. poloidal/toroidal) field
+  read in single plate velocity (i.e. poloidal/toroidal) field
 
 */
 void  hc_init_single_plate_exp (filename, hc, pvel_in_binary, pvel, check_for_nr,
@@ -1503,18 +1505,18 @@ void  hc_init_single_plate_exp (filename, hc, pvel_in_binary, pvel, check_for_nr
     exit(-1);
   }
   /*
-     initialize expansion using irregular grid
+    initialize expansion using irregular grid
   */
   sh_init_expansion((pvel+0),lmax,hc->sh_type,1,verbose, FALSE);
   sh_init_expansion((pvel+1),lmax,hc->sh_type,1,verbose, FALSE);
   /*
-     read in expansions, convert to internal format from
-     physical
+    read in expansions, convert to internal format from
+    physical
   */
   sh_read_coefficients_from_stream(pvel,shps,-1,in,pvel_in_binary,vfac,verbose);
   fclose(in);
   /*
-     scale by 1/sqrt(l(l+1))
+    scale by 1/sqrt(l(l+1))
   */
   if(pvel[0].lmax > hc->lfac_init)
     hc_init_l_factors(hc,pvel[0].lmax);
@@ -1522,7 +1524,7 @@ void  hc_init_single_plate_exp (filename, hc, pvel_in_binary, pvel, check_for_nr
   sh_scale_expansion_l_factor((pvel+1),hc->ilfac);
   if(check_for_nr || remove_nr){
     /*
-	check for net rotation
+      check for net rotation
     */
     sh_get_coeff((pvel+1),1,0,0,TRUE,t10);
     sh_get_coeff((pvel+1),1,1,2,TRUE,t11);
@@ -1542,10 +1544,10 @@ void  hc_init_single_plate_exp (filename, hc, pvel_in_binary, pvel, check_for_nr
 
 /*
 
-   initialize an array with sqrt(l(l+1)) factors
-   from l=0 .. lmax+1
+  initialize an array with sqrt(l(l+1)) factors
+  from l=0 .. lmax+1
 
-   pass lfac initialized (say, as NULL)
+  pass lfac initialized (say, as NULL)
 
 */
 void  hc_init_l_factors (hc, lmax)
@@ -1568,13 +1570,13 @@ void  hc_init_l_factors (hc, lmax)
 
 /*
 
-   reallocate new spherical harmonic expansion structures
-   and initialize them with zeroes
+  reallocate new spherical harmonic expansion structures
+  and initialize them with zeroes
 
-   input:
-   expansion: expansion **
-   nold: number of old expansions
-   nnew: number of new expansions
+  input:
+  expansion: expansion **
+  nold: number of old expansions
+  nnew: number of new expansions
 
 */
 void  hc_get_blank_expansions (expansion, nnew, nold, calling_sub)
@@ -1594,7 +1596,7 @@ void  hc_get_blank_expansions (expansion, nnew, nold, calling_sub)
     exit(-1);
   }
   /*
-     reallocate space
+    reallocate space
   */
   *expansion  = (struct sh_lms *)
     realloc(*expansion,sizeof(struct sh_lms)*nnew);
@@ -1617,7 +1619,7 @@ void  hc_get_blank_expansions (expansion, nnew, nold, calling_sub)
 /*
 
 
-   be more careful with freeing
+  be more careful with freeing
 
 
 */
@@ -1637,7 +1639,7 @@ hc_struc_free (hc)
 
 /*
 
-    assign a depth dependent density scale, or assign four layers of scaling
+  assign a depth dependent density scale, or assign four layers of scaling
 
 */
 void
@@ -1659,7 +1661,7 @@ hc_assign_dd_scaling (mode, dlayer, p, rcmb)
     case HC_INIT_DD_FROM_FILE:
       /*
 
-	 read from file, format same as for viscosity
+	read from file, format same as for viscosity
       */
       if(p->verbose)
 	fprintf(stderr,"hc_assign_dd_scaling: reading depth dependent  dln\\rho/dln density scaling from %s\n",
@@ -1793,8 +1795,8 @@ void  hc_select_pvel (time, pvel, p, verbose)
 }
 
 /*
-   open a file safely and give an error message if there was
-   a problem
+  open a file safely and give an error message if there was
+  a problem
 */
 FILE *hc_fopen (name, mode, program,main_program)
      char *name,*mode,*main_program,*program;

@@ -3,7 +3,6 @@
 ! based on Rick O'Connell's subroutines, which are modified 
 ! Numerical Recipes
 !
-! $Id: rick_fft.f90,v 1.4 2006/01/22 02:11:12 becker Exp becker $
 !
 
 subroutine rick_f90_cs2ab(rdata,n)

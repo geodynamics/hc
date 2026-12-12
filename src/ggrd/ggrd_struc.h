@@ -1,6 +1,6 @@
 /*
 
-   structure for GGRD stuff (scalar and velocity interpolation)
+  structure for GGRD stuff (scalar and velocity interpolation)
 
 
 */
@@ -17,7 +17,7 @@
 
 /*
 
-   plate tectonic stages interpolation structure
+  plate tectonic stages interpolation structure
 
 */
 struct ggrd_t{
@@ -55,19 +55,19 @@ struct ggrd_t{
 
 /*
 
-   several GMT grid file structure
+  several GMT grid file structure
 
 */
 
 
 struct ggrd_gt{
   /*
-     grd info
+    grd info
   */
   struct GRD_HEADER *grd;
   struct GMT_EDGEINFO *edgeinfo;
   /*
-     data
+    data
   */
   float *f,*fmaxlim,bandlim;
 
@@ -124,7 +124,7 @@ struct ggrd_vel{
 
 struct ggrd_temp_init{
   /*
-     for temperature init from grd files
+    for temperature init from grd files
   */
   int init,scale_with_prem;
   int override_tbc,limit_trange;

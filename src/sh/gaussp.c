@@ -1,14 +1,14 @@
 #include "hc.h"
 
 /*
-   given an N of points, return the Gauss point locations and weights in latitude
-   from -1 ... 1
+  given an N of points, return the Gauss point locations and weights in latitude
+  from -1 ... 1
 
-   Thorsten Becker (twb@ig.utexas.edu)
+  Thorsten Becker (thwbecker@post.harvard.edu)
 
-   usage:
+  usage:
 
-   gaussp N
+  gaussp N
 
 */
 
@@ -16,9 +16,9 @@ int main(int argc, char **argv)
 {
   int nlat,lmax,i;
   HC_PREC *x, *w;
-  const HC_PREC fac = 180./M_PI;
+  const HC_PREC fac = ONEEIGHTYOVERPI;
   /*
-     command line parameters
+    command line parameters
   */
   if(argc != 2){
     fprintf(stderr,"%s lmax\nprints Gauss points in latitude and weights\n",argv[0]);

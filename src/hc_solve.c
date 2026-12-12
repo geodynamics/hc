@@ -1,35 +1,35 @@
 #include "hc.h"
 /*
 
-   solve the poloidal and toroidal part of a Hager & O'Connell type flow
-   computation
+  solve the poloidal and toroidal part of a Hager & O'Connell type flow
+  computation
 
 
 
-   free_slip: TRUE/FALSE. if false, will either use the plate motions or no-slip,
-   depending on how pvel was initialized
+  free_slip: TRUE/FALSE. if false, will either use the plate motions or no-slip,
+  depending on how pvel was initialized
 
-   solve_mode: solution mode, used for summing the solutions
+  solve_mode: solution mode, used for summing the solutions
 
-   compute_geoid: compute the geoid (this is done half-way anyway, and
-   should not add much computation time)
+  compute_geoid: compute the geoid (this is done half-way anyway, and
+  should not add much computation time)
 
-   geoid: geoid expansion, needs to be initialized
+  geoid: geoid expansion, needs to be initialized
 
-   dens_fac_changed: has the density anomaly expansion changed since the last call to
-   hc_solve?
+  dens_fac_changed: has the density anomaly expansion changed since the last call to
+  hc_solve?
 
-   plate_vel_changed: have the plate motion expansions changed since the last call to
-   hc_solve?
+  plate_vel_changed: have the plate motion expansions changed since the last call to
+  hc_solve?
 
-   viscosity_or_layer_changed: has the viscosity structure or the layer spacing
-   of density anomalies changed since the last call to
-   hc_solve?
+  viscosity_or_layer_changed: has the viscosity structure or the layer spacing
+  of density anomalies changed since the last call to
+  hc_solve?
 
-   input/output:
-   sol: [3*nradp2] expansions holding radial poloidal and toroidal
-   components. lmax of expansion has to be >= lmax(plates)
-   has to be initialized before calling this routine
+  input/output:
+  sol: [3*nradp2] expansions holding radial poloidal and toroidal
+  components. lmax of expansion has to be >= lmax(plates)
+  has to be initialized before calling this routine
 
 
 */
@@ -54,7 +54,7 @@ void hc_solve(struct hcs *hc, hc_boolean free_slip,
 					     (if set to FALSE, can
 					     compare with Benhard's
 					     densub densol output */
-  HC_PREC *tvec;
+  HC_HIGH_PREC *tvec;
 
   if(!hc->initialized)
     HC_ERROR("hc_solve","hc structure not initialized");
@@ -69,10 +69,10 @@ void hc_solve(struct hcs *hc, hc_boolean free_slip,
     exit(-1);
   }
   /*
-     POLOIDAL PART
+    POLOIDAL PART
   */
   /*
-     initialize a bunch of expansions for the poloidal solution
+    initialize a bunch of expansions for the poloidal solution
   */
   nsh_pol = 6 * (hc->nrad+2);	/* u[4] plus poten[2] */
   if((!hc->psp.pol_init)||(!hc->save_solution)){
@@ -85,10 +85,10 @@ void hc_solve(struct hcs *hc, hc_boolean free_slip,
      dens_anom_changed || ((!free_slip) && (plate_vel_changed))){
     /*
 
-       FIND POLOIDAL SOLUTION
+      FIND POLOIDAL SOLUTION
 
-       if the density anomalies, the viscosity structure, or the plate
-       velocities changed
+      if the density anomalies, the viscosity structure, or the plate
+      velocities changed
 
     */
     hc_polsol(hc,hc->nrad,hc->r,hc->inho,hc->dfact,
@@ -113,7 +113,7 @@ void hc_solve(struct hcs *hc, hc_boolean free_slip,
   if(!free_slip){
     /*
 
-       solve toroidal part only for no-slip surface boundary condition
+      solve toroidal part only for no-slip surface boundary condition
 
     */
     if((!hc->psp.tor_init)||(!hc->save_solution)){
@@ -124,12 +124,12 @@ void hc_solve(struct hcs *hc, hc_boolean free_slip,
     if((!hc->psp.tor_init) || viscosity_or_layer_changed || plate_vel_changed ||
        (!hc->save_solution)){
       /*
-	 if we are not saving solutions, or the velocities or viscosities
-	 have changed, we need to (re)compute the toroidal solution
+	if we are not saving solutions, or the velocities or viscosities
+	have changed, we need to (re)compute the toroidal solution
       */
       /* make room for solution kernel */
-      hc_vecalloc(&tvec,(hc->nrad+2)*(pvel[1].lmax+1)*2,
-		  "hc_solve");
+      hc_dvecalloc(&tvec,(hc->nrad+2)*(pvel[1].lmax+1)*2,
+		   "hc_solve");
       /* compute kernels, and assign kernel*pvel to tor_sol */
       hc_torsol(hc,hc->nrad,hc->nvis,pvel[1].lmax,hc->r,
 		&hc->rvisc,&hc->visc,(pvel+1),hc->tor_sol,tvec,
@@ -164,24 +164,24 @@ void hc_solve(struct hcs *hc, hc_boolean free_slip,
   }
   /*
 
-     sum up the poloidal and torodial solutions and set the spectral
-     init flag to true for solution expansion
+    sum up the poloidal and torodial solutions and set the spectral
+    init flag to true for solution expansion
 
   */
   hc_sum(hc,hc->nrad,hc->pol_sol,hc->tor_sol,solve_mode,free_slip,sol,
 	 verbose);
   /*
-     free temporary arrays
+    free temporary arrays
   */
   if(!hc->save_solution){
     /*
-       POLOIDAL SOLUTION related expansions, those are not saved as they
-       change with density anomalies and plate motions
+      POLOIDAL SOLUTION related expansions, those are not saved as they
+      change with density anomalies and plate motions
     */
     sh_free_expansion(hc->pol_sol,nsh_pol);
     /*
-       toroidal, maybe save those, since they only depend on plate velocities
-       and viscosities
+      toroidal, maybe save those, since they only depend on plate velocities
+      and viscosities
     */
     if(!free_slip)
       sh_free_expansion(hc->tor_sol,nsh_tor);
@@ -192,18 +192,18 @@ void hc_solve(struct hcs *hc, hc_boolean free_slip,
 }
 /*
 
-   computes the radial, poloidal, and toroidal solution expansions
-   as sol[3*nradp2] for each layer
+  computes the radial, poloidal, and toroidal solution expansions
+  as sol[3*nradp2] for each layer
 
-   input:
+  input:
 
-   pol_sol[6*nradp2]: y1...y6    (six) poloidal solutions for each layer
-   tor_sol[2*nradp2]: y9 and y10 (two) toroidal solutions for each layer
+  pol_sol[6*nradp2]: y1...y6    (six) poloidal solutions for each layer
+  tor_sol[2*nradp2]: y9 and y10 (two) toroidal solutions for each layer
 
 
-   THESE SOLUTIONS WILL NEED TO BE SCALED WITH CONSTANTS AS GIVEN IN
+  THESE SOLUTIONS WILL NEED TO BE SCALED WITH CONSTANTS AS GIVEN IN
 
-   hc_compute_solution_scaling_factors
+  hc_compute_solution_scaling_factors
 
 */
 void
@@ -224,8 +224,8 @@ hc_sum (hc, nrad, pol_sol, tor_sol, solve_mode, free_slip, sol, verbose)
 
   /*
 
-     pick the right components for the radial, poloidal, and toroidal
-     solution
+    pick the right components for the radial, poloidal, and toroidal
+    solution
 
   */
   switch(solve_mode){
@@ -256,18 +256,18 @@ hc_sum (hc, nrad, pol_sol, tor_sol, solve_mode, free_slip, sol, verbose)
   /*
 
 
-     for velocities, this summation is OK. for some other properties,
-     might have to rescale by layer radius and such
+    for velocities, this summation is OK. for some other properties,
+    might have to rescale by layer radius and such
 
 
   */
   for(i=i3=i6=0;i < hc->nradp2;i++,i3+=3,i6+=6){
     /*
-       radial part
+      radial part
     */
     sh_aexp_equals_bexp_coeff((sol+i3+HC_RAD),(pol_sol+i6+irchoose));
     /*
-       poloidal part, need to scale with sqrt(l(l+1))
+      poloidal part, need to scale with sqrt(l(l+1))
     */
     sh_aexp_equals_bexp_coeff((sol+i3+HC_POL),(pol_sol+i6+ipchoose));
     sh_scale_expansion_l_factor((sol+i3+HC_POL),hc->lfac);
@@ -275,7 +275,7 @@ hc_sum (hc, nrad, pol_sol, tor_sol, solve_mode, free_slip, sol, verbose)
       sol[i3+j].spectral_init = TRUE;
     if(!free_slip){
       /*
-	 toroidal part, need to scale with sqrt(l(l+1))
+	toroidal part, need to scale with sqrt(l(l+1))
       */
       sh_aexp_equals_bexp_coeff((sol+i3+HC_TOR),(tor_sol+i*2+itchoose));
       sh_scale_expansion_l_factor((sol+i3+HC_TOR),hc->lfac);
@@ -289,12 +289,12 @@ hc_sum (hc, nrad, pol_sol, tor_sol, solve_mode, free_slip, sol, verbose)
 
 /*
 
-   given a spherical harmonic solution, compute the spatial
-   corresponding solution
+  given a spherical harmonic solution, compute the spatial
+  corresponding solution
 
-   sol[nradp2 * 3 ]
+  sol[nradp2 * 3 ]
 
-   data has to be initialized, eg. as NULL
+  data has to be initialized, eg. as NULL
 */
 void hc_compute_sol_spatial (hc, sol_w, sol_x, verbose)
      struct hcs *hc;
@@ -307,13 +307,13 @@ void hc_compute_sol_spatial (hc, sol_w, sol_x, verbose)
   np = sol_w[0].npoints;
   np2 = np * 2;
   np3 = np2 + np;	/*
-			   number of points per spatial
-			   expansions for r, pol, tor
+			  number of points per spatial
+			  expansions for r, pol, tor
 			*/
   /* allocate space for spatial solution*/
   hc_vecrealloc(sol_x,np3*hc->nradp2,"sol_x");
   /*
-     compute the plm factors
+    compute the plm factors
   */
   sh_compute_plm(sol_w,1,&hc->plm,verbose);
   for(i=i3=0;i < hc->nradp2;i++,i3 += ntype){
@@ -330,9 +330,9 @@ void hc_compute_sol_spatial (hc, sol_w, sol_x, verbose)
 }
 
 /*
-   calculate dynamic topgoraphy given radial tractions in [MPa]
+  calculate dynamic topgoraphy given radial tractions in [MPa]
 
-   pass dtopo as NULL initialized
+  pass dtopo as NULL initialized
 
 
 */
@@ -352,7 +352,7 @@ hc_compute_dynamic_topography (hc, spectral_sol, dtopo, scale_from_MPa_to_m, ver
   scale = hc->stress_scale/hc->r[nlayer]; /* go to MPa */
   if(scale_from_MPa_to_m){
     /*
-	      output will be in [m]
+      output will be in [m]
     */
     scale *= -1./(hc->rho_top_kg*(HC_GACC/100))*1e6;
   }
@@ -375,19 +375,19 @@ hc_compute_dynamic_topography (hc, spectral_sol, dtopo, scale_from_MPa_to_m, ver
 }
 
 /*
-   calculate geoid correlations, assuming that density and kinematic
-   parameters are set
+  calculate geoid correlations, assuming that density and kinematic
+  parameters are set
 
-   input:
-   log_eta[4], viscosities 0-100,100-410,410-660,660-CMB, in log10 space
-   geoid, sol_spectral, and pvel
+  input:
+  log_eta[4], viscosities 0-100,100-410,410-660,660-CMB, in log10 space
+  geoid, sol_spectral, and pvel
 
-   p,model
+  p,model
 
-   solved (called with FALSE once)
+  solved (called with FALSE once)
 
-   output:
-   corr[3],solved
+  output:
+  corr[3],solved
 */
 
 void
@@ -404,7 +404,7 @@ hc_calc_geoid_corr_four_layer (log_eta, geoid, sol_spectral, pvel, p, model, sol
 {
   /* layer viscosity structure */
   /*
-     convert from log10(eta/1e21)
+    convert from log10(eta/1e21)
 
   */
   p->elayer[0] = pow(10,log_eta[3]); /* bottom up */

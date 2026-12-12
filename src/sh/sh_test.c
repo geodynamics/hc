@@ -2,22 +2,21 @@
 
 /*
 
-   this directory contains a few subroutines to test using HealPix and
-   Rick's spherical harmonics subroutines. It is intended to illustrate
-   how those packages can be used interchangably using the wrappers this
-   package provides
+  this directory contains a few subroutines to test using HealPix and
+  Rick's spherical harmonics subroutines. It is intended to illustrate
+  how those packages can be used interchangably using the wrappers this
+  package provides
 
-   Thorsten Becker (twb@ig.utexas.edu)
+  Thorsten Becker (thwbecker@post.harvard.edu)
 
 
-   usage:
+  usage:
 
-   hctest type mode [lmax, 63]
+  hctest type mode [lmax, 63]
 
-   type: 0=Healpix, 1=Rick
-   mode: 0=coord out, 1=expand
+  type: 0=Healpix, 1=Rick
+  mode: 0=coord out, 1=expand
 
-   $Id: sh_test.c,v 1.6 2004/12/20 05:09:42 becker Exp becker $
 
 */
 
@@ -56,21 +55,21 @@ int main(int argc, char **argv)
   fprintf(stderr,"%s: type: %i mode: %i lmax: %i nset: %i\n",
 	  argv[0],type,mode,lmax,nset);
   /*
-     parameters for Healpix
+    parameters for Healpix
   */
   nside = lmax/2+2;		/* lmax/2 should be OK */
   /*
 
-     initialize an expansion of lmax, allocating space for spectral
-     storage
+    initialize an expansion of lmax, allocating space for spectral
+    storage
 
   */
   sh_init_model(&model,lmax,type,nset,ivec,nside,SH_HEALPIX_RING,
 		verbose);
   if(coord_out){
     /*
-       print the spatial basis coordinates on which the
-       spherical harmonics routines operate
+      print the spatial basis coordinates on which the
+      spherical harmonics routines operate
     */
     sprintf(filename,"hc.%i.dat",type);
     out = ggrd_open(filename,"w",argv[0]);
@@ -84,7 +83,7 @@ int main(int argc, char **argv)
     exit(0);
   }
   /*
-     read in data at pixel locations , allocates odata array
+    read in data at pixel locations , allocates odata array
   */
   sprintf(filename,"test.%i.data",type);
   in = ggrd_open(filename,"r",argv[0]);
@@ -92,20 +91,20 @@ int main(int argc, char **argv)
   fclose(in);
 
   /*
-     compute the original expansion
+    compute the original expansion
   */
   sh_compute_model_spectral(&model,model.data,verbose);
   /*
-     output of expansion
+    output of expansion
   */
   sh_print_model_coefficients(&model,stdout,FALSE,verbose);
   /*
-     compute the spatial basis of that expansion,
-     also allocates ndata array
+    compute the spatial basis of that expansion,
+    also allocates ndata array
   */
   sh_compute_model_spatial(&model,&ndata,verbose);
   /*
-     output of spatial basis of that expansion
+    output of spatial basis of that expansion
   */
   sprintf(filename,"testn.%i.data",type);
   out = ggrd_open(filename,"w",argv[0]);
@@ -113,7 +112,7 @@ int main(int argc, char **argv)
   fclose(out);
   for(i=0;i<3;i++){
     /*
-       re-expand
+      re-expand
     */
     fprintf(stderr,"expansion: %i: misfit: %.6e\n",
 	    i+1,hc_svec_rms_diff(model.data,ndata,

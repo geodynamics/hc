@@ -2,9 +2,8 @@
 
   header file for Hager & O'Connell experimental code
 
-  Thorsten (twb@usc.edu)
+  Thorsten (thwbecker@post.harvard.edu)
 
-  $Id: hc.h,v 1.12 2006/05/01 17:46:18 becker Exp becker $
 
 */
 #ifndef __HC_READ_HEADER_FILE__
@@ -22,30 +21,40 @@
 #define hc_boolean unsigned short
 #endif
 
+/*
+
+  precision of the main floating point type HC_PREC, selected at
+  compile time with -DHC_PRECISION=16 (double, the default) or
+  -DHC_PRECISION=8 (float). HC_HIGH_PREC is double in both cases. The
+  prototypes for both are generated with cproto, see hc_auto_proto.h.
+  The long double variant (32) was removed in 11/2026, since it
+  computed the propagators in double anyway (pow, exp, log without
+  tgmath)
+
+*/
 #ifndef HC_PRECISION
 #define HC_PRECISION 16
 #endif
-#if HC_PRECISION != 16
-/*
-  the float (8) and long double (32) variants were removed. the
-  prototypes in hc_auto_proto.h are generated for double, so those
-  variants did not compile, and the long double variant computed the
-  propagators in double anyway (pow, exp, log without tgmath). the
-  stability issue at high degrees is being addressed in the solver
-  instead
-*/
-#error "HC_PRECISION: only double precision (16) is supported"
+#if (HC_PRECISION != 16) && (HC_PRECISION != 8)
+#error "HC_PRECISION: 16 (double) or 8 (float)"
 #endif
 
 #ifndef __HC_PREC_DEFINED__
 
+#if HC_PRECISION == 16		/* double precision */
 #define HC_PREC double
-#define HC_HIGH_PREC double	/* used to be a separate type for some
-				   computations, now identical to HC_PREC */
 #define HC_FLT_FORMAT "%lf"
 #define HC_TWO_FLT_FORMAT "%lf %lf"
 #define HC_THREE_FLT_FORMAT "%lf %lf %lf"
 #define HC_EPS_PREC 3e-16
+#else				/* single precision */
+#define HC_PREC float
+#define HC_FLT_FORMAT "%f"
+#define HC_TWO_FLT_FORMAT "%f %f"
+#define HC_THREE_FLT_FORMAT "%f %f %f"
+#define HC_EPS_PREC 3e-7
+#endif
+#define HC_HIGH_PREC double	/* for some computations, in both cases */
 
 #define HC_BIN_PREC float	/* precision for binary I/O */
 
@@ -75,13 +84,41 @@ struct hc_dcmplx{			/* double precision */
 #define __HC_DEF_COMPLEX__
 #endif
 
+/*
+
+  mathematical constants and angle conversions for all parts of hc
+  (solver, spherical harmonics in sh/, plates/, ggrd/), defined only
+  here; the values are given to more digits than double precision
+  resolves. Earth model and other physical constants are in
+  hc_constants.h
+
+*/
 #ifndef M_PI
 #define M_PI 3.1415926535897932384626433832795
 #endif
-
-#define HC_PI M_PI
-
-#define HC_TWOPI 6.2831853071795864769252867665590
+#define HC_PI M_PI						/* pi */
+#define HC_TWOPI 6.2831853071795864769252867665590		/* 2 pi */
+#define HC_PIHALF 1.5707963267948966192313216916398		/* pi/2 */
+#define HC_TWO_SQRT_PI 3.5449077018110320545963349666823	/* sqrt(4 pi) */
+#ifndef SQRT_TWO						/* sqrt(2) */
+#ifdef M_SQRT2
+#define SQRT_TWO M_SQRT2
+#else
+#define SQRT_TWO  1.41421356237309504880168872420970
+#endif
+#endif
+#ifndef PIOVERONEEIGHTY						/* pi/180 */
+#define PIOVERONEEIGHTY  0.017453292519943295769236907684886
+#endif
+#ifndef ONEEIGHTYOVERPI						/* 180/pi */
+#define ONEEIGHTYOVERPI  57.295779513082320876798154814105
+#endif
+#ifndef DEG2RAD
+#define DEG2RAD(x) ((x) * PIOVERONEEIGHTY)
+#endif
+#ifndef RAD2DEG
+#define RAD2DEG(x) ((x) * ONEEIGHTYOVERPI)
+#endif
 
 
 #define HC_SCALAR 0
@@ -140,7 +177,9 @@ struct hc_dcmplx{			/* double precision */
 
 */
 struct hc_sm{
-  HC_PREC u[6][4];
+  HC_HIGH_PREC u[6][4];		/* propagated solutions, in the higher
+				   precision since they are combined
+				   with cancellation of large terms */
 };
 /*
   for polsol and solve
@@ -193,8 +232,8 @@ struct hc_ms{
   int nsys,ldab,lfact,ncmb;	/* system size, band leading
 				   dimension, l of current
 				   factorization, number of CMB rows */
-  HC_PREC *ab,*rhs,*prop,*ppot;	/* band matrix, right hand side,
-				   propagators */
+  HC_HIGH_PREC *ab,*rhs,*prop,*ppot; /* band matrix, right hand side,
+					propagators */
   int *ipiv;
 };
 /*
@@ -322,7 +361,7 @@ struct hc_parameters{
 				   Steinberger (2000) */
   hc_boolean free_slip;		/* surface mechanical boundary condition */
   hc_boolean no_slip;		/*
-				   zero surface velocities
+				  zero surface velocities
 				*/
   hc_boolean platebc;		/* plate velocity BC */
   HC_PREC dens_anom_scale;	/* default density anomaly scaling to
@@ -431,25 +470,25 @@ struct hcs{
   HC_PREC *r;			/* non-dim radii */
   HC_PREC *dvisc;		/* viscosity at the density layers */
   /*
-     viscosity structure
+    viscosity structure
   */
   int nvis;		/* number of viscosity layers */
   HC_PREC *visc;	/* values of normalized viscosities */
   HC_PREC *rvisc; 	/* radii of normalized viscosities */
 
   /*
-     density contribution
+    density contribution
   */
   int inho;		/* number of density layers */
   HC_PREC *dfact; 	/* density factors, derived from layer thickness */
   HC_PREC *rden; 	/* radii of density layers [normalized] */
   HC_PREC rho_top_kg;	/* top density in kg/m^3 */
   struct sh_lms *dens_anom; /*
-			       expansions of density
-			       anomalies has to be [inho] (if
-			       those change, that's OK, no
-			       need to call with
-			       dens_fac_changed == TRUE)
+			      expansions of density
+			      anomalies has to be [inho] (if
+			      those change, that's OK, no
+			      need to call with
+			      dens_fac_changed == TRUE)
 			    */
   struct sh_lms *dens_anom_orig;
   HC_PREC dens_scale;		/* scale for density file */
@@ -457,25 +496,25 @@ struct hcs{
 
 
   hc_boolean compressible; /*
-			      if TRUE, will use PREM
-			      densities, else, average
-			      mantle density
+			     if TRUE, will use PREM
+			     densities, else, average
+			     mantle density
 			   */
   int npb;			/* number of phase boundaries */
   HC_PREC *rpb;	/* radius and F factor for phase
 		   boundaries */
   HC_PREC *fpb;
   my_boolean free_slip;  /*
-			    include plate velocities?
-			    possible, if free_slip is
-			    FALSE
+			   include plate velocities?
+			   possible, if free_slip is
+			   FALSE
 			 */
 
   struct pvels pvel; /*
 
-			   poloidal and toroidal part of plate motions
+poloidal and toroidal part of plate motions
 
-			   (typically only one set, meaning two expansions)
+(typically only one set, meaning two expansions)
 
 		     */
 
@@ -490,22 +529,22 @@ struct hcs{
 			    */
 
   /*
-     SOLUTION RELATED
+    SOLUTION RELATED
   */
   /* poloidal solution */
   struct sh_lms *pol_sol;
   HC_PREC *rho,*rho_zero;	/*
-				   density factors
+				  density factors
 				*/
   HC_HIGH_PREC *rprops,*pvisc,*props,*ppots, /* propagator related */
     *den;
   /*
-     propagator related factors as well
+    propagator related factors as well
   */
   int nprops,nradp2,nvisp1,inho2;
   hc_boolean *qwrite;
   struct sh_lms *tor_sol; /*
-			     toroidal solution
+			    toroidal solution
 			  */
   hc_boolean initialized,const_init,visc_init,dens_init,pvel_init;	/* logic flags */
   hc_boolean orig_danom_saved;
@@ -516,7 +555,7 @@ struct hcs{
   struct prem_model prem[1];	/* PREM model constants */
   hc_boolean prem_init;
   /*
-     constants
+    constants
   */
   HC_PREC timesc;			/* timescale in [yr] */
   HC_PREC visnor;			/* visocsity for nomalization [Pas] */
@@ -527,8 +566,8 @@ struct hcs{
 					   core and mantle */
   HC_PREC secyr;		/* seconds per year */
   HC_PREC vel_scale;		/*
-				   velocity scale to change from input
-				   [cm/yr] to internal
+				  velocity scale to change from input
+				  [cm/yr] to internal
 				*/
   HC_PREC stress_scale;		/* to go to MPa */
   HC_PREC r_cmb;		/* radius of CMB */
@@ -633,30 +672,13 @@ struct hcs{
 
 #define HC_MIN(x,y) (( (x) < (y)) ? (x) : (y))
 
-#define HC_DIFFERENT(x,y) ((fabs((x)-(y)) > 1e-7)?(1):(0))
-
-/*
-  trigonometry stuff
-*/
-#ifndef SQRT_TWO
-#ifdef M_SQRT2
-#define SQRT_TWO M_SQRT2
+/* test for different values, with a tolerance for the precision of HC_PREC */
+#if HC_PRECISION == 8
+#define HC_DIFFERENT(x,y) ((fabs((x)-(y)) > 1e-5)?(1):(0))
 #else
-#define SQRT_TWO  1.41421356237309504880168872420970
+#define HC_DIFFERENT(x,y) ((fabs((x)-(y)) > 1e-7)?(1):(0))
 #endif
-#endif
-#ifndef PIOVERONEEIGHTY
-#define PIOVERONEEIGHTY  0.017453292519943295769236907684886
-#endif
-#ifndef ONEEIGHTYOVERPI
-#define ONEEIGHTYOVERPI  57.295779513082320876798154814105
-#endif
-#ifndef DEG2RAD
-#define DEG2RAD(x) ((x) * PIOVERONEEIGHTY)
-#endif
-#ifndef RAD2DEG
-#define RAD2DEG(x) ((x) * ONEEIGHTYOVERPI)
-#endif
+
 
 #ifndef HC_FLT_MAX
 #define HC_FLT_MAX 1e20
@@ -680,10 +702,6 @@ struct hcs{
 #ifndef LON2PHI
 #define LON2PHI(x) ( DEG2RAD(x) )
 #endif
-/*
-
-
- */
 /*
   convert depth (>0) in km to non-dimensionalizd radius
 */

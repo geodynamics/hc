@@ -2,28 +2,28 @@
 
 /*
 
-   read in two sets of spherical harmonics coefficients (stdin) and
-   compute linear correlation coefficients up to L = min(L1,L2), or
-   limited by input parameter
+  read in two sets of spherical harmonics coefficients (stdin) and
+  compute linear correlation coefficients up to L = min(L1,L2), or
+  limited by input parameter
 
-   Pearson correlation
+  Pearson correlation
 
-   USAGE:
+  USAGE:
 
-   for total correlation
+  for total correlation
 
-   cat geoid.ab itg-hc-geoid.ab | sh_corr -1 0
+  cat geoid.ab itg-hc-geoid.ab | sh_corr -1 0
 
-   for correlation per degree
+  for correlation per degree
 
-   cat geoid.ab itg-hc-geoid.ab | sh_corr -1 0 1
+  cat geoid.ab itg-hc-geoid.ab | sh_corr -1 0 1
 
-   for correlation between l = 4 and 9
+  for correlation between l = 4 and 9
 
-   cat geoid.ab itg-hc-geoid.ab | sh_corr 9 0 0 4
+  cat geoid.ab itg-hc-geoid.ab | sh_corr 9 0 0 4
 
 
-   Thorsten Becker (twb@ig.utexas.edu)
+  Thorsten Becker (thwbecker@post.harvard.edu)
 
 
 */
@@ -32,7 +32,7 @@ int main(int argc, char **argv)
 {
   int type,lmax[2],llim,shps,ilayer,nset,ivec,i,l,lmin;
   /*
-     switches
+    switches
   */
   hc_boolean verbose = TRUE, short_format = FALSE , binary = FALSE, per_degree = FALSE;
   struct sh_lms *exp1,*exp2;

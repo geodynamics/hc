@@ -166,7 +166,7 @@ void hc_ms_init_levels(struct hcs *hc, int lmax, int npb, HC_PREC *rpb,
 {
   struct hc_ms *ms;
   int i,j,nsub,n,k,ninho,jpb;
-  HC_PREC growth,ratio,lratio,frac;
+  HC_HIGH_PREC growth,ratio,lratio,frac;
 
   ms = &(hc->ms);
   growth = ms->max_growth;
@@ -223,7 +223,7 @@ void hc_ms_init_levels(struct hcs *hc, int lmax, int npb, HC_PREC *rpb,
 	  intermediate level, equally spaced in log(r), no jumps,
 	  no sources
 	*/
-	frac = (HC_PREC)j/(HC_PREC)nsub;
+	frac = (HC_HIGH_PREC)j/(HC_HIGH_PREC)nsub;
 	ms->r[k] = hc->rprops[i] * exp(frac*lratio);
 	ms->rho[k] = hc->rho_zero[i];
 	ms->den[k] = 0.0;
@@ -269,10 +269,10 @@ void hc_ms_init_levels(struct hcs *hc, int lmax, int npb, HC_PREC *rpb,
   */
   ms->nsys = HC_MS_NV * n;
   ms->ldab = 2*HC_MS_KL + HC_MS_KU + 1;
-  hc_vecrealloc(&ms->ab,ms->ldab * ms->nsys,"hc_ms_init_levels: ab");
-  hc_vecrealloc(&ms->rhs,ms->nsys,"hc_ms_init_levels: rhs");
-  hc_vecrealloc(&ms->prop,16*(n-1),"hc_ms_init_levels: prop");
-  hc_vecrealloc(&ms->ppot,4*(n-1),"hc_ms_init_levels: ppot");
+  hc_dvecrealloc(&ms->ab,ms->ldab * ms->nsys,"hc_ms_init_levels: ab");
+  hc_dvecrealloc(&ms->rhs,ms->nsys,"hc_ms_init_levels: rhs");
+  hc_dvecrealloc(&ms->prop,16*(n-1),"hc_ms_init_levels: prop");
+  hc_dvecrealloc(&ms->ppot,4*(n-1),"hc_ms_init_levels: ppot");
   ms->ipiv = (int *)realloc(ms->ipiv,sizeof(int)*ms->nsys);
   if(!ms->ipiv){
     HC_MEMERROR("hc_ms_init_levels: ipiv");
@@ -288,11 +288,11 @@ void hc_ms_init_levels(struct hcs *hc, int lmax, int npb, HC_PREC *rpb,
   number of subintervals for an interval r1 ... r2 such that
   (r2/r1)^(2l+3) <= growth
 */
-int hc_ms_nsub(HC_PREC r1, HC_PREC r2, int lmax, HC_PREC growth)
+int hc_ms_nsub(HC_HIGH_PREC r1, HC_HIGH_PREC r2, int lmax, HC_HIGH_PREC growth)
 {
-  HC_PREC x;
+  HC_HIGH_PREC x;
   int nsub;
-  x = (2.0*(HC_PREC)lmax + 3.0) * log(r2/r1) / log(growth);
+  x = (2.0*(HC_HIGH_PREC)lmax + 3.0) * log(r2/r1) / log(growth);
   nsub = (int)ceil(x - 1e-10);
   if(nsub < 1){
     nsub = 1;
@@ -336,7 +336,7 @@ void hc_ms_factor(struct hcs *hc, int l, hc_boolean free_slip)
 {
   struct hc_ms *ms;
   int n,k,c,d,row,col,nsys,kl,ku,ldab,ierr,ncmb;
-  HC_PREC el,beta,a[6][6],drho,afac,vsum,*p,*q;
+  HC_HIGH_PREC el,beta,a[6][6],drho,afac,vsum,*p,*q;
 
   ms = &(hc->ms);
   n = ms->n;
@@ -344,7 +344,7 @@ void hc_ms_factor(struct hcs *hc, int l, hc_boolean free_slip)
   kl = HC_MS_KL;
   ku = HC_MS_KU;
   ldab = ms->ldab;
-  el = (HC_PREC)l;
+  el = (HC_HIGH_PREC)l;
   beta = hc->psp.beta;
   /*
     propagators for all intervals, only depend on l
@@ -480,13 +480,13 @@ void hc_ms_factor(struct hcs *hc, int l, hc_boolean free_slip)
   hc_polsol
 
 */
-void hc_ms_solve(struct hcs *hc, int l, HC_PREC *b, HC_PREC clm,
+void hc_ms_solve(struct hcs *hc, int l, HC_HIGH_PREC *b, HC_PREC clm,
 		 hc_boolean free_slip, int npb, HC_PREC *rpb, HC_PREC *fpb,
 		 HC_PREC *sol)
 {
   struct hc_ms *ms;
   int n,k,c,row,os,nsys;
-  HC_PREC beta,dadd,*x;
+  HC_HIGH_PREC beta,dadd,*x;
 
   ms = &(hc->ms);
   if(ms->lfact != l){

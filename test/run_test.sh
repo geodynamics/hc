@@ -39,6 +39,20 @@ else
 fi
 awkcmp="$awk -f $here/cmp_ab.awk -v tol=$tol"
 extract=$bindir/hc_extract_sh_layer
+#
+# precision of the binaries (reported by hc -h): the fixed thresholds of
+# the Legendre function and plate rotation tests below are for double
+# precision, and are relaxed for a single precision build
+# (-DHC_PRECISION=8, see make test_float)
+#
+if $hc -h 2>&1 | grep -q "single precision";then
+    echo "single precision binaries in $bindir"
+    leg_tol=1e-4
+    rot_tol=1e-5
+else
+    leg_tol=1e-11
+    rot_tol=1e-6
+fi
 
 common="-dens $data/smean.31.m.ab -dshs -vf $data/visc.sh08 -prem $prem $extra"
 
@@ -271,7 +285,7 @@ done
 #
 cd $tmp; rm -f *
 printf "%-28s %-14s " sh_legendre "lmax 1023"
-if $bindir/sh_legendre_test 1023 1e-11 > leg.log 2>&1;then
+if $bindir/sh_legendre_test 1023 $leg_tol > leg.log 2>&1;then
     echo "`cut -c11-80 leg.log`"
 else
     echo FAILED; cat leg.log
@@ -503,7 +517,7 @@ $awk -v alpha=45 -f $here/plate_segments.awk $data/nuvel.segments > nuvel.rot
 rm -f plate_euler.dat
 $hc $common -dens dens.rot.ab $pc -plates nuvel.rot > /dev/null 2>&1
 printf "%-28s %-14s " plates_rotation "45 deg about z"
-if $awk -f $here/cmp_euler.awk -v alpha=45 -v tol=1e-6 euler.base plate_euler.dat;then
+if $awk -f $here/cmp_euler.awk -v alpha=45 -v tol=$rot_tol euler.base plate_euler.dat;then
     echo ok
 else
     echo FAILED

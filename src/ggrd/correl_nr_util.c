@@ -16,10 +16,10 @@
 #define COMP_PRECISION double
 /*
 
-   compute cross correlation for different lags using FFT, and normalize by
-   the two RMS values to actually get correlation
+  compute cross correlation for different lags using FFT, and normalize by
+  the two RMS values to actually get correlation
 
-   corr nn on output
+  corr nn on output
 
 
 */

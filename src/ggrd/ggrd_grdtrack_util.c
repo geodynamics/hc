@@ -1,21 +1,16 @@
 /*
 
-   subroutines for 3-D interpolation of scalar data in GMT grd
-   filesbased on GMT3.4.3 grdtrack
+  subroutines for 3-D interpolation of scalar data in GMT grd
+  filesbased on GMT3.4.3 grdtrack
 
 
-   $Id: ggrd_grdtrack_util.c,v 1.6 2006/02/16 02:18:03 twb Exp twb $
 
 
-   original comments for grdtrack from GMT at bottom of file
+  original comments for grdtrack from GMT at bottom of file
 
 */
 #ifndef NO_GMT
 #include "hc_ggrd.h"
-
-#ifndef ONEEIGHTYOVERPI
-#define ONEEIGHTYOVERPI  57.295779513082320876798154814105
-#endif
 #include <math.h>
 #include <string.h>
 #include <math.h>
@@ -47,7 +42,7 @@ void ggrd_init_master(struct ggrd_master *ggrd)
 
 /*
 
-   wrapper
+  wrapper
 
 */
 
@@ -67,17 +62,17 @@ void ggrd_grdinfo(char *filename)
 }
 
 /*
-   init structure and files for the general case, this is a wrapper
-   for what's below
+  init structure and files for the general case, this is a wrapper
+  for what's below
 
-   is_three: TRUE/FALSE for 3-D/2-D
-   grdfile: filename for 2-D and prefix for 3-D
-   depth_file: file with depth layers for 3-D
-   edge_info_string: as in GMT
-   g: ggrd_gt structure, pass allocated
-   use_nearneighbor: FALSE, will use bilinear interpolation TRUE: use nearneighbor
+  is_three: TRUE/FALSE for 3-D/2-D
+  grdfile: filename for 2-D and prefix for 3-D
+  depth_file: file with depth layers for 3-D
+  edge_info_string: as in GMT
+  g: ggrd_gt structure, pass allocated
+  use_nearneighbor: FALSE, will use bilinear interpolation TRUE: use nearneighbor
 
-   returns error code, 0 for regular execution
+  returns error code, 0 for regular execution
 
 */
 int ggrd_grdtrack_init_general(ggrd_boolean is_three,
@@ -114,7 +109,7 @@ int ggrd_grdtrack_init_general(ggrd_boolean is_three,
     return 2;
   /*
 
-     check bandlimited maximum with positivity constraint
+    check bandlimited maximum with positivity constraint
 
   */
   g->fmaxlim = (float *)malloc(sizeof(float)*g->nz);
@@ -134,7 +129,7 @@ int ggrd_grdtrack_init_general(ggrd_boolean is_three,
   }
   if(is_three){
     /*
-       check how the depth levels are specified for debugging
+      check how the depth levels are specified for debugging
     */
     zavg = 0.0;
     for(i=0;i < g->nz;i++)
@@ -165,7 +160,7 @@ int ggrd_grdtrack_init_general(ggrd_boolean is_three,
 
 /*
 
-   take log10, 10^x and/or scale complete grid. log10 and 10^x applies first
+  take log10, 10^x and/or scale complete grid. log10 and 10^x applies first
 
 */
 int ggrd_grdtrack_rescale(struct ggrd_gt *g,
@@ -198,10 +193,10 @@ int ggrd_grdtrack_rescale(struct ggrd_gt *g,
 
 /*
 
-   for 3-D spherical
+  for 3-D spherical
 
-   interpolation wrapper, uses r, theta, phi input. return value and TRUE if success,
-   undefined and FALSE else
+  interpolation wrapper, uses r, theta, phi input. return value and TRUE if success,
+  undefined and FALSE else
 */
 ggrd_boolean ggrd_grdtrack_interpolate_rtp(double r,double t,double p,
 					   struct ggrd_gt *g,
@@ -221,7 +216,7 @@ ggrd_boolean ggrd_grdtrack_interpolate_rtp(double r,double t,double p,
     return FALSE;
   }
   /*
-     convert coordinates to lon / lat / z
+    convert coordinates to lon / lat / z
   */
   x[0] = p * ONEEIGHTYOVERPI; /* lon */
   if(shift_to_pos_lon){
@@ -247,7 +242,7 @@ ggrd_boolean ggrd_grdtrack_interpolate_rtp(double r,double t,double p,
 
 /*
 
-   this is almost redundant, use lon lat in degrees and z in [km] depth
+  this is almost redundant, use lon lat in degrees and z in [km] depth
 
 */
 ggrd_boolean ggrd_grdtrack_interpolate_lonlatz(double lon,double lat,double z,
@@ -266,7 +261,7 @@ ggrd_boolean ggrd_grdtrack_interpolate_lonlatz(double lon,double lat,double z,
     return FALSE;
   }
   /*
-     convert coordinates to lon / lat / z
+    convert coordinates to lon / lat / z
   */
   x[0] = lon;
   x[1] = lat;
@@ -283,11 +278,11 @@ ggrd_boolean ggrd_grdtrack_interpolate_lonlatz(double lon,double lat,double z,
 
 
 /*
-   for 3-D  cartesian
+  for 3-D  cartesian
 
-   interpolation wrapper, uses x, y, z input. return value and TRUE if success,
-   undefined and FALSE else
-   this mean lon lat z
+  interpolation wrapper, uses x, y, z input. return value and TRUE if success,
+  undefined and FALSE else
+  this mean lon lat z
 */
 ggrd_boolean ggrd_grdtrack_interpolate_xyz(double x,double y,
 					   double z,
@@ -306,7 +301,7 @@ ggrd_boolean ggrd_grdtrack_interpolate_xyz(double x,double y,
     return FALSE;
   }
   /*
-     convert coordinates
+    convert coordinates
   */
   xloc[0] = x; /* lon, x */
   xloc[1] = y; /* lat, y */
@@ -322,11 +317,11 @@ ggrd_boolean ggrd_grdtrack_interpolate_xyz(double x,double y,
 
 /*
 
-   for 2-D spherical
+  for 2-D spherical
 
-   interpolation wrapper, uses theta, phi input.
-   return value and TRUE if success,
-   undefined and FALSE else
+  interpolation wrapper, uses theta, phi input.
+  return value and TRUE if success,
+  undefined and FALSE else
 
 */
 ggrd_boolean ggrd_grdtrack_interpolate_tp(double t,double p,
@@ -346,7 +341,7 @@ ggrd_boolean ggrd_grdtrack_interpolate_tp(double t,double p,
     return FALSE;
   }
   /*
-     convert coordinates
+    convert coordinates
   */
   x[0] = p * ONEEIGHTYOVERPI; /* lon */
   if(shift_to_pos_lon){
@@ -364,11 +359,11 @@ ggrd_boolean ggrd_grdtrack_interpolate_tp(double t,double p,
 }
 
 /*
-   for 2-D cartesian
+  for 2-D cartesian
 
-   interpolation wrapper, uses x,y input
-   return value and TRUE if success,
-   undefined and FALSE else
+  interpolation wrapper, uses x,y input
+  return value and TRUE if success,
+  undefined and FALSE else
 */
 ggrd_boolean ggrd_grdtrack_interpolate_xy(double xin,double yin,
 					  struct ggrd_gt *g,
@@ -397,7 +392,7 @@ ggrd_boolean ggrd_grdtrack_interpolate_xy(double xin,double yin,
 
 /*
 
-   free structure
+  free structure
 
 */
 void ggrd_grdtrack_free_gstruc(struct ggrd_gt *g)
@@ -410,9 +405,9 @@ void ggrd_grdtrack_free_gstruc(struct ggrd_gt *g)
 }
 /*
 
-   given a location vector in spherical theta, phi system (xp[3]) and a
-   Cartesian rotation vector wx, wy, wz (omega[3]), find the spherical
-   velocities vr, vtheta,vphi
+  given a location vector in spherical theta, phi system (xp[3]) and a
+  Cartesian rotation vector wx, wy, wz (omega[3]), find the spherical
+  velocities vr, vtheta,vphi
 
 */
 void ggrd_find_spherical_vel_from_rigid_cart_rot(double *vr,
@@ -455,7 +450,7 @@ void ggrd_find_spherical_vel_from_rigid_cart_rot(double *vr,
 
 /*
 
-   initialize
+  initialize
 
 */
 
@@ -493,7 +488,7 @@ int ggrd_grdtrack_init(double *west, double *east,double *south, double *north,
   char filename[BUFSIZ*2],*cdummy;
   static int gmt_init = FALSE;
   /*
-     deal with edgeinfo
+    deal with edgeinfo
   */
   *edgeinfo = (struct GMT_EDGEINFO *)
     GMT_memory (VNULL, (size_t)1, sizeof(struct GMT_EDGEINFO), "ggrd_grdtrack_init");
@@ -525,7 +520,7 @@ int ggrd_grdtrack_init(double *west, double *east,double *south, double *north,
 
 
   /*
-     init first edgeinfo (period/global?)
+    init first edgeinfo (period/global?)
   */
   GMT_boundcond_init (*edgeinfo);
   /* check if geographic */
@@ -556,7 +551,7 @@ int ggrd_grdtrack_init(double *west, double *east,double *south, double *north,
 
     */
     /*
-       init the layers
+      init the layers
     */
     din = fopen(dfile,"r");
     if(!din){
@@ -606,7 +601,7 @@ int ggrd_grdtrack_init(double *west, double *east,double *south, double *north,
       fprintf(stderr,"ggrd_grdtrack_init: single level at z: %g\n",*(*z));
   }
   /*
-     get nz grd and edgeinfo structures
+    get nz grd and edgeinfo structures
   */
   *grd = (struct GRD_HEADER *)
     GMT_memory (NULL, (size_t)(*nz), sizeof(struct GRD_HEADER), "ggrd_grdtrack_init");
@@ -648,7 +643,7 @@ int ggrd_grdtrack_init(double *west, double *east,double *south, double *north,
 	ogrd.ny = (*grd)[0].ny;
 	/*
 
-	   make sure we are in 0 ... 360 system
+	  make sure we are in 0 ... 360 system
 
 	*/
 	if((ogrd.x_min < 0)||(ogrd.x_max<0)){
@@ -691,7 +686,7 @@ int ggrd_grdtrack_init(double *west, double *east,double *south, double *north,
   mx = nx + 4;
   my = ny + 4;
   /*
-     get space for all layers
+    get space for all layers
   */
   *mm = mx * my;
 
@@ -705,12 +700,12 @@ int ggrd_grdtrack_init(double *west, double *east,double *south, double *north,
 	    *west,*east,*south,*north,nx,ny);
   }
   /*
-     pad on sides
+    pad on sides
   */
   pad[0] = pad[1] = pad[2] = pad[3] = 2;
   for(i=0;i < (*nz);i++){
     /*
-       loop through layers
+      loop through layers
     */
     if(i != 0)			/* copy first edgeinfo over */
       memcpy((*edgeinfo+i),(*edgeinfo),sizeof(struct GMT_EDGEINFO));
@@ -725,7 +720,7 @@ int ggrd_grdtrack_init(double *west, double *east,double *south, double *north,
 	      *geographic_in,edgeinfo_string);
 
     /*
-       read the grd files
+      read the grd files
     */
     if (GMT_read_grd (filename,(*grd+i), (*f+i* (*mm)),
 		      *west, *east, *south, *north,
@@ -735,14 +730,14 @@ int ggrd_grdtrack_init(double *west, double *east,double *south, double *north,
     }
     //fprintf(stderr,"%g %g %i %i %i %i\n",(*grd)->z_scale_factor,(*grd)->z_add_offset,nx,ny,mx,my);
     /*
-       prepare the boundaries
+      prepare the boundaries
     */
     GMT_boundcond_param_prep ((*grd+i), (*edgeinfo+i));
     if(i == 0){
 
       /*
-	 Initialize bcr structure, this can be the same for
-	 all grids as long as they have the same dimensions
+	Initialize bcr structure, this can be the same for
+	all grids as long as they have the same dimensions
 
       */
       GMT_bcr_init ((*grd+i), pad, interpolant,1.0,loc_bcr);
@@ -794,7 +789,7 @@ void ggrd_print_layer_avg(float *x,float *z,int nx, int ny,
 
 /*
 
-   interpolate value
+  interpolate value
 
 */
 ggrd_boolean ggrd_grdtrack_interpolate(double *in, /* lon/lat/z [2/3] in degrees/km */
@@ -841,19 +836,19 @@ ggrd_boolean ggrd_grdtrack_interpolate(double *in, /* lon/lat/z [2/3] in degrees
     return FALSE;
   }
   /*
-     interpolate
+    interpolate
   */
   if(three_d){
     ggrd_gt_interpolate_z(in[2],z,nz,&i1,&i2,&fac1,&fac2,verbose,&zwarned);
     /*
-       we need these calls to reset the bcr.i and bcr.j counters
-       otherwise the interpolation routine would assume we have the same
-       grid
+      we need these calls to reset the bcr.i and bcr.j counters
+      otherwise the interpolation routine would assume we have the same
+      grid
 
-       TO DO:
+      TO DO:
 
-       now, we still need the same grid dimensions, else a separate bcr
-       variable has to be introduced
+      now, we still need the same grid dimensions, else a separate bcr
+      variable has to be introduced
 
 
 
@@ -964,7 +959,7 @@ int ggrd_init_thist_from_file(struct ggrd_t *thist,
 
   }else{
     /*
-       only one time step, or no file
+      only one time step, or no file
     */
     thist->nvtimes = 1;
     thist->nvtimes3 = thist->nvtimes * 3;
@@ -980,7 +975,7 @@ int ggrd_init_thist_from_file(struct ggrd_t *thist,
 
 /*
 
-   use linear interpolation for z direction
+  use linear interpolation for z direction
 
 */
 void ggrd_gt_interpolate_z(double z,float *za,int nz,
@@ -1038,13 +1033,13 @@ void ggrd_gt_interpolate_z(double z,float *za,int nz,
 // will return 1 if OK, none 1 if error
 //
 /*
-   if thist.interpol_time_lin is set, will interpolate linearly from
+  if thist.interpol_time_lin is set, will interpolate linearly from
 
-   t1left
-   t2mid
-   t3mid
-   t4mid
-   ...
+  t1left
+  t2mid
+  t3mid
+  t4mid
+  ...
 
 
 
@@ -1075,7 +1070,7 @@ int ggrd_interpol_time(GGRD_CPREC time,struct ggrd_t *thist,
   }else{ // more than one stage
     if(!thist->called){
       /*
-	 init loop
+	init loop
 
       */
       if(thist->interpol_time_lin){
@@ -1107,7 +1102,7 @@ int ggrd_interpol_time(GGRD_CPREC time,struct ggrd_t *thist,
 
     if(fabs(tloc - thist->time_old)>1e-7){
       /*
-	 need to get new factors
+	need to get new factors
       */
       if(thist->interpol_time_lin){
 	thist->iright_loc=1;
@@ -1175,7 +1170,7 @@ int ggrd_interpol_time(GGRD_CPREC time,struct ggrd_t *thist,
 	    thist->f2_loc = 1.0;
 	  }else {            // in between
 	    xll =     (xll-thist->xllimit)/dxlimit; // normalize by transition width
-	    thist->f2_loc = ((1.0 - cos(xll * GGRD_PI))/2.0); // this goes from 0 to 1
+	    thist->f2_loc = ((1.0 - cos(xll * HC_PI))/2.0); // this goes from 0 to 1
 	    //     weight for left velocities
 	    thist->f1_loc = 1.0 - thist->f2_loc;
 	  }
@@ -1197,9 +1192,9 @@ int ggrd_interpol_time(GGRD_CPREC time,struct ggrd_t *thist,
 
 /*
 
-   interpolate seafloor age at location vt,vp and time age
+  interpolate seafloor age at location vt,vp and time age
 
-   this is a scalar interpolation that needs special care
+  this is a scalar interpolation that needs special care
 
 */
 int interpolate_seafloor_ages(GGRD_CPREC xt, GGRD_CPREC xp,
@@ -1214,7 +1209,7 @@ int interpolate_seafloor_ages(GGRD_CPREC xt, GGRD_CPREC xp,
   if(!ggrd->sf_init){
     /*
 
-       init the constants
+      init the constants
 
     */
     ggrd->sf_ntlim = ggrd->nage - 1;
@@ -1241,7 +1236,7 @@ int interpolate_seafloor_ages(GGRD_CPREC xt, GGRD_CPREC xp,
 
   if(fabs(age- ggrd->sf_old_age) > 1e-8){
     /*
-       time interpolation
+      time interpolation
     */
     right = 0;
 
@@ -1284,8 +1279,8 @@ int interpolate_seafloor_ages(GGRD_CPREC xt, GGRD_CPREC xp,
 
 
 /*
-   open a file safely and give an error message if there was
-   a problem
+  open a file safely and give an error message if there was
+  a problem
 */
 FILE *ggrd_open(char *name, char *mode, char *program)
 {
@@ -1475,7 +1470,7 @@ void ggrd_indexx(int n,GGRD_CPREC *arr, int *indx)
 /*
 
 
-   WARNING: those are in accurate and do not take the padding into account!
+  WARNING: those are in accurate and do not take the padding into account!
 
 
 */

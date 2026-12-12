@@ -1,21 +1,21 @@
 #include "hc.h"
 /*
 
-   implementation of Hager & O'Connell (1981) method of solving mantle
-   circulation given internal density anomalies, only radially varying
-   viscosity, and either free-slip or plate velocity boundary
-   condition at surface. based on Hager & O'Connell (1981), Hager &
-   Clayton (1989), and Steinberger (2000, PEPI), see README.md for
-   the references. the original code is due to
-   Brad Hager, Rick O'Connell, and was largely modified by Bernhard
-   Steinberger. this version by Thorsten Becker (twb@ig.utexas.edu) for
-   additional comments, see hc.c
+  implementation of Hager & O'Connell (1981) method of solving mantle
+  circulation given internal density anomalies, only radially varying
+  viscosity, and either free-slip or plate velocity boundary
+  condition at surface. based on Hager & O'Connell (1981), Hager &
+  Clayton (1989), and Steinberger (2000, PEPI), see README.md for
+  the references. the original code is due to
+  Brad Hager, Rick O'Connell, and was largely modified by Bernhard
+  Steinberger. this version by Thorsten Becker (thwbecker@post.harvard.edu) for
+  additional comments, see hc.c
 
-   this binary scans through viscosities and computes correlation with
-   the geoid
+  this binary scans through viscosities and computes correlation with
+  the geoid
 
-   output viscosities are log10(eta/1e21), top to bottom
-   and three correlations: r_20, r_4-9, r_2-4
+  output viscosities are log10(eta/1e21), top to bottom
+  and three correlations: r_20, r_4-9, r_2-4
 
 */
 
@@ -41,32 +41,32 @@ int main(int argc, char **argv)
   /*
 
 
-     (1)
+    (1)
 
-     initialize the model structure, this is needed to initialize some
-     of the default values before callign the parameter handling
-     routine this call also involves initializing the hc parameter
-     structure
+    initialize the model structure, this is needed to initialize some
+    of the default values before callign the parameter handling
+    routine this call also involves initializing the hc parameter
+    structure
 
   */
   hc_struc_init(&model);
   /*
 
-     (2)
-     init parameters to default values
+    (2)
+    init parameters to default values
 
   */
   hc_init_parameters(p);
   /*
 
-     special options for this computation
+    special options for this computation
 
   */
   p->solver_mode = HC_SOLVER_MODE_VISC_SCAN;
   p->visc_init_mode = HC_INIT_E_FOUR_LAYERS;
   p->compute_geoid = 1;		/* compute geoid at surface */
   /*
-     handle command line arguments
+    handle command line arguments
   */
   hc_handle_command_line(argc,argv,1,p);
 
@@ -84,7 +84,7 @@ int main(int argc, char **argv)
 
   /*
 
-     begin main program part
+    begin main program part
 
   */
 #ifdef __TIMESTAMP__
@@ -97,28 +97,28 @@ int main(int argc, char **argv)
 #endif
   /*
 
-     (3)
+    (3)
 
-     initialize all variables
+    initialize all variables
 
-     - choose the internal spherical harmonics convention
-     - assign constants
-     - assign phase boundaries, if any
-     - read in viscosity structure
-     - assign density anomalies
-     - read in plate velocities
+    - choose the internal spherical harmonics convention
+    - assign constants
+    - assign phase boundaries, if any
+    - read in viscosity structure
+    - assign density anomalies
+    - read in plate velocities
 
   */
   hc_init_main(model,SH_RICK,p);
   nsol = (model->nradp2) * 3;	/*
-				   number of solutions (r,pol,tor) * (nlayer+2)
+				  number of solutions (r,pol,tor) * (nlayer+2)
 
-				   total number of layers is nlayer +2,
+				  total number of layers is nlayer +2,
 
-				   because CMB and surface are added
-				   to intermediate layers which are
-				   determined by the spacing of the
-				   density model
+				  because CMB and surface are added
+				  to intermediate layers which are
+				  determined by the spacing of the
+				  density model
 
 				*/
   if(p->free_slip)		/* maximum degree is determined by the
@@ -128,16 +128,16 @@ int main(int argc, char **argv)
 				   plate velocities  */
     lmax = model->pvel.p[0].lmax;	/*  shouldn't be larger than that*/
   /*
-     make sure we have room for the plate velocities
+    make sure we have room for the plate velocities
   */
   sh_allocate_and_init(&pvel,2,lmax,model->sh_type,1,p->verbose,FALSE);
 
   /* init done */
   /*
-     SOLUTION PART
+    SOLUTION PART
   */
   /*
-     make room for the spectral solution on irregular grid
+    make room for the spectral solution on irregular grid
   */
   sh_allocate_and_init(&sol_spectral,nsol,lmax,model->sh_type,HC_VECTOR,
 		       p->verbose,FALSE);
@@ -157,7 +157,7 @@ int main(int argc, char **argv)
   case 4:
     /*
 
-       for layer case
+      for layer case
 
     */
     /* uniform "priors" */
@@ -201,7 +201,7 @@ int main(int argc, char **argv)
     dv_use /= 3;		/* refine */
     /*
 
-       three layer case
+      three layer case
 
     */
     vl[0][IVMIN]=  -p->vscan_em;
@@ -240,9 +240,9 @@ int main(int argc, char **argv)
     break;
   case 2:
     /*
-       two layer case
+      two layer case
 
-       vl[0] and vl[1] will be same as vl[2]
+      vl[0] and vl[1] will be same as vl[2]
 
     */
     dv_use /= 10;		/* finer */
@@ -299,8 +299,8 @@ int main(int argc, char **argv)
 
 
 /*
-   print out a four layer viscosity structure geoid correlation suite,
-   or additionally scan through the upper/lower mantle depths
+  print out a four layer viscosity structure geoid correlation suite,
+  or additionally scan through the upper/lower mantle depths
 */
 void visc_scan_out (v, geoid, sol_spectral, pvel, p, model, solved, vary_umlm)
      HC_PREC *v;

@@ -1,7 +1,7 @@
 #include "hc.h"
 /*
 
-   convert Bernhard's density files
+  convert Bernhard's density files
 
 */
 int main(int argc, char **argv)

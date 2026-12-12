@@ -156,6 +156,34 @@ compiles all programs. See the `Makefile` and `Makefile.include`
 for comments and what to modify. The GMT and netcdf libraries are
 only linked into the GMT based tools.
 
+### Single precision
+
+By default, the code is compiled in double precision. With
+`-DHC_PRECISION=8` added to `ADD_FLAGS`, e.g.
+
+```
+make all_no_gmt ADD_FLAGS="-DNO_GMT -DHC_PRECISION=8"
+```
+
+the main floating point type (`HC_PREC`, used for the input and
+output fields and the spherical harmonic expansions) is `float`. The
+propagators, the propagated solutions, the multiple shooting system,
+and the toroidal solution vectors use `HC_HIGH_PREC`, which is
+`double` for both precisions. `hc -h` reports the precision. In tests
+(12/2026, free slip geoid of the example model at lmax = 31), the
+single precision geoid agreed with the double precision one to between
+2e-7 and 3e-6 per degree, for both solvers, and the regression tests
+passed with a tolerance of 1e-4 (`make test_float`, which builds into
+`objects/float` and `bin/float`).
+
+The function prototypes for both precisions are generated with
+`cproto`: `src/hc_auto_proto_double.h` and `src/hc_auto_proto_float.h`
+(selected by `src/hc_auto_proto.h`), and for the GMT based tools
+`src/ggrd/hc_ggrd_auto_proto_double.h` and
+`src/ggrd/hc_ggrd_auto_proto_float.h`. `make proto` and `make
+ggrd_proto` generate them if they are missing, so remove them to
+regenerate the prototypes after changing the arguments of a function.
+
 What is described below is the `hc` Hager & O'Connell (1981) forward
 flow and geoid computation. Plate motions from the torque balance on
 rigid plates, following the Ricard & Vigny (1989) method, are computed
@@ -372,7 +400,12 @@ setting in practice). The cost is about one second for L = 255 with
 the reasons for the instability of the propagator approach in more
 detail. Earlier versions offered a long double ("quad precision")
 compile option; this was removed since it did not compile with the
-generated prototypes and only addressed part of the problem.
+generated prototypes and only addressed part of the problem. The
+single precision option (see [Single precision](#single-precision))
+keeps the propagation in double precision. Until 12/2026, the three
+propagated solutions were stored in the main type, which in single
+precision made the propagator solution useless above degree ~20,
+since the solutions are combined with cancellation of large terms.
 
 The toroidal solution (`src/hc_torsol.c`, plate velocity driven flow)
 is computed in double precision by propagation from the CMB without
@@ -391,6 +424,7 @@ The dynamic topography inversion (`hc_invert_dtopo`) is incomplete.
 |---|---|
 | `make test` | runs the regression tests in `test/` (using `example_data/`) for both the propagator matrix (`-solver 0`) and the multiple shooting (`-solver 1`) solver against reference output computed with the propagator solver at lmax = 31 (the kernel references with the multiple shooting solver), checks that the geoid and radial tractions reconstructed from the kernels (`-pk`) match the direct solution, checks the stability of the multiple shooting solver at lmax = 127, with and without plate velocities, checks `sh_syn` (scalar and vector, Gauss and regular grids) and the Legendre functions up to lmax = 1023 (`sh_legendre_test`), and tests the plate motion computation (`-plates`): the plate geometry with `hc_plates_test` (synthetic geometries, the NUVEL boundaries, the PB2002 closed outlines), the Euler vectors against a reference, the comparison with observed Euler vectors, and properties that hold exactly (null space of the interaction matrix, linearity, viscosity scaling, rotation, symmetry for two hemispherical plates, input invariance), an independent integration of the torques of forward solutions, and grid convergence, see [doc/plates.md](doc/plates.md#9-tests-and-accuracy) |
 | `make test_asan` | rebuilds with address/undefined behavior sanitizers and runs the tests with those binaries |
+| `make test_float` | builds the single precision version (`-DHC_PRECISION=8`) into `objects/float` and `bin/float` and runs the tests with a tolerance of 1e-4 against the double precision reference output |
 
 `test/propagator_stability.sh` is a diagnostic that measures the
 round off amplification of a solver with increasing lmax.
@@ -886,7 +920,11 @@ Other tools in this distribution:
   - code: sources grouped into `src/sh/`, `src/plates/`, and
     `src/ggrd/`; one statement per line, comments for all routines,
     long spherical harmonics routines split into helpers, consistent
-    (Emacs) indentation; plate codes are checked rather than truncated
+    (Emacs) indentation; mathematical constants defined once in
+    `hc.h`; plate codes are checked rather than truncated
+  - single precision option restored (`-DHC_PRECISION=8`, prototypes
+    for both precisions, `make test_float`), with the propagated
+    solutions of the propagator solver kept in double precision
   - many new tests (`make test`), README revised and corrected
 - 11/2026 (Claude/Anthropic with T. Becker): multiple shooting
   poloidal solver with banded LU routines (`src/hc_polsol_ms.c`,

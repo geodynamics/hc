@@ -11,7 +11,7 @@
 #define GGRD_MAX_IORDERP1 (GGRD_MAX_IORDER+1)
 
 #ifndef GGRD_CPREC			/*
-					   precision for most C functions
+					  precision for most C functions
 					*/
 #define GGRD_CPREC double
 #define GGRD_EPS 5e-15
@@ -35,20 +35,8 @@
 /* radius of CMB */
 #define GGRD_RCMB_ND 0.546225
 
-#ifdef M_PI
-#define GGRD_PI M_PI
-#else
-#define GGRD_PI 3.1415926535897932384626433832795
-#endif
-
-#ifndef GGRD_TWOPI
-#define GGRD_TWOPI 6.283185307179586476925286766559005768394
-#endif
-
-/* 180/pi */
-#ifndef GGRD_PIF
-#define GGRD_PIF 57.295779513082320876798154814105
-#endif
+/* mathematical constants (pi, ...) and angle conversions, see hc.h */
+#include "hc.h"
 
 #ifdef HC_RE_KM
 #define GGRD_RADIUS_E_KM HC_RE_KM
@@ -58,7 +46,7 @@
 
 /*
 
-   modes
+  modes
 
 */
 #define GGRD_NORMAL 0

@@ -1,5 +1,6 @@
 #
-# (the quad precision option, -DHC_PRECISION=32, was removed)
+# single precision: add -DHC_PRECISION=8 to ADD_FLAGS (the default
+# is double precision, see README.md)
 #
 ADD_FLAGS =  -DNO_GMT
 

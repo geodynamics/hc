@@ -2,7 +2,6 @@
 //
 //    routines that deal with velocity interpolation in time and space
 //
-//    $Id: ggrd_velinterpol.c,v 1.4 2006/01/22 01:11:34 becker Exp $
 //
 //    find the velocities (and their first derivatives, if icalc_der is set)
 //     with respect to r,theta,phi
@@ -132,20 +131,20 @@ int ggrd_find_vel_and_der(GGRD_CPREC *xloc,
   }
   /*
 
-     begin interpolation
+    begin interpolation
 
   */
 
   /*
-     check range
+    check range
   */
   if(xloc[HC_PHI]<0)
-    xloc[HC_PHI] += GGRD_TWOPI;
-  if(xloc[HC_PHI]>GGRD_TWOPI)
-    xloc[HC_PHI] -= GGRD_TWOPI;
+    xloc[HC_PHI] += HC_TWOPI;
+  if(xloc[HC_PHI]>HC_TWOPI)
+    xloc[HC_PHI] -= HC_TWOPI;
   if((xloc[HC_R]<0) || (xloc[HC_R]>1) || (xloc[HC_THETA]<0) ||
-     (xloc[HC_THETA] > GGRD_PI) || (xloc[HC_PHI] < 0) ||
-     (xloc[HC_PHI] > GGRD_TWOPI)){
+     (xloc[HC_THETA] > HC_PI) || (xloc[HC_PHI] < 0) ||
+     (xloc[HC_PHI] > HC_TWOPI)){
     fprintf(stderr,"ggrd_find_vel_and_der: coordinate x{%g, %g, %g} (lon: %g, lat: %g, z: %g) out of range\n",
 	    xloc[HC_R],xloc[HC_THETA],xloc[HC_PHI],
 	    PHI2LON(xloc[HC_PHI]),THETA2LAT(xloc[HC_THETA]),
@@ -277,7 +276,7 @@ int ggrd_find_vel_and_der(GGRD_CPREC *xloc,
 	    ggrd->v.vd.ixtracer[HC_THETA],ggrd->v.n[HC_THETA],
 	    ggrd->v.vd.ixtracer[HC_PHI],ggrd->v.n[HC_PHI]);
     for(i=0;i < 3;i++){
-      rnet = GGRD_TWOPI;
+      rnet = HC_TWOPI;
       fprintf(stderr,"ggrd_velinterpol: dim: %i:",i);
       for(j=0;j < ggrd->v.vd.istencil[i];j++){
 	fprintf(stderr,"%.5f (%3i) ",grid[i*(ggrd->v.vd.orderp1)+j],igrid[i][j]);
@@ -304,7 +303,7 @@ int ggrd_find_vel_and_der(GGRD_CPREC *xloc,
   //
 
   /*
-     first velocities
+    first velocities
   */
   dvr[0] = dvtheta[0] = dvphi[0] = 0.0;
   for(i=0;i < ggrd->v.vd.istencil[HC_R];i++){   // radial
@@ -389,7 +388,7 @@ void ggrd_get_velocities(GGRD_CPREC *vrloc,GGRD_CPREC *vthetaloc,
     /* transition between stages */
     ggrd->time_hist.vstage_transition = dtrange;
     /*
-       false by default, could change that
+      false by default, could change that
     */
     //ggrd->time_hist.interpol_time_lin = FALSE;
 

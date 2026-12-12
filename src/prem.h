@@ -1,8 +1,7 @@
 /*
 
-   header file for PREM utilities
+  header file for PREM utilities
 
-   $Id: prem.h,v 1.4 2006/04/18 01:08:39 twb Exp twb $
 
 
 */
@@ -34,7 +33,7 @@
 #endif
 
 /*
-   PREM model structure
+  PREM model structure
 */
 struct prem_model{
   double crho[PREM_N*PREM_NP];	/* density parameters */
@@ -61,16 +60,16 @@ struct prem_model{
   hc_boolean init;
 };
 /*
-   constants:
+  constants:
 
-   radius of earth in km
+  radius of earth in km
 
 */
 #define PREM_RE_KM 6371.0087714
 
 /*
 
-   functions
+  functions
 
 */
 int prem_find_layer_x(double, double, double *, int, int, double *);

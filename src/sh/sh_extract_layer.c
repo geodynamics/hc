@@ -2,8 +2,8 @@
 /*
 
 
-   extract part of a spherical harmonics file that has several layers,
-   such as the hc geoid.ab output for the case of all layers (hc -ag)
+  extract part of a spherical harmonics file that has several layers,
+  such as the hc geoid.ab output for the case of all layers (hc -ag)
 
 */
 
@@ -17,7 +17,7 @@ int main(int argc, char **argv)
     short_format_in = FALSE,
     short_format_output = FALSE;
   /*
-     deal with parameters
+    deal with parameters
   */
   hc_vecalloc(&zdepth,1,"");
   ilayer = 0;
@@ -51,7 +51,7 @@ int main(int argc, char **argv)
     break;
   }
   /*
-     read in spherical harmonics
+    read in spherical harmonics
   */
   in = hc_fopen(argv[1],"r","sh_extract_layer",argv[0]);
   /* start loop */
@@ -85,7 +85,7 @@ int main(int argc, char **argv)
 	fprintf(stderr,"%s: printing SH from %s at layer %i out of %i to stdout (depth: %g)\n",
 		argv[0],argv[1],i+1,nset,(double)zdepth[i]);
       /*
-	 output will remove the layer number information
+	output will remove the layer number information
       */
       sh_print_parameters_to_stream((exp+i),shps,ilayer,1,zdepth[i],
 				    stdout,short_format_output,FALSE,verbose);

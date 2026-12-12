@@ -93,7 +93,8 @@ GGRD_DEFINES = $(GGRD_INC_FLAGS)
 GGRD_LIB_FLAGS = -L$(GMT4HOME)/lib -L$(NETCDFHOME)/lib 
 GGRD_LIBS = $(ODIR)/libggrd.a $(ODIR)/libggrd.dfast.a $(ODIR)/libggrd.dbg.a
 GGRD_LIBS_LINKLINE = $(GGRD_LIB_FLAGS) -lggrd -lpsl -lgmt -lnetcdf
-GGRD_INCS = $(PREM_INCS)  ggrd_grdtrack_util.h ggrd_base.h ggrd_struc.h hc_ggrd_auto_proto.h
+GGRD_INCS = $(PREM_INCS)  ggrd_grdtrack_util.h ggrd_base.h ggrd_struc.h hc_ggrd_auto_proto.h \
+	hc_ggrd_auto_proto_double.h hc_ggrd_auto_proto_float.h
 
 #
 # other sources 
@@ -136,7 +137,7 @@ LIB_FLAGS = $(HEAL_LIB_FLAGS) $(RICK_LIB_FLAGS) -L$(ODIR)/
 INC_FLAGS =  $(HEAL_INC_FLAGS) $(ADD_FLAGS) $(RICK_INC_FLAGS)
 #
 # includes 
-INCS = hc_auto_proto.h $(HEAL_INCS) $(RICK_INCS) $(OINCS)
+INCS = hc_auto_proto.h hc_auto_proto_double.h hc_auto_proto_float.h $(HEAL_INCS) $(RICK_INCS) $(OINCS)
 #
 # defines
 DEFINES = $(RICK_DEFINES) $(HEAL_DEFINES) 
@@ -179,9 +180,10 @@ really_all: proto all debug_libs weird_tools $(BDIR)/hc.dbg \
 
 
 
-proto: hc_auto_proto.h
+# generates the prototype files if missing (remove them to regenerate)
+proto: hc_auto_proto_double.h hc_auto_proto_float.h
 
-ggrd_proto: hc_ggrd_auto_proto.h
+ggrd_proto: hc_ggrd_auto_proto_double.h hc_ggrd_auto_proto_float.h
 
 
 $(BDIR)/sh_test: $(LIBS) $(INCS) $(ODIR)/sh_test.o
@@ -310,14 +312,28 @@ $(BDIR)/hc_extract_spatial: $(LIBS) $(INCS) $(PREM_OBJS)  $(ODIR)/hc_extract_spa
 #
 # the paths of the sources in src/ and its subdirectories
 proto_paths = $(foreach f,$(1),$(firstword $(wildcard $(SDIR)/$(f) $(SDIR)/*/$(f))))
+# remove main() and the directories in the file name comments
+proto_filter = grep -v "void main(" | grep -v "int main(" | sed 's|^/\* .*/\([^/]*\) \*/$$|/* \1 */|'
+#
+# prototypes, generated with cproto for double (HC_PRECISION=16) and
+# float (HC_PRECISION=8) builds; hc_auto_proto.h and
+# ggrd/hc_ggrd_auto_proto.h select the version
+#
+hc_auto_proto_double.h:
+	cproto  $(INC_FLAGS) $(DEFINES) -DGENERATE_PROTO -UHC_PRECISION -DHC_PRECISION=16 -f 2 -p \
+		$(call proto_paths,$(C_SOURCES)) | $(proto_filter) > $(SDIR)/hc_auto_proto_double.h
 
-hc_auto_proto.h: 
-	cproto  $(INC_FLAGS) $(DEFINES) -DGENERATE_PROTO  -f 2 -p $(call proto_paths,$(C_SOURCES))  | \
-		grep -v "void main("  | grep -v "int main(" > $(SDIR)/hc_auto_proto.h
+hc_auto_proto_float.h:
+	cproto  $(INC_FLAGS) $(DEFINES) -DGENERATE_PROTO -UHC_PRECISION -DHC_PRECISION=8 -f 2 -p \
+		$(call proto_paths,$(C_SOURCES)) | $(proto_filter) > $(SDIR)/hc_auto_proto_float.h
 
-hc_ggrd_auto_proto.h: 
-	cproto  $(INC_FLAGS) $(GGRD_DEFINES) $(DEFINES) -DGENERATE_PROTO  -f 2 -p $(call proto_paths,$(GGRD_SRCS))  | \
-		grep -v "void main(" | grep -v "int main("   > $(SDIR)/ggrd/hc_ggrd_auto_proto.h
+hc_ggrd_auto_proto_double.h:
+	cproto  $(INC_FLAGS) $(GGRD_DEFINES) $(DEFINES) -DGENERATE_PROTO -UHC_PRECISION -DHC_PRECISION=16 -f 2 -p \
+		$(call proto_paths,$(GGRD_SRCS)) | $(proto_filter) > $(SDIR)/ggrd/hc_ggrd_auto_proto_double.h
+
+hc_ggrd_auto_proto_float.h:
+	cproto  $(INC_FLAGS) $(GGRD_DEFINES) $(DEFINES) -DGENERATE_PROTO -UHC_PRECISION -DHC_PRECISION=8 -f 2 -p \
+		$(call proto_paths,$(GGRD_SRCS)) | $(proto_filter) > $(SDIR)/ggrd/hc_ggrd_auto_proto_float.h
 
 
 $(ODIR):
@@ -330,15 +346,23 @@ clean:
 	rm -f $(ODIR)/*.o  $(ODIR)/*.a $(BDIR)/*
 
 test: all_no_gmt
-	cd test; ./run_test.sh ../bin compare 1e-6 "-solver 0"
-	cd test; ./run_test.sh ../bin compare 1e-6 "-solver 1"
+	cd test; ./run_test.sh $(abspath $(BDIR)) compare 1e-6 "-solver 0"
+	cd test; ./run_test.sh $(abspath $(BDIR)) compare 1e-6 "-solver 1"
+
+# single precision build (in objects/float, bin/float) and its tests,
+# against the double precision reference with a tolerance of 1e-4
+test_float:
+	$(MAKE) ARCH=float ADD_FLAGS="$(ADD_FLAGS) -DHC_PRECISION=8" all_no_gmt
+	cd test; ./run_test.sh $(abspath $(prefix)bin/float) compare 1e-4 "-solver 0"
+	cd test; ./run_test.sh $(abspath $(prefix)bin/float) compare 1e-4 "-solver 1"
 
 test_asan: all_no_gmt
 	cd test; ./run_asan.sh
 
 
 super_clean:
-	rm -f $(SDIR)/hc_auto_proto.h $(SDIR)/ggrd/hc_ggrd_auto_proto.h $(ODIR)/*.o  $(ODIR)/*.a $(BDIR)/*
+	rm -f $(SDIR)/hc_auto_proto_double.h $(SDIR)/hc_auto_proto_float.h \
+		$(SDIR)/ggrd/hc_ggrd_auto_proto_double.h $(SDIR)/ggrd/hc_ggrd_auto_proto_float.h $(ODIR)/*.o  $(ODIR)/*.a $(BDIR)/*
 #
 # library
 #

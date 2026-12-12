@@ -1,11 +1,10 @@
 /*
 
 
-   routines to deal with PREM earth model by Dziewonski & Anderson (1981)
+  routines to deal with PREM earth model by Dziewonski & Anderson (1981)
 
-   $Id: prem_util.c,v 1.1 2005/10/19 22:52:57 becker Exp $
 
-   twb@ig.utexas.edu
+  thwbecker@post.harvard.edu
 
 
 
@@ -15,14 +14,14 @@
 #include <stdlib.h>
 /*
 
-   given a radius in ruinits and n layers at radii, find the layer index
-   ilayer (0...n-1) and assigns x[0...3], where
+  given a radius in ruinits and n layers at radii, find the layer index
+  ilayer (0...n-1) and assigns x[0...3], where
 
-   output:
+  output:
 
-   x[0] = 1, x[1] = r/r_unit (nondim radius), x[2]=x[1]^2, x[3]=x[1]^3
+  x[0] = 1, x[1] = r/r_unit (nondim radius), x[2]=x[1]^2, x[3]=x[1]^3
 
-   pass r and rb in the same units, and r_unit as r0 if units are [m], else as 1
+  pass r and rb in the same units, and r_unit as r0 if units are [m], else as 1
 
 */
 int prem_find_layer_x(double r, double r_unit,double *rb,
@@ -48,16 +47,16 @@ int prem_find_layer_x(double r, double r_unit,double *rb,
 
 /*
 
-   compute the polynomial expansion of x at y[0,...np-1] and scale by
-   fac. y[0] = 1, y[1]=r', y[2]=r'^2
+  compute the polynomial expansion of x at y[0,...np-1] and scale by
+  fac. y[0] = 1, y[1]=r', y[2]=r'^2
 
-   val =
+  val =
 
-   fac * (par[0]*y[0] + par[1]*y[1] + par[2]*y[2] + .. par[np-1]*y[np-1])
+  fac * (par[0]*y[0] + par[1]*y[1] + par[2]*y[2] + .. par[np-1]*y[np-1])
 
-   =
+  =
 
-   fac * (par[0]*1+ par[1]*r  + par[2]*r^2  + .. par[np-1]*r^(np-1))
+  fac * (par[0]*1+ par[1]*r  + par[2]*r^2  + .. par[np-1]*r^(np-1))
 
 */
 double prem_compute_pval(double *y, double *par, int np,
@@ -122,9 +121,9 @@ double prem_vs_voigt(double vsh, double vsv, double vph, double vpv,
 
 /*
 
-   compute density and drho/dr ([kg/m^3] and [kg/m^4], resp.)
+  compute density and drho/dr ([kg/m^3] and [kg/m^4], resp.)
 
-   rnd is the non-dimensionalized radius
+  rnd is the non-dimensionalized radius
 
 */
 void prem_get_rhodrho(double *rho, double *drhodr,
@@ -149,7 +148,7 @@ void prem_get_rhodrho(double *rho, double *drhodr,
   free(x);
 }
 /*
-   get density in SI units [kg/m^3] at non-dim radius rnd
+  get density in SI units [kg/m^3] at non-dim radius rnd
 */
 void prem_get_rho(double *rho,double rnd,
 		  struct prem_model *prem)
@@ -216,13 +215,13 @@ void prem_get_values(double *rho, double *vs,  double *vsv, double *vsh,
 
 /*
 
-   read in a PREM type model of Earth structure for velocities and densities
+  read in a PREM type model of Earth structure for velocities and densities
 
-   for format, see example below and comments. n= number of layers,
-   most parameters p1, p2 ... have three coefficients, the last two
-   (q factors) only one
+  for format, see example below and comments. n= number of layers,
+  most parameters p1, p2 ... have three coefficients, the last two
+  (q factors) only one
 
-   returns error code
+  returns error code
 
 */
 
@@ -255,7 +254,7 @@ int prem_read_model(char *filename,struct prem_model *prem,
   }
   rcnt += fscanf(in,PREM_F_STRING,&prem->r0); // read top level
   /*
-     upper layer boundary radii in [m]
+    upper layer boundary radii in [m]
   */
   rcnt += prem_read_para_set(prem->rb,prem->n,1,in);
   for(i=0;i < prem->n;i++)	/* non dim version */
@@ -268,8 +267,8 @@ int prem_read_model(char *filename,struct prem_model *prem,
      layer  */
   /*
 
-     we expect the velocities to be in km/s and the densities in
-     g/cm^3
+    we expect the velocities to be in km/s and the densities in
+    g/cm^3
 
   */
   rcnt += prem_read_para_set(prem->crho,prem->n,prem->np,in);
@@ -290,7 +289,7 @@ int prem_read_model(char *filename,struct prem_model *prem,
     exit(-1);
   }
   /*
-     Q factors only are constant, only one parameter
+    Q factors only are constant, only one parameter
   */
   for(i=0;i< prem->n;i++){// Q_mu
     rcnt += fscanf(in,PREM_F_STRING,&prem->cqmu[i]);
@@ -315,7 +314,7 @@ int prem_read_model(char *filename,struct prem_model *prem,
   return 0;
 }
 /*
-   read in a set of np parameters for n layers
+  read in a set of np parameters for n layers
 */
 int prem_read_para_set(double *par, int n, int np,FILE *in)
 {
@@ -328,12 +327,12 @@ int prem_read_para_set(double *par, int n, int np,FILE *in)
 }
 /*
 
-   the following comment block holds the prem.dat file, for clarification
+  the following comment block holds the prem.dat file, for clarification
 
-   note that radii are given in [m]
+  note that radii are given in [m]
 
-   this is the transversely isotropic version of PREM with the ocean
-   layer
+  this is the transversely isotropic version of PREM with the ocean
+  layer
 
 */
 /*

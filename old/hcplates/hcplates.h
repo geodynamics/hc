@@ -14,7 +14,7 @@
 /* 
    
    header file for Lithgow-Bertelloni's & Richards Plates extensions to Hager & O'Connell experimental code
-   O'Neill (coneill@els.qm.edu.au) & Becker (twb@usc.edu).
+   O'Neill (coneill@els.qm.edu.au) & Becker (thwbecker@post.harvard.edu).
   
 */
 /*void hc_init_params(struct hc_plates_params *);*/

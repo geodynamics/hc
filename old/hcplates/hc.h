@@ -3,9 +3,8 @@
  
    header file for Hager & O'Connell experimental code
 
-   Thorsten (twb@usc.edu)
+   Thorsten (thwbecker@post.harvard.edu)
 
-   $Id: hc.h,v 1.12 2006/05/01 17:46:18 becker Exp becker $
 
 */
 #include <stdio.h>

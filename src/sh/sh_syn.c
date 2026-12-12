@@ -6,12 +6,11 @@
 
 /*
 
-   read in spherical harmonics coefficients (stdin) and expand to spatial basis (stdout)
+  read in spherical harmonics coefficients (stdin) and expand to spatial basis (stdout)
 
-   Thorsten Becker (twb@ig.utexas.edu)
+  Thorsten Becker (thwbecker@post.harvard.edu)
 
 
-   $Id: sh_syn.c,v 1.6 2006/01/22 01:11:34 becker Exp $
 
 */
 
@@ -19,7 +18,7 @@ int main(int argc, char **argv)
 {
   int type,lmax,shps,ilayer,nset,ivec,i,j,npoints,nphi,ntheta;
   /*
-     switches
+    switches
   */
   hc_boolean verbose = TRUE, short_format = FALSE ,
     short_format_ivec = FALSE ,binary = FALSE;
@@ -105,7 +104,7 @@ int main(int argc, char **argv)
     sh_read_coefficients_from_stream(exp,shps,-1,stdin,binary,fac,verbose);
     if(regular_basis == 1){
       /*
-	 regular basis output on regular grid
+	regular basis output on regular grid
       */
       if(verbose)
 	fprintf(stderr,"sh_syn: using regular spaced grid with -R%g/%g/%g/%g -I%g/%g spacing\n",

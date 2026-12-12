@@ -2,10 +2,9 @@
 /*
 
 
-   extract part of a spherical harmonics solution of a HC run
+  extract part of a spherical harmonics solution of a HC run
 
 
-   $Id: hc_extract_sh_layer.c,v 1.9 2006/01/22 01:11:34 becker Exp becker $
 
 
 */
@@ -22,7 +21,7 @@ int main(int argc, char **argv)
 
   hc_struc_init(&model);
   /*
-     deal with parameters
+    deal with parameters
   */
   ilayer = 0;
   mode = 1;
@@ -64,14 +63,14 @@ int main(int argc, char **argv)
   if(mode == 4)
     ilayer = -2;
   /*
-     read in solution
+    read in solution
   */
   in = hc_fopen(argv[1],"r","hc_extract_sh_layer",argv[0]);
   shps_read = hc_read_sh_solution(model,&sol,in,binary,verbose);
   fclose(in);
   nsol = model->nradp2 * shps_read;
   /*
-     deal with selection
+    deal with selection
   */
   loop = 0;
   if(ilayer == -1)
@@ -95,7 +94,7 @@ int main(int argc, char **argv)
     i2 = i1;
   }
   /*
-     detect number of expansions
+    detect number of expansions
   */
   if((mode == 1)||(mode == 5)||(mode == 6))
     shps = 1;
@@ -112,7 +111,7 @@ int main(int argc, char **argv)
   }
   for(ilayer=i1;ilayer <= i2;ilayer++){
     /*
-       output
+      output
     */
     if(mode != 4){
       /* SH header */

@@ -21,7 +21,7 @@ int main(int argc, char **argv)
     break;
   case 2:
     /*
-       initialize velocity structure
+      initialize velocity structure
     */
     ggrd = (struct ggrd_master *)calloc(1,sizeof(struct ggrd_master));
     ggrd_init_master(ggrd);
@@ -29,7 +29,7 @@ int main(int argc, char **argv)
     ggrd->age_control = TRUE;		/* expect seafloor age files */
     ggrd->age_bandlim = 900;
     /*
-       read in velocities
+      read in velocities
     */
     if(ggrd_read_vel_grids(ggrd,1.0,FALSE,TRUE,
 			   "/home/walter/becker/data/plates/past/clb/hall/",FALSE)){
@@ -54,7 +54,7 @@ int main(int argc, char **argv)
 	xloc[HC_THETA] = LAT2THETA(lat);
 	xloc[HC_PHI] = LON2PHI(lon);
 	/*
-	   interpolate
+	  interpolate
 	*/
 	if(ggrd_find_vel_and_der(xloc,time,dtrange,ggrd,
 				 order,calc_derivatives,

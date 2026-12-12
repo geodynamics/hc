@@ -1,6 +1,6 @@
 /*
 
-   header files for spherepack routines
+  header files for spherepack routines
 
 */
 #define SH_SPHPK_PREC float

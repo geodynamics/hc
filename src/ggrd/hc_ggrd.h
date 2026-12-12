@@ -12,7 +12,7 @@
 #define irint(x) ((int)rint(x))
 
 /*
-   dealing with velocity grids
+  dealing with velocity grids
 
 */
 #include "ggrd_grdtrack_util.h"

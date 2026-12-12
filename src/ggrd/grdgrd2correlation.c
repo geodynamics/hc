@@ -1,19 +1,19 @@
 /*
 
 
-   read in two grid files and compute the correlation of points within a
-   certain radius around each location
+  read in two grid files and compute the correlation of points within a
+  certain radius around each location
 
-   this assumes spherical grids by default, but see switch
+  this assumes spherical grids by default, but see switch
 
-   grdgrd2correlation: usage:
-   grdgrd2correlation file1.grd file2.grd [radius, 500 km] [remove_lin, 0] [only_print_stat, 1] [is_global, 1] [lin_reg_mode, 2]
+  grdgrd2correlation: usage:
+  grdgrd2correlation file1.grd file2.grd [radius, 500 km] [remove_lin, 0] [only_print_stat, 1] [is_global, 1] [lin_reg_mode, 2]
 
-   grdgrd2correlation: output:
-   lon lat correlation slope number_of_points diff_from_global
+  grdgrd2correlation: output:
+  lon lat correlation slope number_of_points diff_from_global
 
 
-   for regional grids, this assumes 0...360 convention
+  for regional grids, this assumes 0...360 convention
 
 
 */
@@ -105,8 +105,8 @@ int main(int argc, char **argv)
   fprintf(stderr,"%s: read data ok\n",argv[0]);
   /*
 
-     compute total correlation and best-fit slopes from roughly even
-     area sampling - output in on different dampling
+    compute total correlation and best-fit slopes from roughly even
+    area sampling - output in on different dampling
 
   */
   if(is_global){
@@ -127,9 +127,9 @@ int main(int argc, char **argv)
 
 
   dxmin = 1e20;dxmax = -1e20;
-  fprintf(stderr,"%s: sampling %g-%g-%g %g-%g-%g\n",argv[0],xmin,dy/cos(((ymin+ymax)/2)/GGRD_PIF),xmax,ymin,dy,ymax);
+  fprintf(stderr,"%s: sampling %g-%g-%g %g-%g-%g\n",argv[0],xmin,dy/cos(((ymin+ymax)/2)/ONEEIGHTYOVERPI),xmax,ymin,dy,ymax);
   for(n=nnan=0,y1 = ymax+1e-7,y = ymin;y <= y1;y += dy){
-    dx = dy/cos(y/GGRD_PIF);	/* adjust for sphericity */
+    dx = dy/cos(y/ONEEIGHTYOVERPI);	/* adjust for sphericity */
     if(dx < dxmin)
       dxmin = dx;
     if(dx > dxmax)
@@ -159,7 +159,7 @@ int main(int argc, char **argv)
 
   /*
 
-     compute global values
+    compute global values
 
   */
   calc_mean(data,n,mean);
@@ -195,7 +195,7 @@ int main(int argc, char **argv)
   }
   /*
 
-     regional correlation
+    regional correlation
 
   */
   if(remove){
@@ -227,17 +227,17 @@ int main(int argc, char **argv)
       data=(struct nr_dp *)realloc(data,sizeof(struct nr_dp));
       /* set up a circular sampling region around x,y */
       for(r=dr;r <= rad_km+1e-7;r += dr){
-	dphi = dr / r * GGRD_TWOPI/dri;
-	nphi = (int)(GGRD_TWOPI/dphi);
-	dphi = GGRD_TWOPI/(HC_PREC)nphi;
-	for(phi = 0;phi < GGRD_TWOPI;phi+=dphi){
+	dphi = dr / r * HC_TWOPI/dri;
+	nphi = (int)(HC_TWOPI/dphi);
+	dphi = HC_TWOPI/(HC_PREC)nphi;
+	for(phi = 0;phi < HC_TWOPI;phi+=dphi){
 	  /*
-	     compute new location
+	    compute new location
 	  */
 	  calc_azi_r_lonlat(x,y,r,phi,&xloc,&yloc);
 
 	  /*
-	     assign to data array
+	    assign to data array
 	  */
 	  ret1=ggrd_grdtrack_interpolate_xy(xloc,yloc,g1,&tmpx,FALSE);
 	  ret2=ggrd_grdtrack_interpolate_xy(xloc,yloc,g2,&tmpy,FALSE);
@@ -288,15 +288,15 @@ int main(int argc, char **argv)
 	calc_mean(data,n,mean);
 	calc_std(data,n,std,mean);
 	/*
-	   central values
+	  central values
 	*/
 	calc_azi_r_lonlat(x,y,0,phi,&xloc,&yloc);
 	ret1=ggrd_grdtrack_interpolate_xy(xloc,yloc,g1,(cloc),  FALSE);
 	ret2=ggrd_grdtrack_interpolate_xy(xloc,yloc,g2,(cloc+1),FALSE);
 	/*
-	   output is
+	  output is
 
-	   lon lat correlation slope number_of_points diff_from_global mean_ratio
+	  lon lat correlation slope number_of_points diff_from_global mean_ratio
 
 	*/
 	//fprintf(stderr,"%g %g %g %g\n",aglobal, cloc[0],bglobal,cloc[1]);
@@ -423,27 +423,27 @@ void calc_std(struct nr_dp *data, int n, HC_PREC *std, HC_PREC *mean)
 }
 /*
 
-   given lon (x) and lat (y) in degrees, r in km and phi in radians,
-   compute the location (lon/lat, deg) of a point with azimuth phi and
-   distance r
+  given lon (x) and lat (y) in degrees, r in km and phi in radians,
+  compute the location (lon/lat, deg) of a point with azimuth phi and
+  distance r
 
 */
 void calc_azi_r_lonlat(HC_PREC x,HC_PREC y,HC_PREC r,HC_PREC phi,
 		       HC_PREC *xloc,HC_PREC *yloc)
 {
   HC_PREC dlon,lon1,lat1,lat,lon,d;
-  lon1 = x / GGRD_PIF;		/* lon in rad */
-  lat1 = y / GGRD_PIF;		/* lat in rad */
+  lon1 = x / ONEEIGHTYOVERPI;		/* lon in rad */
+  lat1 = y / ONEEIGHTYOVERPI;		/* lat in rad */
   d = (r/6371) ;	/* distance in rad */
 
   lat = asin(sin(lat1) * cos(d) + cos(lat1)*sin(d)*cos(phi));
   dlon=atan2(sin(phi)*sin(d)*cos(lat1),cos(d)-sin(lat1)*sin(lat));
-  lon = mod( lon1 - dlon +GGRD_PI,GGRD_TWOPI) - GGRD_PI;
+  lon = mod( lon1 - dlon +HC_PI,HC_TWOPI) - HC_PI;
 
-  *xloc = lon * GGRD_PIF;
+  *xloc = lon * ONEEIGHTYOVERPI;
   if(*xloc < 0)
     *xloc += 360;
-  *yloc = lat * GGRD_PIF;
+  *yloc = lat * ONEEIGHTYOVERPI;
 
 }
 HC_PREC mod(HC_PREC y, HC_PREC x)

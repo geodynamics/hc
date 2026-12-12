@@ -1,9 +1,8 @@
 /*
 
 
-   output routines of Hager & O'Connell code
+  output routines of Hager & O'Connell code
 
-   $Id: hc_output.c,v 1.11 2006/01/22 01:11:34 becker Exp becker $
 
 
 */
@@ -11,7 +10,7 @@
 /*
 
 
-   print the spherical harmonics version of a solution set
+  print the spherical harmonics version of a solution set
 
 
 */
@@ -26,25 +25,25 @@ void hc_print_spectral_solution(struct hcs *hc,struct sh_lms *sol,
   if(!hc->spectral_solution_computed)
     HC_ERROR("hc_print_spectral_solution","spectral solution not computed");
   /*
-     number of solution sets of ntype solutions
+    number of solution sets of ntype solutions
   */
   for(i=os=0;i < hc->nradp2;i++,os += ntype){
     /*
 
-       scale to cm/yr, or MPa  for stress solutions
+      scale to cm/yr, or MPa  for stress solutions
 
     */
     hc_compute_solution_scaling_factors(hc,sol_mode,
 					hc->r[i],hc->dvisc[i],fac);
     /*
-       write parameters, convert radius to depth in [km]
+      write parameters, convert radius to depth in [km]
     */
     sh_print_parameters_to_stream((sol+os),ntype,i,hc->nradp2,
 				  HC_Z_DEPTH(hc->r[i]),
 				  out,FALSE,binary,verbose);
     /*
 
-       write the set of coefficients in D&T convention
+      write the set of coefficients in D&T convention
 
     */
     sh_print_coefficients_to_stream((sol+os),ntype,out,fac,
@@ -89,7 +88,7 @@ void hc_print_spectral_solution(struct hcs *hc,struct sh_lms *sol,
 
 /*
 
-   print a single scalar field to file
+  print a single scalar field to file
 
 */
 
@@ -109,14 +108,14 @@ void hc_print_sh_scalar_field (sh, out, short_format, binary, verbose)
 
 /*
 
-   print the spatial solution in
+  print the spatial solution in
 
-   lon lat vr vt vp
+  lon lat vr vt vp
 
-   format to nrad+2 files named filename.i.pre, where i is 0...nrad+1,
-   and pre is dat or bin, depending on ASCII or binary output.
+  format to nrad+2 files named filename.i.pre, where i is 0...nrad+1,
+  and pre is dat or bin, depending on ASCII or binary output.
 
-   will also write the corresponding depth layers to dfilename
+  will also write the corresponding depth layers to dfilename
 
 */
 void
@@ -146,7 +145,7 @@ hc_print_spatial_solution (hc, sol, sol_x, name, dfilename, sol_mode, binary, ve
   if(!np)
     HC_ERROR("hc_print_spatial_solution","npoints is zero");
   /*
-     compute the lateral coordinates
+    compute the lateral coordinates
   */
   sh_compute_spatial_basis(sol, file_dummy, FALSE,flt_dummy, &xy,
 			   1,verbose);
@@ -159,8 +158,8 @@ hc_print_spatial_solution (hc, sol, sol_x, name, dfilename, sol_mode, binary, ve
   for(i=0;i < hc->nradp2;i++){
     /*
 
-       compute the scaling factors, those do depend on radius
-       in the case of the stresses, so leave inside loop!
+      compute the scaling factors, those do depend on radius
+      in the case of the stresses, so leave inside loop!
 
     */
     hc_compute_solution_scaling_factors(hc,sol_mode,hc->r[i],
@@ -172,12 +171,12 @@ hc_print_spatial_solution (hc, sol, sol_x, name, dfilename, sol_mode, binary, ve
       os[k] = i * np3 + k*np;
     /*
 
-       format:
+      format:
 
 
-       lon lat vr vt vp   OR
+      lon lat vr vt vp   OR
 
-       lon lat srr srt srp
+      lon lat srr srt srp
 
 
     */
@@ -230,7 +229,7 @@ hc_print_spatial_solution (hc, sol, sol_x, name, dfilename, sol_mode, binary, ve
 
 /*
 
-   print the depth layers solution
+  print the depth layers solution
 
 */
 void hc_print_depth_layers (hc, out, verbose)
@@ -247,7 +246,7 @@ void hc_print_depth_layers (hc, out, verbose)
 
 /*
 
-   print a [3][3] matrix
+  print a [3][3] matrix
 
 */
 void hc_print_3x3 (a, out)
@@ -263,7 +262,7 @@ void hc_print_3x3 (a, out)
 }
 /*
 
-   print a [6][4] solution matrix
+  print a [6][4] solution matrix
 
 */
 void
@@ -337,8 +336,8 @@ hc_print_vector_row (a, n, out)
 }
 
 /*
-   compute the r, theta, phi fac[3] scaling factors for the solution
-   output
+  compute the r, theta, phi fac[3] scaling factors for the solution
+  output
 */
 void
 hc_compute_solution_scaling_factors (hc, sol_mode, radius, viscosity, fac)
@@ -368,7 +367,7 @@ hc_compute_solution_scaling_factors (hc, sol_mode, radius, viscosity, fac)
 }
 /*
 
-   output of poloidal solution up to l_max
+  output of poloidal solution up to l_max
 
 */
 void
@@ -384,7 +383,7 @@ hc_print_poloidal_solution (pol_sol, hc, l_max, filename, convert_to_dt, verbose
   FILE *out;
   HC_PREC value[2];
   /*
-     output of poloidal solution vectors
+    output of poloidal solution vectors
   */
   if(verbose)
     fprintf(stderr,"hc_print_poloidal_solution: printing poloidal solution vector %s to %s\n",
@@ -416,11 +415,11 @@ hc_print_poloidal_solution (pol_sol, hc, l_max, filename, convert_to_dt, verbose
 }
 
 /*
-   print toroidal solution vector (kernel), not expansion
+  print toroidal solution vector (kernel), not expansion
 */
 void
 hc_print_toroidal_solution (tvec, lmax, hc, l_max_out, filename, verbose)
-     HC_PREC *tvec;
+     HC_HIGH_PREC *tvec;
      int lmax;
      struct hcs *hc;
      int l_max_out;
@@ -434,7 +433,7 @@ hc_print_toroidal_solution (tvec, lmax, hc, l_max_out, filename, verbose)
   lmaxp1 = lmax + 1;		/* max expansion */
   os2 = lmaxp1 * nl;
   /*
-     kernel output
+    kernel output
   */
   if(verbose)
     fprintf(stderr,"hc_print_toiroidal_solution: writing toroidal solutions 1 and 2 as f(l,r) to %s\n",
@@ -451,8 +450,8 @@ hc_print_toroidal_solution (tvec, lmax, hc, l_max_out, filename, verbose)
 }
 /*
 
-   print a simple VTK file given already expanded input
-   (called from hc_print_spatial)
+  print a simple VTK file given already expanded input
+  (called from hc_print_spatial)
 
 
 */
@@ -493,7 +492,7 @@ void hc_print_vtk (out, xloc, xvec, npoints_orig, nlay, binary, shps_d, xscalar,
     fprintf(out,"ASCII\n");
   fprintf(out,"DATASET UNSTRUCTURED_GRID\n");
   /*
-     nodes locations
+    nodes locations
   */
   fprintf(out,"POINTS %i float\n",npoints * nlay);
   for(ilay=0;ilay < nlay;ilay++){ /* bottom up */
@@ -506,7 +505,7 @@ void hc_print_vtk (out, xloc, xvec, npoints_orig, nlay, binary, shps_d, xscalar,
 		(double)xloc[poff],(double)xloc[poff+1],(double)xloc[poff+2]);
     }
     /*
-       south and north poles, add two, to go to npoints per layer
+      south and north poles, add two, to go to npoints per layer
     */
     poff = ilay * ndata;
     r = sqrt(xloc[poff]*xloc[poff] +
@@ -538,14 +537,14 @@ void hc_print_vtk (out, xloc, xvec, npoints_orig, nlay, binary, shps_d, xscalar,
   nele_lay_pole =  2 * nele_x;
   nele_lay = nele_lay_reg + nele_lay_pole; /* total per layer */
   /*
-     element connectivity
+    element connectivity
   */
   fprintf(out,"CELLS %i %i\n",nlay_m1 * nele_lay,
 	  nlay_m1 * (nele_lay_reg * (1+nele_brick)
 		     + nele_x * 2 * (1+nele_tri)));
   for(ilay = 0; ilay < nlay_m1; ilay++){
     /*
-       loop bottom up, until one layer below top
+      loop bottom up, until one layer below top
     */
     npe = nele_brick;		/* real nodes per element */
     npe1 = npe+1;
@@ -577,7 +576,7 @@ void hc_print_vtk (out, xloc, xvec, npoints_orig, nlay, binary, shps_d, xscalar,
       }
     }
     /*
-       south and north polar rows
+      south and north polar rows
     */
     npe = nele_tri;
     npe1 = npe+1;
@@ -619,7 +618,7 @@ void hc_print_vtk (out, xloc, xvec, npoints_orig, nlay, binary, shps_d, xscalar,
     }
   }
   /*
-     print cell types
+    print cell types
   */
   fprintf(out,"CELL_TYPES %i\n",nlay_m1 * nele_lay);
   for(ilay = 0; ilay < nlay_m1; ilay++){
@@ -715,8 +714,8 @@ void hc_print_vtk (out, xloc, xvec, npoints_orig, nlay, binary, shps_d, xscalar,
 
 }
 /*
-   print big endian binary to file, no matter what hardware
-   in HC_BIN_PREC precision
+  print big endian binary to file, no matter what hardware
+  in HC_BIN_PREC precision
 */
 int
 hc_print_be_float (x, n, out, little_endian)
@@ -804,7 +803,7 @@ hc_print_be_int (x, n, out, little_endian)
   }
 }
 /*
-   check if we're on a little endian machine
+  check if we're on a little endian machine
 */
 hc_boolean
 hc_is_little_endian ()
@@ -815,7 +814,7 @@ hc_is_little_endian ()
 
 /*
 
-   flip endianness of x
+  flip endianness of x
 
 */
 void hc_flip_byte_order(void *x, size_t len)
@@ -832,8 +831,8 @@ void hc_flip_byte_order(void *x, size_t len)
 }
 /*
 
-   actually flip the big endianness this should not be called with
-   (i,i,size i)
+  actually flip the big endianness this should not be called with
+  (i,i,size i)
 
 */
 void hc_flipit(void *d, void *s, size_t len)
