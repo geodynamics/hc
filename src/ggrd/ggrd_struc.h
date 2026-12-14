@@ -7,9 +7,11 @@
 #ifndef __GGRD_STRUC_INIT__
 
 
+#ifndef USE_GMT6
 #ifndef __GMT_INCLUDED__
 #include "gmt.h"
 #define __GMT_INCLUDED__
+#endif
 #endif
 
 
@@ -64,8 +66,20 @@ struct ggrd_gt{
   /*
     grd info
   */
+#ifdef USE_GMT6
+  /*
+     GMT 6: one GMT API session per structure, and one grid per
+     layer. The GMT types are only used in ggrd_grdtrack_util.c, they
+     are kept as void pointers here so that codes that include this
+     header do not need the GMT 6 developer headers. The grid data of
+     layer i point to f + i*mm, see below.
+  */
+  void *gmt_api;		/* struct GMTAPI_CTRL * */
+  void **gmt_grid;		/* struct GMT_GRID *[nz] */
+#else
   struct GRD_HEADER *grd;
   struct GMT_EDGEINFO *edgeinfo;
+#endif
   /*
     data
   */
@@ -83,10 +97,12 @@ struct ggrd_gt{
 
   double west,east,south,north;
 
+#ifndef USE_GMT6
 #ifndef USE_GMT3
   struct GMT_BCR loc_bcr[1];
 #else
   struct BCR loc_bcr[1];
+#endif
 #endif
 };
 

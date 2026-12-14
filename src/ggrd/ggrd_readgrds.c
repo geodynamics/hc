@@ -1,5 +1,8 @@
 #include "hc.h"
 #ifndef NO_GMT
+#if defined(USE_GMT6) && !defined(GENERATE_PROTO)
+#include "gmt.h"		/* GMT 6 public API */
+#endif
 #include "hc_ggrd.h"
 /*
 
@@ -94,10 +97,23 @@ int ggrd_read_vel_grids(struct ggrd_master *ggrd, /* ggrd master structure
 {
   FILE *in,*out;
   int i,j,k,l,level,os,os1,ivt,*index,rcheck;
+#ifdef USE_GMT6
+  /* the grid parameters used below, with the names of the GMT 4
+     header structure */
+  struct ggrd_grd_header{
+    double x_min,x_max,y_min,y_max,x_inc,y_inc;
+    int nx,ny,node_offset;
+  } header[1];
+  static void *gmt_api = NULL;	/* GMT session, created once */
+  struct GMT_GRID *G = NULL;
+  unsigned int row,col;
+  size_t ij;
+#else
   //int dummy[4]={0,0,0,0};	/* GMT  < 4.5.1 */
   GMT_LONG dummy[4]={0,0,0,0};	/* GMT >= 4.5.1 */
   /* gmt  */
   struct GRD_HEADER header[1];
+#endif
   hc_boolean
     init = FALSE,
     wraparound = FALSE,
@@ -110,11 +126,23 @@ int ggrd_read_vel_grids(struct ggrd_master *ggrd, /* ggrd master structure
   GGRD_CPREC minphi,mintheta,omaxphi,maxtheta,std[4],rms[4],
     mean[4],ddummy,*weights,theta,tmp=0.0;
 
+#ifdef USE_GMT6
+  if(!gmt_api){
+    /* no padding, so that the data are stored row by row, north to
+       south, as by GMT_read_grd in GMT 4 */
+    gmt_api = GMT_Create_Session("ggrd",0,GMT_SESSION_NOEXIT|GMT_SESSION_NOHISTORY,NULL);
+    if(!gmt_api){
+      fprintf(stderr,"ggrd_read_vel_grids: error: could not create GMT session\n");
+      return(-2);
+    }
+  }
+#else
   GMT_io_init ();/* Init the table i/o structure */
   GMT_grdio_init();
   GMT_program = "g";
   GMT_make_fnan (GMT_f_NaN);
   GMT_make_dnan (GMT_d_NaN);
+#endif
 
   in = out = NULL;
   fgrd = NULL;dgrd = NULL;
@@ -243,10 +271,28 @@ int ggrd_read_vel_grids(struct ggrd_master *ggrd, /* ggrd master structure
 		    prefix,loc_prefix,level,suffix);
 	  if(ggrd->v.read_gmt){
 
+#ifdef USE_GMT6
+	    G = (struct GMT_GRID *)GMT_Read_Data(gmt_api,GMT_IS_GRID,GMT_IS_FILE,GMT_IS_SURFACE,
+						 GMT_CONTAINER_AND_DATA,NULL,sname,NULL);
+	    if(!G){
+	      fprintf(stderr,"ggrd_read_vel_grids: error opening GMT grd file %s\n",sname);
+	      return(-2);
+	    }
+	    header->x_min = G->header->wesn[GMT_XLO];
+	    header->x_max = G->header->wesn[GMT_XHI];
+	    header->y_min = G->header->wesn[GMT_YLO];
+	    header->y_max = G->header->wesn[GMT_YHI];
+	    header->x_inc = G->header->inc[GMT_X];
+	    header->y_inc = G->header->inc[GMT_Y];
+	    header->nx = (int)G->header->n_columns;
+	    header->ny = (int)G->header->n_rows;
+	    header->node_offset = (int)G->header->registration;
+#else
 	    if(GMT_read_grd_info (sname,header) == -1){
 	      fprintf(stderr,"ggrd_read_vel_grids: error opening GMT grd file %s\n",sname);
 	      return(-2);
 	    }
+#endif
 
 	  }else{
 	    in = ggrd_open(sname,"r","ggrd_read_vel_grids");
@@ -370,8 +416,19 @@ int ggrd_read_vel_grids(struct ggrd_master *ggrd, /* ggrd master structure
 	    }
 	  }
 	  if(ggrd->v.read_gmt){
+#ifdef USE_GMT6
+	    /* copy the data, read above */
+	    ij = 0;
+	    for(row=0;row < G->header->n_rows;row++)
+	      for(col=0;col < G->header->n_columns;col++){
+		fgrd[ij] = (float)G->data[GMT_Get_Index(gmt_api,G->header,row,col)];
+		ij++;
+	      }
+	    GMT_Destroy_Data(gmt_api,&G);
+#else
 	    GMT_read_grd (sname,header,fgrd, 0.0, 0.0, 0.0, 0.0,
 			  dummy,0);
+#endif
 	  }else{
 	    rcheck=fread(dgrd,sizeof(double),header->nx*header->ny,in);
 	    if(rcheck!=header->nx*header->ny){

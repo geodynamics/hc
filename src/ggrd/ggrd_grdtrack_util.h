@@ -6,10 +6,12 @@
 */
 
 
+#ifndef USE_GMT6
 #ifndef __GGRD_READ_GMT__
 #include "gmt.h"
 void GMT_grdio_init (void);
 #define __GGRD_READ_GMT__
+#endif
 #endif
 
 
@@ -72,59 +74,14 @@ void ggrd_init_master(struct ggrd_master *);
 int ggrd_init_thist_from_file(struct ggrd_t *,char *,ggrd_boolean ,ggrd_boolean);
 int ggrd_read_vel_grids(struct ggrd_master *, double, unsigned short, unsigned short, char *,ggrd_boolean);
 
-#ifndef USE_GMT3
-/* GMT >4.1.2 */
-ggrd_boolean ggrd_grdtrack_interpolate(double *, ggrd_boolean , struct GRD_HEADER *, float *,
-				       struct GMT_EDGEINFO *, int, float *, int ,	double *,ggrd_boolean,
-				       struct GMT_BCR *);
-// GMT < 4.5.1
-//int ggrd_grdtrack_init(double *, double *, double *, double *, float **, int *, char *, struct GRD_HEADER **, struct GMT_EDGEINFO **, char *, ggrd_boolean *, int *, ggrd_boolean, char *, float **, int *, ggrd_boolean, ggrd_boolean, ggrd_boolean, struct GMT_BCR *);
-// GMT >= 4.5.1
-int ggrd_grdtrack_init(double *, double *, double *, double *, float **, int *, char *,
-		       struct GRD_HEADER **, struct GMT_EDGEINFO **, char *,
-		       ggrd_boolean *, GMT_LONG *, ggrd_boolean, char *,
-		       float **, int *,GMT_LONG, ggrd_boolean,
-		       ggrd_boolean, struct GMT_BCR *);
-
-/* < 4.5.1 */
-//void ggrd_print_layer_avg(float *,float *,int , int ,int, FILE *,int *);
-/* >= 4.5.1 */
-void ggrd_print_layer_avg(float *,float *,int , int ,int, FILE *,GMT_LONG *);
-
-#else
+/*
+   internal routines, the same for GMT 4 and GMT 6
+*/
+ggrd_boolean ggrd_grdtrack_interpolate(double *, ggrd_boolean, struct ggrd_gt *,
+				       double *, ggrd_boolean);
+int ggrd_grdtrack_init(struct ggrd_gt *, char *, char *, ggrd_boolean, char *,
+		       ggrd_boolean, ggrd_boolean, ggrd_boolean);
 void ggrd_print_layer_avg(float *,float *,int , int ,int, FILE *,int *);
-
-ggrd_boolean ggrd_grdtrack_interpolate(double *, ggrd_boolean , struct GRD_HEADER *, float *,
-				       struct GMT_EDGEINFO *, int,
-				       float *, int ,
-				       double *,ggrd_boolean,
-				       struct BCR *);
-
-int ggrd_grdtrack_init(double *, double *,double *, double *, /* geographic bounds,
-								 set all to zero to
-								 get the whole range from the
-								 input grid files
-							      */
-		       float **,	/* data */
-		       int *,  /* size of data */
-		       char *,	/* name, or prefix, of grd file with scalars */
-		       struct GRD_HEADER **,
-		       struct GMT_EDGEINFO **,
-		       char *,ggrd_boolean *,
-		       int *,	/* [4] array with padding (output) */
-		       ggrd_boolean _d, char *, 	/* depth file name */
-		       float **,	/* layers, pass as NULL */
-		       int *,		/* number of layers */
-		       ggrd_boolean , /* linear/cubic? */
-		       ggrd_boolean ,ggrd_boolean,
-		       struct BCR *);
-
-void ggrd_global_bcr_assign(struct BCR *);
-
-void my_GMT_bcr_init (struct GRD_HEADER *, int *,
-		      int ,struct BCR *);
-
-#endif
 /*
 
   local

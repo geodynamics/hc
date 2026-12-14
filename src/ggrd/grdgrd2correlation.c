@@ -23,6 +23,12 @@
 #include "correl_nr.h"
 #ifndef NO_GMT
 #include "hc_ggrd.h"
+#ifndef MAX			/* defined by GMT 4, not by GMT 6 */
+#define MAX(x,y) (((x)>(y))?(x):(y))
+#endif
+#ifndef MIN
+#define MIN(x,y) (((x)<(y))?(x):(y))
+#endif
 void calc_mean(struct nr_dp *, int ,HC_PREC *);
 void calc_std(struct nr_dp *, int ,HC_PREC *,HC_PREC *);
 

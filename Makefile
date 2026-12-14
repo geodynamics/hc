@@ -9,9 +9,13 @@
 # 
 
 #
-# EDIT HERE FOR GMT VERSION 
+# GMT VERSION: GMT 6 is the default, use 'make GMT=4' for GMT 4
 #
+ifeq ($(GMT),4)
+include Makefile.include_gmt4
+else
 include Makefile.include
+endif
 #include Makefile.include_no_gmt
 # (or: make all_no_gmt ADD_FLAGS=-DNO_GMT)
 #
@@ -90,9 +94,8 @@ GGRD_OBJS = $(ODIR)/ggrd_velinterpol.o $(ODIR)/ggrd_readgrds.o \
 
 GGRD_OBJS_DBG = $(ODIR)/ggrd_velinterpol.dbg.o $(ODIR)/ggrd_readgrds.dbg.o $(ODIR)/ggrd_grdtrack_util.dbg.o 
 GGRD_DEFINES = $(GGRD_INC_FLAGS) 
-GGRD_LIB_FLAGS = -L$(GMT4HOME)/lib -L$(NETCDFHOME)/lib 
 GGRD_LIBS = $(ODIR)/libggrd.a $(ODIR)/libggrd.dfast.a $(ODIR)/libggrd.dbg.a
-GGRD_LIBS_LINKLINE = $(GGRD_LIB_FLAGS) -lggrd -lpsl -lgmt -lnetcdf
+GGRD_LIBS_LINKLINE = -lggrd $(GGRD_GMT_LIBS)
 GGRD_INCS = $(PREM_INCS)  ggrd_grdtrack_util.h ggrd_base.h ggrd_struc.h hc_ggrd_auto_proto.h \
 	hc_ggrd_auto_proto_double.h hc_ggrd_auto_proto_float.h
 

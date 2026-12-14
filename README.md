@@ -57,7 +57,7 @@ Thorsten Becker.
 
 | Directory | Content |
 |---|---|
-| `src/` | C sources and headers of the solver (`hc_*.c`) and its programs; subdirectories `sh/` (spherical harmonics routines and tools), `plates/` (plate motions, `hc -plates`), and `ggrd/` (interface to GMT grids, only built with GMT) |
+| `src/` | C sources and headers of the solver (`hc_*.c`) and its programs; subdirectories `sh/` (spherical harmonics routines and tools), `plates/` (plate motions, `hc -plates`), and `ggrd/` (interface to GMT 6 or GMT 4 grids, only built with GMT) |
 | `tools/` | helper scripts (plotting, benchmarks, drivers), see below |
 | `test/` | regression tests, run with `make test` |
 | `doc/` | documentation of parts of the code (`plates.md`: plate motions) |
@@ -105,9 +105,9 @@ boundaries and Euler vectors, [example_data/README.md](example_data/README.md).
 
 The code should compile on any basic UNIX/Linux system. The core
 programs need nothing but a C compiler and `make`; `sh_ana`, the grid
-output of `sh_syn`, and the GMT based tools additionally need the GMT 4
-libraries (only GMT 4.x is supported). The example scripts (see
-[Examples](#examples)) use GMT 6 as an external program only.
+output of `sh_syn`, and the GMT based tools additionally need the GMT
+libraries, version 6 (the default) or 4. The example scripts (see
+[Examples](#examples)) use GMT 6 as an external program.
 
 ### Without GMT
 
@@ -121,10 +121,35 @@ or switch the include line in the `Makefile` to
 `hc_plates_test`, `rotvec2vel`, `print_gauss_lat`, `sh_syn`,
 `sh_corr`, `sh_power`, `sh_extract_layer` and `gaussp` into `bin/`.
 
+### With GMT 6
+
+The default build uses GMT 6. The compiler and linker flags are
+taken from `gmt-config --cflags` and `gmt-config --libs`, so
+`gmt-config` has to be in the path. The grid interpolation routines
+in `src/ggrd` use GMT's developer interface (`gmt_dev.h`, installed
+with GMT 6), which also needs the GDAL headers if GMT was built with
+GDAL support; their location is taken from `gdal-config --cflags` (on
+Debian/Ubuntu, the packages `libgmt-dev` and `libgdal-dev`). Since the
+developer interface is not GMT's stable public API, later GMT
+versions may require changes. Tested with GMT 6.5.0.
+
+The optional variables `HC_HOME` and `ARCH` (see below) can be used
+as for GMT 4. With these set up,
+
+```
+make all
+```
+
+compiles all programs. The settings are in `Makefile.include`.
+
 ### With GMT 4
 
-The Makefile assumes that the following environment variables are
-set:
+```
+make GMT=4 all
+```
+
+uses `Makefile.include_gmt4` instead. The Makefile then assumes that
+the following environment variables are set:
 
 1. `GMT4HOME`: the base directory of the GMT 4 installation,
    e.g. `/usr/local/src/GMTdev/GMT4.5.18/` if you installed GMT
@@ -152,9 +177,18 @@ set `LDFLAGS="-static"`. With all things set up,
 make all
 ```
 
-compiles all programs. See the `Makefile` and `Makefile.include`
-for comments and what to modify. The GMT and netcdf libraries are
-only linked into the GMT based tools.
+(here `make GMT=4 all`) compiles all programs. See the `Makefile` and
+`Makefile.include_gmt4` for comments and what to modify. For both GMT
+versions, the GMT (and netcdf) libraries are only linked into the GMT
+based tools.
+
+The GMT 4 and GMT 6 versions of the grid routines gave identical
+interpolated values in the tests made when the GMT 6 version was
+written (December 2026), for global and regional grids,
+bilinear and nearest neighbor interpolation, and 3-D grids. For grids
+with an odd number of nodes including the padding, the size of each
+layer, `mm` in `struct ggrd_gt`, is one larger with GMT 6, since GMT 6
+rounds the grid size up to an even number.
 
 ### Single precision
 
