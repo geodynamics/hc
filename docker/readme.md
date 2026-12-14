@@ -1,4 +1,5 @@
-This container hosts a built version of HC.
+This container hosts a built version of HC, compiled with GMT 6 from
+the Ubuntu packages (see the Dockerfile and the main README.md).
 
 docker run -it --rm -v $HOME/hc:/home/hc_user/work geodynamics/hc
 

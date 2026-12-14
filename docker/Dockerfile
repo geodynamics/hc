@@ -1,28 +1,27 @@
-FROM ubuntu:jammy
+FROM ubuntu:noble
 
+# GMT 6 and the headers needed by HC's GMT based tools, see README.md
 RUN apt-get update && \
   DEBIAN_FRONTEND='noninteractive' \
   DEBCONF_NONINTERACTIVE_SEEN='true' \
   apt-get install --yes \
     libnetcdf-dev \
-    cdftools \
+    gmt \
+    libgmt-dev \
     gfortran \
     build-essential \
     git \
     curl \
-    cmake 
-
-    
+    cmake
 
 RUN useradd \
   --create-home \
-  hc_user 
+  hc_user
 
 USER hc_user
 
 WORKDIR /home/hc_user
 
-RUN git clone 'https://github.com/geodynamics/hc'; curl -L -O https://github.com/GenericMappingTools/gmt/releases/download/4.5.18/gmt-4.5.18-src.tar.bz2;
-ENV GMT4HOME="/home/hc_user/gmt-4.5.18"
-RUN tar -xvf gmt-4.5.18-src.tar.bz2; cd gmt-4.5.18; ./configure; make install-gmt; cd ..; cd hc; make all;
+# GMT 6 is the default, see README.md
+RUN git clone 'https://github.com/geodynamics/hc'; cd hc; make all;
 ENV PATH="/home/hc_user/hc/bin:${PATH}"

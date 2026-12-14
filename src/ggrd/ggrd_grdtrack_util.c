@@ -11,11 +11,13 @@
 */
 #ifndef NO_GMT
 #if defined(USE_GMT6) && !defined(GENERATE_PROTO)
-/* GMT 6 developer API, needed for the interpolation and boundary
-   condition routines (not needed, and not parsed by cproto, for
-   generating the prototypes) */
-#include "gmt_dev.h"
+/* GMT 6 public API, only used to read the grids (not needed, and not
+   parsed by cproto, for generating the prototypes) */
+#include "gmt.h"
 #endif
+/* tolerances as in GMT 6's gmt_constants.h */
+#define GGRD_GMT_CONV4_LIMIT 1.0e-4
+#define GGRD_GMT_CONV8_LIMIT 1.0e-8
 #include "hc_ggrd.h"
 #include <math.h>
 #include <string.h>
@@ -377,18 +379,7 @@ ggrd_boolean ggrd_grdtrack_interpolate_xy(double xin,double yin,
 */
 void ggrd_grdtrack_free_gstruc(struct ggrd_gt *g)
 {
-#ifdef USE_GMT6
-  int i;
-  struct GMT_GRID *G;
-  for(i=0;i < g->nz;i++){
-    /* the grid data point into g->f, which is freed below */
-    G = (struct GMT_GRID *)g->gmt_grid[i];
-    G->data = NULL;
-    GMT_Destroy_Data(g->gmt_api,&G);
-  }
-  free(g->gmt_grid);
-  GMT_Destroy_Session(g->gmt_api);
-#else
+#ifndef USE_GMT6
   free(g->grd);
   free(g->edgeinfo);
 #endif
@@ -923,9 +914,11 @@ ggrd_boolean ggrd_grdtrack_interpolate(double *in, /* lon/lat/z [2/3] in degrees
 
   GMT 6 versions of the initialization and interpolation
 
-  These use the GMT 6 developer API (gmt_dev.h) for the boundary
-  conditions and the interpolation, which corresponds to what the GMT
-  4 version did with GMT_boundcond_* and GMT_bcr_init/GMT_get_bcr_z.
+  The grids are read with GMT 6's public API, which also fills the
+  padding according to the boundary conditions (as GMT_boundcond_set
+  did in GMT 4). The bilinear and nearest neighbor interpolation is
+  done here, following GMT's own routine, so that GMT's developer API
+  (and the headers it needs) is not required.
 
 */
 /*
@@ -992,6 +985,37 @@ static int ggrd_grdtrack_read_zlevels(char *dfile,ggrd_boolean three_d,
   return 0;
 }
 
+/*
+   GMT 6: work out the periods in x and y (in nodes) used to shift
+   points into the grid range, as GMT 6's gmt_BC_init does for the
+   boundary conditions that were requested
+*/
+static void ggrd_gmt6_set_periods(struct ggrd_gmt6_header *h,
+				  ggrd_boolean geographic,
+				  ggrd_boolean xperiodic,
+				  ggrd_boolean yperiodic)
+{
+  ggrd_boolean global;
+  double xtest;
+  h->nxp = h->nyp = 0;
+  if(geographic){
+    /* longitudes span 360 degrees, with or without repeated column */
+    global = (fabs(h->wesn[1] - h->wesn[0] - 360.0) < GGRD_GMT_CONV4_LIMIT)||
+      (fabs(h->nx * h->inc[0] - 360.0) < GGRD_GMT_CONV4_LIMIT);
+    if(global){
+      /* the increment has to divide 180 for the pole conditions */
+      xtest = fmod(180.0,h->inc[0]) / h->inc[0];
+      if((xtest < GGRD_GMT_CONV4_LIMIT)||(xtest > (1.0 - GGRD_GMT_CONV4_LIMIT)))
+	h->nxp = (int)rint(360.0 / h->inc[0]);
+    }
+  }else{
+    if(xperiodic)
+      h->nxp = (h->xy_off > 0.25) ? h->nx : h->nx - 1;
+    if(yperiodic)
+      h->nyp = (h->xy_off > 0.25) ? h->ny : h->ny - 1;
+  }
+}
+
 int ggrd_grdtrack_init(struct ggrd_gt *g, /* structure, pass allocated */
 		       char *grdfile,	/* name, or prefix, of grd file with scalars */
 		       char *edgeinfo_string, /* -fg/ -L type flags as in GMT 4, can be empty */
@@ -1001,16 +1025,16 @@ int ggrd_grdtrack_init(struct ggrd_gt *g, /* structure, pass allocated */
 		       ggrd_boolean verbose,
 		       ggrd_boolean change_depth_sign)
 {
-  struct GMTAPI_CTRL *API;
-  struct GMT_CTRL *GMT;
-  struct GMT_GRID *G,*G0;
-  struct GMT_GRID_HEADER *h,*h0;
-  struct GMT_GRID_HIDDEN *GH;
-  char filename[GGRD_CHAR_LENGTH*2],bc[4];
-  int i,ierr,ipad[4];
+  void *api;
+  struct GMT_OPTION *options;
+  struct GMT_GRID *G;
+  struct GMT_GRID_HEADER *h;
+  struct ggrd_gmt6_header *h6;
+  char filename[GGRD_CHAR_LENGTH*2],gmt_opt[100];
+  int i,ierr;
   ggrd_boolean geographic,xperiodic,yperiodic;
-  size_t mm;
 
+  h6 = &(g->h6);
   if(sizeof(gmt_grdfloat) != sizeof(float)){
     fprintf(stderr,"ggrd_grdtrack_init: error: GMT 6 was compiled with double precision grids, not supported\n");
     return 11;
@@ -1048,52 +1072,41 @@ int ggrd_grdtrack_init(struct ggrd_gt *g, /* structure, pass allocated */
     g->geographic_in = 2;
   else
     g->geographic_in = 0;
-  /*
-     GMT session for this structure, with the default padding of two
-     rows and columns on each side, as in the GMT 4 version
-  */
-  g->gmt_api = GMT_Create_Session("ggrd",2,GMT_SESSION_NOEXIT|GMT_SESSION_NOHISTORY,NULL);
-  if(!g->gmt_api){
-    fprintf(stderr,"ggrd_grdtrack_init: error: could not create GMT session\n");
-    return 12;
-  }
-  API = gmt_get_api_ptr(g->gmt_api);
-  GMT = API->GMT;
-  if(geographic)
-    gmt_set_geographic(GMT,GMT_IN);
-  /* boundary condition string as for GMT 6's -n+b option */
-  if(geographic)
-    snprintf(bc,sizeof(bc),"g");
-  else if(xperiodic && yperiodic)
-    snprintf(bc,sizeof(bc),"p");
-  else if(xperiodic)
-    snprintf(bc,sizeof(bc),"px");
-  else if(yperiodic)
-    snprintf(bc,sizeof(bc),"py");
-  else
-    bc[0] = '\0';
-  if(strlen(bc)){
-    GMT->common.n.bc_set = true;
-    snprintf(GMT->common.n.BC,sizeof(GMT->common.n.BC),"%s",bc);
-  }
-  if(use_nearneighbor)
-    GMT->common.n.interpolant = BCR_NEARNEIGHBOR;
-  else
-    GMT->common.n.interpolant = BCR_BILINEAR;
-  GMT->common.n.threshold = 1.0; /* as in the GMT 4 version */
   if(verbose >= 2)
     if(g->geographic_in)
       fprintf(stderr,"ggrd_grdtrack_init: detected geographic region from geostring: %s\n",
 	      edgeinfo_string);
   /*
+     GMT session, with the default padding of two rows and columns on
+     each side, as in the GMT 4 version. The boundary conditions are
+     set with the -f and -n options, and GMT_Read_Data fills the
+     padding accordingly
+  */
+  api = GMT_Create_Session("ggrd",2,GMT_SESSION_NOEXIT|GMT_SESSION_NOHISTORY,NULL);
+  if(!api){
+    fprintf(stderr,"ggrd_grdtrack_init: error: could not create GMT session\n");
+    return 12;
+  }
+  if(geographic)
+    snprintf(gmt_opt,sizeof(gmt_opt),"-fg -nl+bg");
+  else if(xperiodic && yperiodic)
+    snprintf(gmt_opt,sizeof(gmt_opt),"-nl+bp");
+  else if(xperiodic)
+    snprintf(gmt_opt,sizeof(gmt_opt),"-nl+bpx");
+  else if(yperiodic)
+    snprintf(gmt_opt,sizeof(gmt_opt),"-nl+bpy");
+  else
+    snprintf(gmt_opt,sizeof(gmt_opt),"-nl");
+  options = GMT_Create_Options(api,0,gmt_opt);
+  if((!options)||(GMT_Parse_Common(api,"fn",options))){
+    fprintf(stderr,"ggrd_grdtrack_init: error: could not set GMT options %s\n",gmt_opt);
+    return 13;
+  }
+  GMT_Destroy_Options(api,&options);
+  /*
      read the grids
   */
-  g->gmt_grid = (void **)malloc(sizeof(void *)*g->nz);
-  if(!g->gmt_grid)
-    GGRD_MEMERROR("ggrd_grdtrack_init");
-  G0 = NULL;
-  h0 = NULL;
-  mm = 0;
+  g->f = NULL;
   for(i=0;i < g->nz;i++){
     if(g->nz == 1)
       snprintf(filename,sizeof(filename),"%s",grdfile);
@@ -1102,7 +1115,7 @@ int ggrd_grdtrack_init(struct ggrd_gt *g, /* structure, pass allocated */
     if(verbose)
       fprintf(stderr,"ggrd_grdtrack_init: reading grd file %s (geo: %i flag: %s), GMT6 mode\n",
 	      filename,g->geographic_in,edgeinfo_string);
-    G = (struct GMT_GRID *)GMT_Read_Data(g->gmt_api,GMT_IS_GRID,GMT_IS_FILE,GMT_IS_SURFACE,
+    G = (struct GMT_GRID *)GMT_Read_Data(api,GMT_IS_GRID,GMT_IS_FILE,GMT_IS_SURFACE,
 					 GMT_CONTAINER_AND_DATA,NULL,filename,NULL);
     if(!G){
       fprintf(stderr,"%s: error reading file %s\n","ggrd_grdtrack_init",filename);
@@ -1110,64 +1123,146 @@ int ggrd_grdtrack_init(struct ggrd_gt *g, /* structure, pass allocated */
     }
     h = G->header;
     if(i == 0){
-      G0 = G;
-      h0 = h;
-      if((g->nz > 1) && ((h->wesn[XLO] < 0)||(h->wesn[XHI] < 0)))
+      /* save the grid parameters */
+      h6->wesn[0] = h->wesn[GMT_XLO];
+      h6->wesn[1] = h->wesn[GMT_XHI];
+      h6->wesn[2] = h->wesn[GMT_YLO];
+      h6->wesn[3] = h->wesn[GMT_YHI];
+      h6->inc[0] = h->inc[GMT_X];
+      h6->inc[1] = h->inc[GMT_Y];
+      h6->r_inc[0] = 1.0 / h6->inc[0];
+      h6->r_inc[1] = 1.0 / h6->inc[1];
+      h6->xy_off = h->xy_off;
+      h6->nx = (int)h->n_columns;
+      h6->ny = (int)h->n_rows;
+      h6->mx = (int)h->mx;
+      h6->pad[0] = (int)h->pad[GMT_XLO];
+      h6->pad[1] = (int)h->pad[GMT_XHI];
+      h6->pad[2] = (int)h->pad[GMT_YLO];
+      h6->pad[3] = (int)h->pad[GMT_YHI];
+      h6->size = h->size;	/* includes the padding */
+      h6->use_nearneighbor = use_nearneighbor;
+      ggrd_gmt6_set_periods(h6,geographic,xperiodic,yperiodic);
+      if((g->nz > 1) && ((h6->wesn[0] < 0)||(h6->wesn[1] < 0)))
 	fprintf(stderr,"%s: WARNING: geographic grids should be in 0..360 lon system (found %g - %g)\n",
-		"ggrd_grdtrack_init",h->wesn[XLO],h->wesn[XHI]);
-      mm = h->size;		/* includes the padding */
-      g->f = (float *)calloc(mm * g->nz,sizeof(float));
+		"ggrd_grdtrack_init",h6->wesn[0],h6->wesn[1]);
+      g->f = (float *)calloc(h6->size * g->nz,sizeof(float));
       if(!g->f){
 	fprintf(stderr,"ggrd_grdtrack_init: f memory error, mm: %i (%i by %i) by nz: %i \n",
-		(int)mm,(int)h->mx,(int)h->my,g->nz);
+		(int)h6->size,(int)h->mx,(int)h->my,g->nz);
 	return 9;
       }
     }else{
       /* all layers have to have the same dimensions */
-      if((fabs(h0->wesn[XLO] - h->wesn[XLO]) > 5e-7)||
-	 (fabs(h0->wesn[YLO] - h->wesn[YLO]) > 5e-7)||
-	 (fabs(h0->wesn[XHI] - h->wesn[XHI]) > 5e-7)||
-	 (fabs(h0->wesn[YHI] - h->wesn[YHI]) > 5e-7)||
-	 (fabs(h0->inc[GMT_X] - h->inc[GMT_X]) > 5e-7)||
-	 (fabs(h0->inc[GMT_Y] - h->inc[GMT_Y]) > 5e-7)||
-	 (h0->n_columns != h->n_columns)||(h0->n_rows != h->n_rows)||
-	 (h0->registration != h->registration)||(h->size != mm)){
+      if((fabs(h6->wesn[0] - h->wesn[GMT_XLO]) > 5e-7)||
+	 (fabs(h6->wesn[2] - h->wesn[GMT_YLO]) > 5e-7)||
+	 (fabs(h6->wesn[1] - h->wesn[GMT_XHI]) > 5e-7)||
+	 (fabs(h6->wesn[3] - h->wesn[GMT_YHI]) > 5e-7)||
+	 (fabs(h6->inc[0] - h->inc[GMT_X]) > 5e-7)||
+	 (fabs(h6->inc[1] - h->inc[GMT_Y]) > 5e-7)||
+	 (h6->nx != (int)h->n_columns)||(h6->ny != (int)h->n_rows)||
+	 (fabs(h6->xy_off - h->xy_off) > 5e-7)||(h->size != h6->size)){
 	fprintf(stderr,"%s: error: grid %i out of %i has different dimensions or setting from first\n",
 		"ggrd_grdtrack_init",i+1,g->nz);
 	return 8;
       }
     }
-    /*
-       boundary conditions, fills the padding
-    */
-    gmt_BC_init(GMT,h);
-    gmt_grd_BC_set(GMT,G,GMT_IN);
-    /*
-       move the data into the contiguous array g->f, layer by layer,
-       and let the grid use that memory so that changes to g->f
-       (e.g. by ggrd_grdtrack_rescale) are seen by the interpolation
-    */
-    memcpy((g->f + i*mm),G->data,mm*sizeof(float));
-    gmt_M_free_aligned(GMT,G->data);
-    G->data = (gmt_grdfloat *)(g->f + i*mm);
-    GH = gmt_get_G_hidden(G);
-    GH->alloc_mode = GMT_ALLOC_EXTERNALLY;
-    g->gmt_grid[i] = (void *)G;
+    /* copy the data including the padding with the boundary conditions */
+    memcpy((g->f + i*h6->size),G->data,h6->size*sizeof(float));
+    GMT_Destroy_Data(api,&G);
   }
-  g->mm = (int)mm;
-  g->west =  h0->wesn[XLO];
-  g->east =  h0->wesn[XHI];
-  g->south = h0->wesn[YLO];
-  g->north = h0->wesn[YHI];
+  GMT_Destroy_Session(api);
+  g->mm = (int)h6->size;
+  g->west =  h6->wesn[0];
+  g->east =  h6->wesn[1];
+  g->south = h6->wesn[2];
+  g->north = h6->wesn[3];
   if(verbose >= 2)
     fprintf(stderr,"ggrd_grdtrack_init: %g %g %g %g %i %i\n",
-	    g->west,g->east,g->south,g->north,(int)h0->n_columns,(int)h0->n_rows);
+	    g->west,g->east,g->south,g->north,h6->nx,h6->ny);
   if(verbose){
-    for(i=0;i < 4;i++)
-      ipad[i] = (int)G0->header->pad[i];
-    ggrd_print_layer_avg(g->f,g->z,(int)h0->mx,(int)h0->my,g->nz,stderr,ipad);
+    /* layer by layer, since the layer size may include one extra element */
+    for(i=0;i < g->nz;i++)
+      ggrd_print_layer_avg((g->f + i*h6->size),(g->z + i),h6->mx,
+			   h6->ny+h6->pad[2]+h6->pad[3],1,stderr,h6->pad);
   }
   return 0;
+}
+
+/*
+   GMT 6: bilinear or nearest neighbor interpolation for one layer,
+   following GMT 6's gmt_bcr_get_z (gmt_bcr.c, by W. Smith and
+   R. Scharroo) with the threshold of 1 that the GMT 4 version used.
+   Uses the padding, which holds the boundary conditions
+*/
+static double ggrd_gmt6_bcr_get_z(struct ggrd_gmt6_header *h, float *f,
+				  double xx, double yy)
+{
+  double x,y,xi,yj,wx[2],wy[2],w,wsum,retval;
+  int col,row,i,j,nw;
+  size_t ij,node;
+  /* points just outside (by less than the slack) are moved onto the
+     boundary, points further out or NaN coordinates are rejected */
+  if(isnan(xx) || isnan(yy))
+    return NAN;
+  if(xx < h->wesn[0]){
+    if(xx < h->wesn[0] - GGRD_GMT_CONV4_LIMIT)
+      return NAN;
+    xx = h->wesn[0];
+  }else if(xx > h->wesn[1]){
+    if(xx > h->wesn[1] + GGRD_GMT_CONV4_LIMIT)
+      return NAN;
+    xx = h->wesn[1];
+  }
+  if(yy < h->wesn[2]){
+    if(yy < h->wesn[2] - GGRD_GMT_CONV4_LIMIT)
+      return NAN;
+    yy = h->wesn[2];
+  }else if(yy > h->wesn[3]){
+    if(yy > h->wesn[3] + GGRD_GMT_CONV4_LIMIT)
+      return NAN;
+    yy = h->wesn[3];
+  }
+  /* normalized real indices, y points down from the upper left */
+  x = (xx - h->wesn[0]) * h->r_inc[0] - h->xy_off;
+  y = (h->wesn[3] - yy) * h->r_inc[1] - h->xy_off;
+  if(h->use_nearneighbor){
+    col = (int)rint(x);
+    row = (int)rint(y);
+    wx[0] = wy[0] = 1.0;
+    nw = 1;
+  }else{
+    xi = floor(x);
+    yj = floor(y);
+    col = (int)rint(xi);
+    row = (int)rint(yj);
+    x -= xi;
+    y -= yj;
+    wx[0] = 1.0 - x;
+    wx[1] = x;
+    wy[0] = 1.0 - y;
+    wy[1] = y;
+    nw = 2;
+  }
+  /* index of the upper left node in the padded array */
+  ij = (size_t)(((long)row + (long)h->pad[3]) * (long)h->mx + (long)col + (long)h->pad[0]);
+  retval = wsum = 0.0;
+  for(j=0;j < nw;j++){
+    for(i=0;i < nw;i++){
+      node = ij + i;
+      if(node >= h->size)
+	continue;
+      if(!isnan(f[node])){
+	w = wx[i] * wy[j];
+	retval += f[node] * w;
+	wsum += w;
+      }
+    }
+    ij += h->mx;
+  }
+  if((wsum + GGRD_GMT_CONV8_LIMIT - 1.0) > 0.0)
+    return retval / wsum;
+  return NAN;
 }
 
 ggrd_boolean ggrd_grdtrack_interpolate(double *in, /* lon/lat/z [2/3] in degrees/km */
@@ -1176,10 +1271,7 @@ ggrd_boolean ggrd_grdtrack_interpolate(double *in, /* lon/lat/z [2/3] in degrees
 				       double *value, /* output value */
 				       ggrd_boolean verbose)
 {
-  struct GMT_CTRL *GMT;
-  struct GMT_GRID *G;
-  struct GMT_GRID_HEADER *h;
-  struct GMT_GRID_HEADER_HIDDEN *HH;
+  struct ggrd_gmt6_header *h;
   int i1,i2;
   double fac1,fac2,val1,val2;
   static ggrd_boolean zwarned;	/* this should move, leave for now */
@@ -1187,40 +1279,37 @@ ggrd_boolean ggrd_grdtrack_interpolate(double *in, /* lon/lat/z [2/3] in degrees
   *value = NAN;			/* use NAN as default so that error
 				   returns don't have some number in
 				   case user forgets to check */
-  GMT = ((struct GMTAPI_CTRL *)gmt_get_api_ptr(g->gmt_api))->GMT;
-  G = (struct GMT_GRID *)g->gmt_grid[0];
-  h = G->header;
-  HH = gmt_get_H_hidden(h);
+  h = &(g->h6);
   /* If point is outside grd area, shift it using periodicity or
      skip if not periodic. */
-  while ( (in[1] < h->wesn[YLO]) && (HH->nyp > 0) )
-    in[1] += (h->inc[GMT_Y] * HH->nyp);
-  if (in[1] < h->wesn[YLO])
+  while ( (in[1] < h->wesn[2]) && (h->nyp > 0) )
+    in[1] += (h->inc[1] * h->nyp);
+  if (in[1] < h->wesn[2])
     return FALSE;
-  while ( (in[1] > h->wesn[YHI]) && (HH->nyp > 0) )
-    in[1] -= (h->inc[GMT_Y] * HH->nyp);
-  if (in[1] > h->wesn[YHI])
+  while ( (in[1] > h->wesn[3]) && (h->nyp > 0) )
+    in[1] -= (h->inc[1] * h->nyp);
+  if (in[1] > h->wesn[3])
     return FALSE;
-  while ( (in[0] < h->wesn[XLO]) && (HH->nxp > 0) )
-    in[0] += (h->inc[GMT_X] * HH->nxp);
-  if (in[0] < h->wesn[XLO])
+  while ( (in[0] < h->wesn[0]) && (h->nxp > 0) )
+    in[0] += (h->inc[0] * h->nxp);
+  if (in[0] < h->wesn[0])
     return FALSE;
-  while ( (in[0] > h->wesn[XHI]) && (HH->nxp > 0) )
-    in[0] -= (h->inc[GMT_X] * HH->nxp);
-  if (in[0] > h->wesn[XHI])
+  while ( (in[0] > h->wesn[1]) && (h->nxp > 0) )
+    in[0] -= (h->inc[0] * h->nxp);
+  if (in[0] > h->wesn[1])
     return FALSE;
   /*
      interpolate
   */
   if(three_d){
     ggrd_gt_interpolate_z(in[2],g->z,g->nz,&i1,&i2,&fac1,&fac2,verbose,&zwarned);
-    val1 = gmt_bcr_get_z(GMT,(struct GMT_GRID *)g->gmt_grid[i1],in[0],in[1]);
-    val2 = gmt_bcr_get_z(GMT,(struct GMT_GRID *)g->gmt_grid[i2],in[0],in[1]);
+    val1 = ggrd_gmt6_bcr_get_z(h,(g->f + i1*g->mm),in[0],in[1]);
+    val2 = ggrd_gmt6_bcr_get_z(h,(g->f + i2*g->mm),in[0],in[1]);
     *value  = fac1 * val1;
     *value += fac2 * val2;
   }else{
     /* single layer */
-    *value = gmt_bcr_get_z(GMT,G,in[0],in[1]);
+    *value = ggrd_gmt6_bcr_get_z(h,g->f,in[0],in[1]);
   }
   if(verbose)
     fprintf(stderr,"ggrd_interpolate: lon: %g lat: %g val: %g\n",in[0],in[1],*value);

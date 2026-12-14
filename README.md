@@ -69,7 +69,7 @@ Thorsten Becker.
 | `geoid/` | observed geoid expansions (EGM2008, ITG), each in a Chambat and a Nakiboglu corrected version |
 | `old/hcplates/` | earlier plate velocity code (C. O'Neill, after C. Lithgow-Bertelloni), replaced by `hc -plates`, kept for reference |
 | `anisotropic_viscosity/` | anisotropic viscosity experiments |
-| `docker/` | Dockerfile for a container with a built version |
+| `docker/` | Dockerfile for a container with a built version (GMT 6 from the Ubuntu packages) |
 | `bin/`, `objects/` | created by `make` |
 
 More input files are in the HC data directory of SEATREE,
@@ -125,13 +125,14 @@ or switch the include line in the `Makefile` to
 
 The default build uses GMT 6. The compiler and linker flags are
 taken from `gmt-config --cflags` and `gmt-config --libs`, so
-`gmt-config` has to be in the path. The grid interpolation routines
-in `src/ggrd` use GMT's developer interface (`gmt_dev.h`, installed
-with GMT 6), which also needs the GDAL headers if GMT was built with
-GDAL support; their location is taken from `gdal-config --cflags` (on
-Debian/Ubuntu, the packages `libgmt-dev` and `libgdal-dev`). Since the
-developer interface is not GMT's stable public API, later GMT
-versions may require changes. Tested with GMT 6.5.0.
+`gmt-config` has to be in the path (on Debian/Ubuntu, it comes with
+the package `libgmt-dev`). Only GMT's public API (`gmt.h`) is used:
+the grids are read with GMT, which also fills the padding of the
+grids according to the boundary conditions, and the bilinear and
+nearest neighbor interpolation is done in `src/ggrd`, following GMT's
+own routine. No other headers or libraries (e.g. GDAL) are needed,
+whichever optional libraries GMT itself was built with. Tested with
+GMT 6.5.0.
 
 The optional variables `HC_HOME` and `ARCH` (see below) can be used
 as for GMT 4. With these set up,
@@ -182,13 +183,30 @@ make all
 versions, the GMT (and netcdf) libraries are only linked into the GMT
 based tools.
 
-The GMT 4 and GMT 6 versions of the grid routines gave identical
-interpolated values in the tests made when the GMT 6 version was
-written (December 2026), for global and regional grids,
-bilinear and nearest neighbor interpolation, and 3-D grids. For grids
-with an odd number of nodes including the padding, the size of each
-layer, `mm` in `struct ggrd_gt`, is one larger with GMT 6, since GMT 6
-rounds the grid size up to an even number.
+The GMT 4 and GMT 6 versions of the grid routines were compared when
+the GMT 6 version was written (December 2026), for global, regional,
+and Cartesian grids, gridline and pixel registration, grids with NaN
+nodes, all boundary condition flags, bilinear and nearest neighbor
+interpolation, and 3-D grids, with GMT 4.5.18 and GMT 6.5.0. The
+interpolated values agreed to at least 9 significant digits; where
+they were not identical in all digits (about 0.4% of the values), the
+relative differences were below 2e-11. These remaining differences
+come from the grid coordinates, which GMT 6 computes slightly
+differently from GMT 4 (in the last digits) when the increments or
+bounds are not exactly representable, e.g. for 0.1 degree grids. The
+output of `sh_ana`, `grdgrd2correlation`, and the velocity grids read
+by `ggrd_read_vel_grids` was identical. The interpolation took about
+the same time per point (between 10% longer and 25% shorter than with
+GMT 4, depending on grid size and method); the GMT 6 programs take
+about 10 to 15 ms longer to start.
+
+Two further differences: for grids with an odd number of nodes
+including the padding, the size of each layer, `mm` in `struct
+ggrd_gt`, is one larger with GMT 6, since GMT 6 rounds the grid size
+up to an even number. For gridline registered global grids whose
+repeated 0 and 360 degree columns are not exactly the same, GMT 4 and
+GMT 6 may use either of them for points within one grid cell of 360
+degrees.
 
 ### Single precision
 
@@ -960,6 +978,9 @@ Other tools in this distribution:
     for both precisions, `make test_float`), with the propagated
     solutions of the propagator solver kept in double precision
   - many new tests (`make test`), README revised and corrected
+  - GMT 6 support for the GMT based tools and the `ggrd` grid
+    library, now the default, using only GMT's public API; GMT 4
+    remains available with `make GMT=4`, see [With GMT 6](#with-gmt-6)
 - 11/2026 (Claude/Anthropic with T. Becker): multiple shooting
   poloidal solver with banded LU routines (`src/hc_polsol_ms.c`,
   `src/hc_matrix.c`), the default (`-solver 1`), the propagator matrix

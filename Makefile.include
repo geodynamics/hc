@@ -5,11 +5,9 @@
 ADD_FLAGS = 
 
 
-# GMT 6 (the default), the flags are taken from gmt-config. The
-# interpolation routines in src/ggrd use the GMT developer API
-# (gmt_dev.h), which also needs the GDAL headers if GMT was built
-# with GDAL support
-GGRD_INC_FLAGS = $(shell gmt-config --cflags) $(shell gdal-config --cflags 2>/dev/null) -DUSE_GMT6
+# GMT 6 (the default), the flags are taken from gmt-config. Only
+# GMT's public API (gmt.h) is used, so no further headers are needed
+GGRD_INC_FLAGS = $(shell gmt-config --cflags) -DUSE_GMT6
 GGRD_GMT_LIBS = $(shell gmt-config --libs)
 #
 # the GMT and netcdf libraries are only linked into the GMT based

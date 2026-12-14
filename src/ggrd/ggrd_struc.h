@@ -68,14 +68,24 @@ struct ggrd_gt{
   */
 #ifdef USE_GMT6
   /*
-     GMT 6: one GMT API session per structure, and one grid per
-     layer. The GMT types are only used in ggrd_grdtrack_util.c, they
-     are kept as void pointers here so that codes that include this
-     header do not need the GMT 6 developer headers. The grid data of
-     layer i point to f + i*mm, see below.
+     GMT 6: the grids are read with the GMT 6 API, which also sets
+     the boundary conditions in the padding, and the data are then
+     kept in f (below), so that no GMT structures are needed
+     afterwards. These are the grid parameters for the interpolation.
   */
-  void *gmt_api;		/* struct GMTAPI_CTRL * */
-  void **gmt_grid;		/* struct GMT_GRID *[nz] */
+  struct ggrd_gmt6_header{
+    double wesn[4];		/* x_min, x_max, y_min, y_max */
+    double inc[2];		/* x and y increments */
+    double r_inc[2];		/* 1/inc, as in GMT */
+    double xy_off;		/* 0 for gridline, 0.5 for pixel registration */
+    int nx,ny;			/* number of columns and rows */
+    int mx;			/* number of columns including the padding */
+    int pad[4];			/* padding west, east, south, north */
+    size_t size;		/* size of one layer in memory (= mm) */
+    int nxp,nyp;		/* periods in x and y in nodes for
+				   periodic boundary conditions, or 0 */
+    ggrd_boolean use_nearneighbor; /* nearest neighbor instead of bilinear */
+  } h6;
 #else
   struct GRD_HEADER *grd;
   struct GMT_EDGEINFO *edgeinfo;
