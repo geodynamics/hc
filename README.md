@@ -127,9 +127,13 @@ The default build uses GMT 6. The compiler and linker flags are
 taken from `gmt-config --cflags` and `gmt-config --libs`, so
 `gmt-config` has to be in the path. The grid interpolation routines
 in `src/ggrd` use GMT's developer interface (`gmt_dev.h`, installed
-with GMT 6), which also needs the GDAL headers if GMT was built with
-GDAL support; their location is taken from `gdal-config --cflags` (on
-Debian/Ubuntu, the packages `libgmt-dev` and `libgdal-dev`). Since the
+with GMT 6), which also needs the headers of some of the libraries
+GMT was built with: GDAL, if GMT was built with GDAL support (location
+from `gdal-config --cflags`), and glib, if GMT was built with glib
+threading support (location from `pkg-config --cflags glib-2.0`). On
+Debian/Ubuntu, the packages are `libgmt-dev`, `libgdal-dev`, and
+`libglib2.0-dev`; `GMT_DEV_INC_FLAGS` in `Makefile.include` can be
+edited if the headers are elsewhere. Since the
 developer interface is not GMT's stable public API, later GMT
 versions may require changes. Tested with GMT 6.5.0.
 
