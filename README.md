@@ -1,6 +1,6 @@
 # HC: a global mantle circulation solver
 
-Version 2.0, December 2026
+Version 2.1, December 2026
 
 Thorsten Becker, thwbecker@post.harvard.edu, https://twb.ig.utexas.edu/
 
@@ -948,6 +948,11 @@ Other tools in this distribution:
 
 ## Changes
 
+- 12/2026, version 2.1 (Claude/Anthropic with T. Becker): GMT 6
+  support for the GMT based tools and the `ggrd` grid library, now the
+  default, using only GMT's public API; GMT 4 remains available with
+  `make GMT=4`, see [With GMT 6](#with-gmt-6). The interpolated values
+  agree with the GMT 4 version, and the solver itself is unchanged.
 - 12/2026, version 2.0 (Claude/Anthropic with T. Becker):
   - plate motions from the torque balance on rigid plates (`hc
     -plates`, after Becker & O'Connell, 2001, with R. O'Connell's
@@ -978,9 +983,6 @@ Other tools in this distribution:
     for both precisions, `make test_float`), with the propagated
     solutions of the propagator solver kept in double precision
   - many new tests (`make test`), README revised and corrected
-  - GMT 6 support for the GMT based tools and the `ggrd` grid
-    library, now the default, using only GMT's public API; GMT 4
-    remains available with `make GMT=4`, see [With GMT 6](#with-gmt-6)
 - 11/2026 (Claude/Anthropic with T. Becker): multiple shooting
   poloidal solver with banded LU routines (`src/hc_polsol_ms.c`,
   `src/hc_matrix.c`), the default (`-solver 1`), the propagator matrix
